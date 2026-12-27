@@ -41,6 +41,7 @@ jobs:
         # wasm-bindgen CLI at the version Cargo.lock pins.
         version="$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/version = |"/, ""); print; exit }' Cargo.lock)"
         cargo install wasm-bindgen-cli --version "$version" --locked
+        npm install --global binaryen@134.0.0 # wasm-opt, for scripts/build-web.sh
         # The engine inside WebAssembly (Node).
         CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner           cargo test -p anicraft-engine --target wasm32-unknown-unknown --test wasm --locked
         # The web editor bundle and its release zip (#210): what the release workflow's web job runs.

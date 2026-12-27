@@ -9,6 +9,9 @@
 #   rustup target add wasm32-unknown-unknown
 #   cargo install wasm-bindgen-cli --version <the version this script asks for> --locked
 #
+# and wasm-opt from Binaryen (Apache-2.0) for the optimized build, on the PATH or named by
+# $WASM_OPT: https://github.com/WebAssembly/binaryen/releases
+#
 #   scripts/build-web.sh          # optimized (the `web` profile)
 #   scripts/build-web.sh --dev    # quicker to build, larger and slower
 set -euo pipefail
@@ -33,6 +36,16 @@ if command -v rustup >/dev/null && ! rustup target list --installed | grep -qx w
   exit 1
 fi
 
+WASM_OPT="${WASM_OPT:-wasm-opt}"
+if [[ "$PROFILE" = web ]] && ! "$WASM_OPT" --version >/dev/null 2>&1; then
+  echo "error: wasm-opt not found: install Binaryen, or point WASM_OPT at it" >&2
+  exit 1
+fi
+# Panic messages name source files: keep the folders of the computer that built it out of them.
+if [[ "$PROFILE" = web ]]; then
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME=home --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=cargo --remap-path-prefix=$ROOT=."
+fi
+
 cargo build -p anicraft --bin anicraft --target wasm32-unknown-unknown --profile "$PROFILE"
 
 TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
@@ -43,6 +56,13 @@ OUT="$ROOT/web"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 wasm-bindgen --target web --no-typescript --out-dir "$OUT" --out-name anicraft "$WASM"
+if [[ "$PROFILE" = web ]]; then
+  # Smaller, and nothing in it but the program: no names, debug data or producers. The features are
+  # the ones Rust turns on for this target; a newer one would keep the module from loading in browsers.
+  "$WASM_OPT" -Oz --enable-bulk-memory --enable-multivalue --enable-mutable-globals --enable-nontrapping-float-to-int \
+    --enable-reference-types --enable-sign-ext --strip-debug --strip-dwarf --strip-producers --strip-target-features "$OUT/anicraft_bg.wasm" -o "$OUT/anicraft_bg.opt.wasm"
+  mv "$OUT/anicraft_bg.opt.wasm" "$OUT/anicraft_bg.wasm"
+fi
 cp packaging/web/index.html packaging/web/studio.css packaging/web/studio.js "$OUT/"
 cp assets/brand/trents-ads-icon.svg "$OUT/icon.svg"
 # The licences travel with what is served.

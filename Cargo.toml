@@ -262,6 +262,7 @@ strip = "debuginfo"
 # gzipped, against 11.3 / 4.0 MB at opt-level 3), and without the symbol names.
 inherits = "release"
 opt-level = "s"
+debug = false
 strip = true
 
 # ...except the CPU renderer and the geometry under it, which draw the stage there on one thread.

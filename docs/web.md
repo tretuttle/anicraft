@@ -16,6 +16,7 @@ MIT OR Apache-2.0.
 ```sh
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.129 --locked   # the version build-web asks for
+# and wasm-opt from Binaryen, on the PATH or named by $WASM_OPT
 
 scripts/build-web.sh          # macOS, Linux, Git Bash
 scripts\build-web.ps1         # Windows PowerShell
