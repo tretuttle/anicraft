@@ -44,7 +44,7 @@
   </keywords>
   <screenshots>
     <screenshot type="default">
-      <caption>The sample animation on the stage, with tweens on the timeline and the easing curve in Properties</caption>
+      <caption>The demo movie on the stage, with tweens on the timeline and the easing curve in Properties</caption>
       <image>https://raw.githubusercontent.com/storytold/AniCraft/main/docs/images/shot-1-stage.png</image>
     </screenshot>
   </screenshots>

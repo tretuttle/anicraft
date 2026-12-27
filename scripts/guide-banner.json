@@ -1,0 +1,17 @@
+[
+  {"cmd": "file.new_sample", "params": {}},
+  {"cmd": "scene.delete", "params": {"scene": 0}},
+  {"cmd": "scene.delete", "params": {"scene": 0}},
+  {"cmd": "scene.delete", "params": {"scene": 0}},
+  {"cmd": "scene.select", "params": {"scene": 0}},
+  {"cmd": "layer.select", "params": {"index": 1}},
+  {"cmd": "layer.delete", "params": {}},
+  {"cmd": "layer.select", "params": {"index": 0}},
+  {"cmd": "layer.delete", "params": {}},
+  {"cmd": "layer.select", "params": {"index": 0}},
+  {"cmd": "timeline.insert_keyframe", "params": {"frame": 24}},
+  {"cmd": "timeline.goto", "params": {"frame": 0}},
+  {"cmd": "layer.select", "params": {"index": 0, "select": true}},
+  {"cmd": "element.translate", "params": {"dx": 0, "dy": 90}},
+  {"cmd": "timeline.create_tween", "params": {"frame": 0, "easing": "CubicOut"}}
+]

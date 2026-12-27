@@ -3,7 +3,8 @@
 use crate::left_out::LeftOut;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session, format};
-use anicraft_doc::{Document, MAX_SCENES, MAX_STAGE_EDGE, Stage, sample};
+use anicraft_doc::{Document, MAX_SCENES, MAX_STAGE_EDGE, Stage};
+use crate::sample;
 use anicraft_render::{View, render};
 use rayon::prelude::*;
 use serde_json::{Value, json};
@@ -13,7 +14,7 @@ use std::sync::Arc;
 pub fn specs() -> Vec<CommandSpec> {
     let mut v = vec![
         CommandSpec { id: "file.new", label: "New", menu: "File", shortcut: Some("Ctrl+N"), params: "{width?, height?, fps?, sizes? ([[width, height], …]: a campaign, one scene per size)}", mutates: false, run: new_doc },
-        CommandSpec { id: "file.new_sample", label: "New from Sample", menu: "File", shortcut: None, params: "{which?: demo (default) | interactive (a menu with a Play button, for Test Movie) | arm (three parented layers)}", mutates: false, run: new_sample },
+        CommandSpec { id: "file.new_sample", label: "New from Sample", menu: "File", shortcut: None, params: "{which?: takeover (default: the eight pieces of a station takeover) | demo (a short movie of simple shapes) | interactive (a menu with a Play button, for Test Movie) | arm (three parented layers)}", mutates: false, run: new_sample },
         CommandSpec { id: "file.open", label: "Open…", menu: "File", shortcut: Some("Ctrl+O"), params: "{path (.anicraft; an Animate .fla, .xfl or XFL folder; a Lottie .json or dotLottie .lottie animation, opened as a new unsaved document → {report, left_out, layers, motion_tweens}), unsaved? (opens it as unsaved work: a restored copy), untitled? (with no file name, so Save asks for one)}", mutates: false, run: open },
         CommandSpec { id: "file.save", label: "Save", menu: "File", shortcut: Some("Ctrl+S"), params: "{path?, confirm?}", mutates: false, run: save },
         CommandSpec {
@@ -198,10 +199,11 @@ fn new_doc(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn new_sample(s: &mut Session, p: &Value) -> Result<Value> {
     let doc = match opt_str(p, "which")? {
-        None | Some("demo") => sample::demo(),
+        None | Some("takeover") => sample::takeover(),
+        Some("demo") => sample::demo(),
         Some("interactive") => sample::interactive(),
         Some("arm") => sample::arm(),
-        Some(other) => return Err(EngineError::Param(format!("unknown sample '{other}' (demo, interactive or arm)"))),
+        Some(other) => return Err(EngineError::Param(format!("unknown sample '{other}' (takeover, demo, interactive or arm)"))),
     };
     s.replace_document(doc, None);
     Ok(json!({"frames": s.frame_count()}))
@@ -759,7 +761,7 @@ fn timeline_len(s: &Session, id: anicraft_doc::SymbolId) -> usize {
 /// A PNG, JPEG, BMP, WebP or GIF as a bitmap in the document, and the one shape that shows it:
 /// a rectangle of the image's size filled with it. Non-PNG images are kept as PNG (lossless,
 /// so nothing degrades; animated GIF and WebP keep their first frame).
-fn import_image(s: &mut Session, path: &std::path::Path, bytes: Vec<u8>) -> Result<anicraft_svg::SvgImport> {
+pub(crate) fn import_image(s: &mut Session, path: &std::path::Path, bytes: Vec<u8>) -> Result<anicraft_svg::SvgImport> {
     let id = anicraft_doc::BitmapId(s.doc.alloc_id());
     let name: String = path.file_name().map_or_else(|| "image".into(), |n| n.to_string_lossy().chars().take(128).collect());
     let bitmap = anicraft_doc::Bitmap::from_image(id, name.clone(), bytes).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;

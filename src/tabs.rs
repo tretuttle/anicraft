@@ -487,7 +487,7 @@ fn already_open(app: &App, id: &str, params: &Value) -> Option<usize> {
 
 /// The shown document is the one the app started with, untouched: what is opened takes its
 /// place.
-fn gives_way(app: &App) -> bool {
+pub fn gives_way(app: &App) -> bool {
     app.tabs.slots.get(app.tabs.active).is_some_and(|s| s.placeholder) && app.s.path.is_none() && !app.s.is_dirty() && app.s.history_len() == 0
 }
 

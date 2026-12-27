@@ -54,6 +54,7 @@ mod cmds_recovery;
 mod cmds_script;
 pub mod cmds_plugin;
 mod cmds_scene;
+pub mod cmds_takeover;
 pub mod cmds_frame_ops;
 pub mod cmds_sound;
 pub mod cmds_symbol_layers;
@@ -80,6 +81,7 @@ pub mod multi;
 pub mod onion;
 pub mod recovery;
 pub mod render_service;
+pub mod sample;
 pub mod selection;
 pub mod snap;
 pub mod trace;
@@ -229,6 +231,7 @@ pub fn commands() -> Vec<CommandSpec> {
     v.extend(cmds_actions::specs());
     v.extend(cmds_script::specs());
     v.extend(cmds_macro::specs());
+    v.extend(cmds_takeover::specs());
     v
 }
 

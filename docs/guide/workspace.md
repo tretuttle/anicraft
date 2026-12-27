@@ -7,7 +7,7 @@ most of it will be where you expect.
 Shortcuts are written the Windows and Linux way. On macOS, use ⌘ (Command) for Ctrl and ⌥
 (Option) for Alt: **Ctrl+K** is **⌘K**.
 
-![The trents ads window with the sample animation open](images/workspace.png)
+![The trents ads window with the sample creative open](images/workspace.png)
 
 ## The window layout
 
@@ -187,7 +187,7 @@ Each document keeps its own undo history, selection, playhead, zoom and scroll p
 you find it as you left it. Your tools, colours and panel layout stay the same from one
 document to the next.
 
-**File › New**, **File › Open** and a file dropped on the window each open in a new tab. The sample animation
+**File › New**, **File › Open** and a file dropped on the window each open in a new tab. The sample creative
 that trents ads starts with makes way for the first document you open, as long as you haven't
 changed it.
 

@@ -42,8 +42,61 @@ pub const AD_SIZES: [AdSize; 7] = [
     ad("Carbon Takeover Skin", 1920, 1442, Delivery::Still, 1000, 480),
 ];
 
-/// The sizes one takeover campaign holds, in scene order: every piece the station page shows.
-pub const TAKEOVER_SIZES: [(u32, u32); 6] = [(1920, 1442), (970, 250), (728, 90), (300, 250), (640, 100), (320, 50)];
+/// One piece of a takeover: a scene of its document and a file of its delivery.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TakeoverPiece {
+    /// The English name of its scene.
+    pub name: &'static str,
+    pub width: u32,
+    pub height: u32,
+    /// A skin's safe rails: those of the window width it is made for.
+    pub rail: Option<CarbonGuide>,
+    /// What tells its file from the others.
+    pub tag: &'static str,
+}
+
+const fn piece(name: &'static str, width: u32, height: u32, rail: Option<CarbonGuide>, tag: &'static str) -> TakeoverPiece {
+    TakeoverPiece { name, width, height, rail, tag }
+}
+
+/// The pieces one takeover campaign holds, in scene order: every one the station page shows.
+pub const TAKEOVER: [TakeoverPiece; 8] = [
+    piece("Skin 1280", 1920, 1442, Some(CarbonGuide::Rail1280), "1280"),
+    piece("Skin 1440", 1920, 1442, Some(CarbonGuide::Rail1440), "1440"),
+    piece("Skin 1600", 1920, 1442, Some(CarbonGuide::Rail1600), "1600"),
+    piece("Billboard", 970, 250, None, "970x250"),
+    piece("Leaderboard", 728, 90, None, "728x90"),
+    piece("Medium Rect", 300, 250, None, "300x250"),
+    piece("Mobile 2x", 640, 100, None, "640x100"),
+    piece("Mobile 1x", 320, 50, None, "320x50"),
+];
+
+/// [`TAKEOVER`]'s sizes, in scene order.
+pub const TAKEOVER_SIZES: [(u32, u32); TAKEOVER.len()] = {
+    let mut sizes = [(0, 0); TAKEOVER.len()];
+    let mut i = 0;
+    while i < sizes.len() {
+        sizes[i] = (TAKEOVER[i].width, TAKEOVER[i].height);
+        i += 1;
+    }
+    sizes
+};
+
+impl TakeoverPiece {
+    /// The piece a scene of this name and size is.
+    pub fn of(name: &str, width: u32, height: u32) -> Option<&'static TakeoverPiece> {
+        TAKEOVER.iter().find(|p| p.name == name && (p.width, p.height) == (width, height))
+    }
+
+    /// The lines its scene starts with: a skin's header, column and own rails.
+    fn guides(&self) -> Vec<Guide> {
+        let mut guides = Vec::new();
+        for set in self.rail.into_iter().flat_map(|rail| [CarbonGuide::Header, CarbonGuide::Column, rail]) {
+            set.set(&mut guides, true);
+        }
+        guides
+    }
+}
 
 /// The weights an ad may be held to, in KB, besides its size's own.
 pub const WEIGHT_LIMITS_KB: [u32; 3] = [150, 200, 1000];
@@ -64,13 +117,18 @@ pub fn still_kb(width: u32, height: u32) -> u32 {
     AdSize::of(width, height).map_or(150, |a| a.still_kb)
 }
 
-/// A new document with one empty scene per size, all sharing one library.
+/// A new document with one empty scene per size, all sharing one library. The takeover's sizes make
+/// its pieces: named, and the skins with their guides.
 pub fn campaign(sizes: &[(u32, u32)], fps: f32) -> Document {
+    let takeover = sizes == TAKEOVER_SIZES;
     let mut doc = Document::default();
     doc.stage.fps = fps;
     doc.scenes.clear();
-    for (width, height) in sizes {
-        let mut scene = Scene::new(AdSize::of(*width, *height).map_or_else(|| format!("{width}×{height}"), |a| a.name.to_string()));
+    for (i, (width, height)) in sizes.iter().enumerate() {
+        let piece = TAKEOVER.get(i).filter(|_| takeover);
+        let named = piece.map(|p| p.name).or_else(|| AdSize::of(*width, *height).map(|a| a.name));
+        let mut scene = Scene::new(named.map_or_else(|| format!("{width}×{height}"), str::to_string));
+        scene.guides = piece.map(TakeoverPiece::guides).unwrap_or_default();
         scene.size = Some(StageSize { width: *width, height: *height });
         let id = LayerId(doc.alloc_id());
         scene.timeline.layers.push(Arc::new(Layer::new(id, "Layer 1")));
@@ -217,8 +275,13 @@ mod tests {
         assert!(doc.is_campaign());
         let sizes: Vec<_> = (0..doc.scenes.len()).map(|i| doc.scene_stage(i)).map(|s| (s.width, s.height)).collect();
         assert_eq!(sizes, TAKEOVER_SIZES);
-        assert!(doc.scenes.iter().all(|s| AD_SIZES.iter().any(|a| a.name == s.name)));
-        let billboard = doc.scene_movie(1);
+        assert!(doc.scenes.iter().zip(&TAKEOVER).all(|(s, p)| s.name == p.name && TakeoverPiece::of(&s.name, p.width, p.height) == Some(p)));
+        assert!(TAKEOVER.iter().all(|p| AdSize::of(p.width, p.height).is_some()), "every piece is a size the ads table knows");
+        for (scene, piece) in doc.scenes.iter().zip(&TAKEOVER) {
+            let shown: Vec<_> = CarbonGuide::ALL.into_iter().filter(|g| g.shown(&scene.guides)).collect();
+            assert_eq!(shown, piece.rail.map(|r| vec![CarbonGuide::Header, CarbonGuide::Column, r]).unwrap_or_default(), "{}", piece.name);
+        }
+        let billboard = doc.scene_movie(3);
         assert!(!billboard.is_campaign());
         assert_eq!((billboard.stage.width, billboard.stage.height, billboard.stage.fps, billboard.scenes.len()), (970, 250, 30.0, 1));
     }

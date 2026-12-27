@@ -26,7 +26,7 @@ bash, zsh and fish.
 These rules hold everywhere:
 
 * Subcommands that open a document accept a `.anicraft` file, an Animate `.fla` or `.xfl`
-  file, an XFL folder, or `--sample` for the built-in sample animation. See
+  file, an XFL folder, or `--sample` for the built-in demo movie. See
   [Converting Animate files](#converting-animate-files) to save an import as `.anicraft`.
 * **Frame flags on the command line are 1-based**, as on the timeline: `--frame 1` is the first
   frame. Frame numbers inside JSON params are 0-based, as everywhere in the engine.
@@ -294,7 +294,7 @@ They can be the same folder, and each must already exist.
 ROOTS="--automation-read-root /work/project --automation-write-root /work/project"
 anicraft-cli mcp $ROOTS                   # a new, empty document
 anicraft-cli mcp scene.anicraft $ROOTS    # open a document
-anicraft-cli mcp --sample $ROOTS          # the sample animation
+anicraft-cli mcp --sample $ROOTS          # the demo movie
 ```
 
 To register it with Claude Code:
