@@ -22,6 +22,8 @@ On a Mac, read **⌘** wherever this chapter says **Ctrl** (so **Ctrl+Shift+F12*
 | Sprite sheet | **Export Sprite Sheet…** | Frames in a grid on one PNG plus a JSON frame map, for game engines |
 | Lottie | **Export Lottie Animation…** | A JSON animation for websites and apps |
 | HTML canvas | **Export HTML Canvas…** | One web page that plays the movie, buttons and scripts included |
+| Ad ZIP | **Export Ad ZIP…** | An HTML5 banner ready to traffic: one page and its files in the root of a ZIP |
+| Static JPEG | **Export Frame as JPEG…** | A still that fits a weight limit: backups and page skins |
 | Audio | **Export Audio…** | The soundtrack as a WAV file |
 
 The picture exports (PNG, sequences, GIF, animated PNG and WebP, video and sprite sheets) draw
@@ -134,6 +136,26 @@ a server or send it as one file.
 * Plug-in frame scripts are left out of the page, and 9-slice symbols are scaled as a whole. The
   status bar lists what was left out.
 
+### Ad ZIP
+
+An HTML5 ad for the stage's size. The ZIP holds `index.html`, the images and sounds it uses as
+files of their own, and a backup picture, all in its root. The page says its size (`ad.size`),
+and a click anywhere on it runs the code the ad server looks for:
+
+* **Google Ad Manager (clickTag)**: most servers. Set the **Click address**, or leave it empty for
+  the server to fill in.
+* **Google Ads (ExitApi)**: Google Ads knows the address.
+* **Studio (Enabler)**: an exit named `Background Exit`.
+
+An ad plays whole loops and stops on its last frame within 30 seconds, unless you choose 15
+seconds or **Loop forever**. A 1920 × 1442 page skin is delivered as a still picture, so its ZIP
+holds a JPEG.
+
+### Static JPEG
+
+One frame as an RGB JPEG at 72 DPI, saved at the best quality that fits. **Auto** uses the size's
+own limit.
+
 ### Audio
 
 The movie's soundtrack as a WAV file: every sound as it plays in the movie, with sync, loops,
@@ -162,21 +184,36 @@ work. Your choices are saved in the document, and every change can be undone.
 | PNG sequence | Frames, Scale, Stage colour as background |
 | PNG image | Frame (or **Playhead**), Scale, Stage colour as background |
 | SVG image | Frame (or **Playhead**) |
+| Ad ZIP | Click, Click address, Playback, Weight limit, Include a backup picture, Include sounds |
+| Static JPEG | Last frame of each size (or a Frame), Largest |
 | Audio | Frames, Sample rate, Bit depth |
 
 **Frames** is **All** (every frame of every scene, in order) or a range you set. Frame numbers
 count through the whole movie, scene after scene.
+
+**Weight** under the Ad ZIP's options shows what each size's ZIP weighs now, against its limit.
+
+### Ad campaigns
+
+An ad size on the start screen makes a campaign: a document whose scenes each have a stage size of
+their own and share one Library. **Full takeover** makes all six pieces at once. Add a size from
+the scene menu's **Add Size**. Publish makes every format that is on once per size, and puts the
+size in the name (`spring_970x250.zip`).
+
+On a 1920 × 1442 skin, **View › Takeover Guides** shows the page's header line, its 1064 px
+content column, and the rails that are safe at 1280, 1440 and 1600 px wide windows.
 
 ### Output names
 
 Output names are relative to the folder your document is saved in, and `{name}` stands for the
 document's name. The defaults are `{name}.html`, `{name}.gif`, `{name}_animated.png`,
 `{name}.webp`, `{name}.webm`, `{name}.json`, `{name}_sheet.png`, `{name}_frames` (a folder),
-`{name}.png`, `{name}.svg` and `{name}.wav`. **Default** puts a format's usual name back.
+`{name}.png`, `{name}.svg`, `{name}.wav`, `{name}_{size}.zip` and `{name}_{size}.jpg`. **Default** puts a format's usual name back.
 
 * You can put outputs in folders below the document's, for example `web/{name}.html`.
 * A name can't point outside the document's folder, and two formats can't write the same file.
-* A name without an extension gets the format's. `{name}` is the only placeholder.
+* A name without an extension gets the format's. `{size}` stands for the stage's size, like
+  `970x250`.
 * Each name is checked as you type, and the full path shows below it.
 
 ### Presets
@@ -225,4 +262,4 @@ scripts. See [Working headless](working-headless.md).
 
 * Lossy WebP.
 * Reading Animate's own publish settings from an Animate file.
-* Placeholders other than `{name}`, and outputs outside the document's folder.
+* Placeholders other than `{name}` and `{size}`, and outputs outside the document's folder.

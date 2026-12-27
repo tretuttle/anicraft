@@ -14,6 +14,13 @@
 
 <h1 align="center">AniCraft</h1>
 
+> **This is a fork.** The [trents ads](https://ads.trents.tech/studio) studio is AniCraft with ad
+> sizes, takeover campaigns that share one library, HTML5 ad ZIP and static JPEG export with weight
+> limits, and a theme of its own (ADRs 0147 to 0150). AniCraft is the work of the ArtCraft Team and
+> its contributors: get it, and report its bugs, at
+> [storytold/anicraft](https://github.com/storytold/anicraft).
+
+
 <p align="center">
   <b>2D vector animation studio; an open-source, clean-room reimplementation of Adobe Animate, rebuilt in pure Rust.</b>
 </p>

@@ -3,8 +3,8 @@
 AniCraft also runs in a web browser: the same program, built for WebAssembly
 (`wasm32-unknown-unknown`), drawing into a page with WebGL2. How it is built, and why, is in
 [ADR 0036](adr/0036-web-build.md), and how it is checked in a real browser in
-[ADR 0137](adr/0137-the-web-editor-is-checked-in-a-real-browser.md). Nothing is hosted yet and the
-releases don't carry it yet (see [Releases](#releases)); you build it and serve it yourself. `packaging/web/package.sh` builds it and zips it as the release
+[ADR 0137](adr/0137-the-web-editor-is-checked-in-a-real-browser.md). This fork is hosted at
+<https://ads.trents.tech/studio>; you can also build it and serve it yourself. `packaging/web/package.sh` builds it and zips it as the release
 download `dist/release/anicraft-web-<version>.zip`, the static site to unzip onto a web server.
 
 ## Build
@@ -27,10 +27,12 @@ scripts\build-web.ps1         # Windows PowerShell
 | File | What |
 |---|---|
 | `index.html` | the page (from `packaging/web/index.html`) |
-| `anicraft.js` | wasm-bindgen's loader |
-| `anicraft_bg.wasm` | the editor, about 21.5 MB (6.8 MB gzipped) |
-| `anicraft.png` | the page icon |
-| `guide/` | the user guide as HTML pages (`anicraft-cli guide`), opened by Help › User Guide |
+| `studio.css`, `studio.js` | the page's style and the script that starts the editor |
+| `anicraft.js`, `snippets/` | wasm-bindgen's loader |
+| `anicraft_bg.wasm` | the editor, about 25 MB (8.3 MB gzipped) |
+| `icon.svg` | the page icon |
+| `LICENSE-*`, `NOTICE`, `ATTRIBUTION.md`, `licenses/` | the licences of everything served |
+| `guide/` | the user guide as HTML pages (`anicraft-cli guide`), opened by Help › User Guide; the page's `<link rel="help">` says where it is |
 
 A plain `cargo build --target wasm32-unknown-unknown` (the whole workspace, default features)
 also works: that is what CI checks.
@@ -60,9 +62,9 @@ autosave) work. On another host, serve over HTTPS for the same reason. Compressi
   can share one.
 * **Autosave** keeps recovery copies in the browser's storage for the site. If a tab closes or
   crashes with unsaved work, the next start offers to restore it, as the desktop app does after
-  a crash. Copies of tabs that are still open are never offered. Browsers keep only a few MB per
-  site, so documents with large images or sounds may not fit; the status bar says when a copy
-  fails.
+  a crash. Copies of tabs that are still open are never offered. The copies are in the site's
+  IndexedDB ([ADR 0149](adr/0149-browser-recovery-copies-in-indexeddb.md)), so documents with
+  large images and sounds fit too; the status bar says when a copy fails.
 * **Dropping files** on the page works as on the desktop (ADR 0059): documents open, drawings,
   images and sounds land where they are dropped on the stage or in the Library. An XFL folder
   can't be dropped (the browser hands over files, not folders): drop the `.fla`.
@@ -89,7 +91,6 @@ autosave) work. On another host, serve over HTTPS for the same reason. Compressi
 | Installing plug-ins | Plug-ins live in a folder on the computer. Use the desktop app. |
 | Fonts on your computer | A page can't see them. Text uses the bundled faces. |
 | XFL folders | A browser can't hand over a folder. Open the `.fla` instead. |
-| Large autosaves | Limited by the browser's storage (about 5 MB). |
 | Parallel rendering | The web has no threads here, so exports render one frame at a time. |
 
 ## Releases
@@ -109,7 +110,8 @@ would, by keyboard: the editor starts; Save downloads the document; a file with 
 document's name opens through the browser's picker; Import to Stage (Ctrl+R) brings a picture
 in; F5 inserts a frame and the page is not reloaded; a PNG sequence from the command palette
 arrives as one ZIP; after a reload (which asks first, with unsaved work) the preferences are
-read back and one edit leaves a recovery copy in the site's storage; and the page reported no
+read back and one edit leaves a recovery copy in the site's
+database, then one of more than 6 MB that is still whole after another reload; and the page reported no
 error. It takes about 20 s after the build.
 
 ```sh

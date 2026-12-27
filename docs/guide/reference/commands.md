@@ -1,13 +1,13 @@
 # Command reference
 
-Everything you can do in AniCraft is a command: the menus, the shortcuts, the command palette (**Ctrl+K**, macOS **⌘K**), `anicraft-cli` and AI assistants over MCP all run the same 437 commands, listed here by menu. The id is what scripts and [working headless](../working-headless.md) use; the parameters are what a command takes as JSON. Commands that change the document are one undo step each. Your own shortcuts (**Edit › Keyboard Shortcuts**) replace the defaults shown here; see the [shortcut reference](shortcuts.md).
+Everything you can do in AniCraft is a command: the menus, the shortcuts, the command palette (**Ctrl+K**, macOS **⌘K**), `anicraft-cli` and AI assistants over MCP all run the same 444 commands, listed here by menu. The id is what scripts and [working headless](../working-headless.md) use; the parameters are what a command takes as JSON. Commands that change the document are one undo step each. Your own shortcuts (**Edit › Keyboard Shortcuts**) replace the defaults shown here; see the [shortcut reference](shortcuts.md).
 
 This page is generated from the command registry, so it always matches the version of AniCraft it came with.
 
 ## File
 
 - **New** `file.new` · **Ctrl+N** (macOS **⌘N**)
-  Parameters: `{width?, height?, fps?}`
+  Parameters: `{width?, height?, fps?, sizes? ([[width, height], …]: a campaign, one scene per size, ADR 0147)}`
 - **New from Sample** `file.new_sample`
   Parameters: `{which?: demo (default) | interactive (a menu with a Play button, for Test Movie) | arm (three parented layers, ADR 0113)}`
 - **New from Template…** `file.new_from_template`
@@ -44,6 +44,10 @@ This page is generated from the command registry, so it always matches the versi
   Parameters: `{path, from?, to? (movie frames: every scene in order), background? (default false: transparent), confirm?}`
 - **Export HTML Canvas…** `file.export_html` · File › Export
   Parameters: `{path (.html: one self-contained page), title? (default: the file name), sound? (default true: embed the movie's sounds), fit? (default true: scale to the browser window), confirm?}`
+- **Export Ad ZIP…** `file.export_ad_zip` · File › Export
+  Parameters: `{path (.zip), click?: click_tag (default) | google_ads | studio, url? (where a click goes; empty: the ad server supplies it), title?, sound?, stop_seconds? (0: it loops for ever; else it stops on the last frame of the last whole loop that fits), limit_kb? (0: the size's own), backup? (default true: a static JPEG beside the page), confirm?}`
+- **Export Frame as JPEG…** `file.export_jpeg` · File › Export
+  Parameters: `{path (.jpg), frame? (in the current scene), max_kb? (0 or left out: the ad size's own), confirm?}`
 - **Publish Settings…** `publish.settings_get` · **Ctrl+Shift+F12** (macOS **⇧⌘F12**)
   Parameters: `{} (the document's publish profile, and where each format would go)`
 - **Publish** `file.publish` · **Shift+F12** (macOS **⇧F12**)
@@ -120,6 +124,16 @@ This page is generated from the command registry, so it always matches the versi
   Parameters: ``{axis: "horizontal"|"vertical", at} adds a guide to this scene at `at` stage pixels (y for a horizontal guide, x for a vertical one); returns {index, guides}``
 - **Clear Guides** `view.guides_clear` · View › Guides · changes the document
   Parameters: `{} removes every guide from this scene (undoable)`
+- **Carbon Page Header** `view.carbon_header` · View › Takeover Guides · changes the document
+  Parameters: `{on?: bool} (default: toggle) this set of the Carbon takeover page's lines among the scene's guides (a 1920 × 1442 skin; ADR 0147)`
+- **Carbon Content Column (1064 px)** `view.carbon_column` · View › Takeover Guides · changes the document
+  Parameters: `{on?: bool} (default: toggle) this set of the Carbon takeover page's lines among the scene's guides (a 1920 × 1442 skin; ADR 0147)`
+- **Carbon Safe Rails at 1280 (105 px)** `view.carbon_rail_1280` · View › Takeover Guides · changes the document
+  Parameters: `{on?: bool} (default: toggle) this set of the Carbon takeover page's lines among the scene's guides (a 1920 × 1442 skin; ADR 0147)`
+- **Carbon Safe Rails at 1440 (185 px)** `view.carbon_rail_1440` · View › Takeover Guides · changes the document
+  Parameters: `{on?: bool} (default: toggle) this set of the Carbon takeover page's lines among the scene's guides (a 1920 × 1442 skin; ADR 0147)`
+- **Carbon Safe Rails at 1600 (265 px)** `view.carbon_rail_1600` · View › Takeover Guides · changes the document
+  Parameters: `{on?: bool} (default: toggle) this set of the Carbon takeover page's lines among the scene's guides (a 1920 × 1442 skin; ADR 0147)`
 - **Snap to Pixels** `view.snap_pixels` · View › Snapping
   Parameters: `{on?: bool} (default: toggle) points being drawn, dragged or moved go to whole stage pixels where nothing else snaps them`
 
@@ -152,7 +166,7 @@ This page is generated from the command registry, so it always matches the versi
 - **Add Camera** `camera.add` · Insert › Timeline · changes the document
   Parameters: `{} (a camera layer on top of the scene, at rest: it sees the stage as it is; nothing happens if there is one)`
 - **New Scene** `scene.new` · changes the document
-  Parameters: `{name?}`
+  Parameters: `{name?, width?, height? (the scene's own stage size: one size of a campaign, ADR 0147)}`
 - **New Symbol…** `library.new_symbol` · **Ctrl+F8** (macOS **⌘F8**) · changes the document
   Parameters: `{name? (default: the next free “Symbol n”), kind?: graphic|movie_clip|button (default: graphic), folder?: Library folder id (default: the top level), edit?: bool (default: true: open the new symbol for editing)} → {symbol, name, kind}: creates an empty symbol in the Library without placing it on the stage`
 
@@ -380,7 +394,7 @@ These commands have no menu item: the panels, the stage and the timeline use the
 - **Magic Wand Selection** `raw.select_wand` · changes the document
   Parameters: `{x, y (stage coordinates), threshold? (0..=200, default 10: how far each of a pixel's red, green, blue and alpha, 0 to 255, may be from the clicked pixel's), smoothing?: pixels|rough|normal|smooth (default normal: the selection's edge may leave the pixels' edges by 0, 0.5, 1 or 2 bitmap pixels), add?: bool} the Lasso's Magic Wand: on the topmost filled shape under the point, which must be a bitmap that has been broken apart (Modify › Break Apart), selects the area of pixels joined to the clicked one, side to side, whose colour is within the threshold of it. The bitmap is cut along the area's edge, as the Lasso cuts (deselecting heals it). In a tiled bitmap fill the area stays within the copy clicked. Bitmaps of up to 4096 × 4096 pixels → {selected, cut, whole, pixels: the area's size in bitmap pixels, points: the points of its edge, edge_tolerance: how far (in bitmap pixels) the edge may leave the pixels' edges (more than the smoothing asked for when the edge had to be thinned to 10,000 points)}`
 - **Publish Settings** `publish.settings_set` · changes the document
-  Parameters: `{profile? (a whole profile, as publish.settings_get returns it), format? (html | gif | apng | webp | video | lottie | sprite_sheet | png_sequence | png | svg | audio), enabled?, output? (relative to the document's folder; {name} is the document's name), and that format's options: title, sound, fit (html); from, to, scale, loop (gif); from, to, scale, loop (true, false or how many times it plays; 0: forever), background (apng, webp); from, to, scale, audio (video); from, to, background (lottie); from, to, scale, columns, padding, background (sprite_sheet); from, to, scale, background (png_sequence); frame, scale, background (png); frame (svg); from, to, rate, bits (audio). from/to/frame are movie frames, null for the movie's ends}`
+  Parameters: `{profile? (a whole profile, as publish.settings_get returns it), format? (html | ad_zip | jpeg | gif | apng | webp | video | lottie | sprite_sheet | png_sequence | png | svg | audio), enabled?, output? (relative to the document's folder; {name} is the document's name, {size} the stage's, like 970x250), and that format's options: title, sound, fit (html); title, click, url, sound, stop_seconds, limit_kb, backup (ad_zip); frame, max_kb (jpeg); from, to, scale, loop (gif); from, to, scale, loop (true, false or how many times it plays; 0: forever), background (apng, webp); from, to, scale, audio (video); from, to, background (lottie); from, to, scale, columns, padding, background (sprite_sheet); from, to, scale, background (png_sequence); frame, scale, background (png); frame (svg); from, to, rate, bits (audio). from/to/frame are movie frames, null for the movie's ends}`
 - **Open Recent** `file.open_recent`
   Parameters: `{index? (in file.recent_list order, from 0) | path?, confirm? (needed over unsaved changes)}: opens it as file.open does; a file that is no longer there stays on the list, marked missing`
 - **Recent Files** `file.recent_list`
