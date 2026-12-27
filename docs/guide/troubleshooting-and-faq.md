@@ -24,8 +24,7 @@ Your unsaved work is probably safe. trents ads keeps a recovery copy in the back
 minute or every 25 changes by default, see **Preferences › Files › Autosave**).
 
 1. Open the studio again. The **Recover unsaved work** window lists what was left behind.
-2. **Restore** opens a copy as unsaved work. Save puts it back where it was (if the file was saved
-   after the copy, trents ads asks for a new name instead, so nothing is overwritten).
+2. **Restore** opens a copy as unsaved work. Save it to download the file.
 3. **Discard…** deletes a copy for good, after a second click.
 4. **Later** keeps the copies. **File › Recover Autosaved Documents…** brings the window back.
 
@@ -34,7 +33,7 @@ If the status bar ever says "Autosave failed", save your work by hand; trents ad
 
 ## Where your settings and recovery copies live
 
-Preferences, shortcuts, recent files and recovery copies live in the browser's storage for this
+Preferences, shortcuts and recovery copies live in the browser's storage for this
 site, on this computer. Clearing the site's data removes them, so save documents you want to keep.
 
 ## Limits in the browser
@@ -46,10 +45,12 @@ site, on this computer. Clearing the site's data removes them, so save documents
 | Templates of your own | Use the built-in templates, or save a document and open it again. |
 | Fonts installed on your computer | Text uses the fonts that come with trents ads. |
 | XFL folders | Open the `.fla` instead. |
+| Recent files | Choose **File › Open…**. |
 
 Saving and exporting download the file, usually to your Downloads folder. A PNG or SVG
 sequence of several frames downloads as one ZIP. F5 inserts a frame; to reload the page use the
-browser's button. Ctrl+N and Ctrl+W belong to the browser: use File › New and File › Close.
+browser's button. Ctrl+N, Ctrl+W, Ctrl+Tab, Ctrl+PageUp and Ctrl+PageDown belong to the browser: use File › New,
+File › Close and the document tabs.
 
 ## FAQ
 

@@ -7,7 +7,7 @@
 //! the shell's. A test compares them with `docs/guide/reference/` and fails when they are
 //! stale; `ANICRAFT_BLESS_GUIDE=1 cargo test -p anicraft guide_reference` writes them.
 
-use crate::platform::{Os, shortcut_label_for, unavailable_on};
+use crate::platform::{Os, shortcut_label_for, key_arrives_on, unavailable_on};
 
 /// The command reference page.
 pub const COMMANDS_FILE: &str = "reference/commands.md";
@@ -75,7 +75,7 @@ pub fn commands_md() -> String {
             if c.menu.contains('/') {
                 line.push_str(&format!(" · {}", esc(&c.menu.replace('/', " › "))));
             }
-            if let Some(k) = c.shortcut {
+            if let Some(k) = c.shortcut.filter(|k| key_arrives_on(Os::Web, k)) {
                 line.push_str(&format!(" · {}", both(k)));
             }
             if c.mutates {
@@ -105,7 +105,12 @@ pub fn shortcuts_md() -> String {
         Some((_, sub)) => format!("{} › {}", sub.replace('/', " › "), a.label),
         None => a.label.to_string(),
     };
-    let mut rows: Vec<(&str, String, Vec<&str>)> = crate::keymap::actions().into_iter().filter(|a| !a.defaults.is_empty() && unavailable_on(Os::Web, a.id).is_none()).map(|a| (a.group, name(&a), a.defaults)).collect();
+    let mut rows: Vec<(&str, String, Vec<&str>)> = crate::keymap::actions()
+        .into_iter()
+        .filter(|a| unavailable_on(Os::Web, a.id).is_none())
+        .map(|a| (a.group, name(&a), a.defaults.into_iter().filter(|k| key_arrives_on(Os::Web, k)).collect()))
+        .filter(|(_, _, keys): &(_, _, Vec<_>)| !keys.is_empty())
+        .collect();
     for (group, label, keys) in crate::dialogs::fixed_rows() {
         // A page is closed with its tab.
         if !matches!(label, "Quit" | "Exit") {

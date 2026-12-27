@@ -347,7 +347,7 @@ fn heading(app: &App, ed: &EaseEditor) -> String {
         EaseTarget::Tween { layer, frame } => {
             let k = app.s.timeline().layer(anicraft_engine::doc::LayerId(*layer)).and_then(|l| l.keyframe_at(*frame).map(|k| (l.name.clone(), k.start, k.end())));
             let (name, a, b) = k.unwrap_or_default();
-            tr!("Tween on {layer}, frames {a}–{b}", layer = name, a = a + 1, b = b)
+            tr!("Tween on {layer}, frames {a} to {b}", layer = name, a = a + 1, b = b)
         }
         EaseTarget::Motion { property, frame, .. } => tr!("Motion tween: {property} at frame {frame}", property = crate::i18n::t(property.label()), frame = frame + 1),
         EaseTarget::Saved(n) => tr!("Saved ease “{name}”", name = n),

@@ -66,7 +66,7 @@ Preferences.
 
 **About** shows the version and where preferences and recovery copies are kept.
 
-Preferences also keep your shortcuts, onion skin options, Publish presets, recent files and
+Preferences also keep your shortcuts, onion skin options, Publish presets and
 whether the start screen shows. The start screen has its own checkbox: **Show this screen when
 trents ads starts**.
 
@@ -169,7 +169,7 @@ Elements on locked layers are listed but can't be selected.
 With the timeline focused, **Left** and **Right** move the playhead one frame, and **Up** and
 **Down** move to the layer above or below. **Shift+Up** and **Shift+Down** select one more layer
 (or one fewer), and the status bar says how many are selected. Each move is announced, for example "Frame 12 · Ball ·
-Frames 1–24: keyframe · motion tween". The usual keys work too: **,** and **.** for the previous
+Frames 1 to 24: keyframe · motion tween". The usual keys work too: **,** and **.** for the previous
 and next frame, **Home** and **End**, and **F5**, **F6** and **F7** to insert.
 
 ### The menu bar with the keyboard
@@ -202,9 +202,9 @@ VoiceOver on macOS and Orca on Linux.
 * While the stage has focus, its elements are read as a list: "ball · Graphic: Ball", "Text:
   Hello", "Rectangle", each with its layer, position and size, and whether it is selected. Give
   instances a name in Properties to hear them by name.
-* The active layer's frames are read as a list of spans, such as "Frames 1–24: keyframe · motion
+* The active layer's frames are read as a list of spans, such as "Frames 1 to 24: keyframe · motion
   tween · label “walk”". Activating one moves the playhead there.
-* The status bar is read aloud after each action ("Deleted layer — Ctrl+Z to undo") without
+* The status bar is read aloud after each action ("Deleted layer. Ctrl+Z to undo") without
   moving your focus.
 
 ### High contrast
@@ -236,8 +236,6 @@ scrolls, and the timeline header scrolls sideways (**Shift** and the mouse wheel
 
 ## Interface languages
 
-Choose a language in **Preferences › Appearance › Language**. It is the first setting in the
-window, so you can find it even when you can't read the current language, and each language is
-listed in its own name. **System language** (the default) follows your browser. A change shows at once.
+Choose a language in **Preferences › Appearance › Language**. **System language** (the default) follows your browser.
 
 The interface is in English.

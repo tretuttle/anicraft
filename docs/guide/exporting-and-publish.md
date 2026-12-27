@@ -40,18 +40,13 @@ File › Export uses the usual settings: the whole movie, every scene in order, 
 current frame for PNG and SVG stills. To choose frames, scale, looping or a background, use
 **Publish Settings** (below): you can turn on just the one format you need.
 
-If the file is already there, trents ads asks before replacing it. A sprite sheet asks if either
-the PNG or its frame map is there, and a PNG or SVG sequence asks if the folder already holds
-exported frames of its kind.
-
 ## Notes on each format
 
 ### Stills and sequences
 
 * **PNG image** and **PNG sequence** show the stage colour behind the artwork. Turn off
-  **Stage colour as background** in Publish Settings (or pass `background: false`) for real
-  transparency where the stage has nothing. Both can be scaled up to 800 %. The sequence writes
-  `frame_00001.png` and on into its folder.
+  **Stage colour as background** in Publish Settings for real
+  transparency where the stage has nothing. Both can be scaled up to 800 %. The sequence names its files `frame_00001.png` and on.
 * **SVG image** writes one frame as a standalone vector drawing that matches the stage: shapes,
   strokes, gradients, masks (as clip paths), filters (as SVG filters) and blend modes. Bitmaps
   are embedded.
@@ -98,8 +93,8 @@ Some things can't be written exactly; the status bar names them after the export
 
 ### HTML canvas
 
-One self-contained web page that plays in any modern browser. Open it from your disk, put it on
-a server or send it as one file.
+One self-contained web page that plays in any modern browser. Open the file, put it on
+a server or send it to someone.
 
 * It is interactive: movie clips play on their own timelines, buttons show Up, Over and Down and
   answer in their Hit area, and actions and frame scripts run as in Test Movie, keyboard
@@ -185,16 +180,15 @@ content column, and the rails that are safe at 1280, 1440 and 1600 px wide windo
 
 ### Output names
 
-Output names are relative to the folder your document is saved in, and `{name}` stands for the
-document's name. The defaults are `{name}.html`, `{name}.gif`, `{name}_animated.png`,
+Each format has a name for its file. `{name}` stands for the document's name. The defaults are `{name}.html`, `{name}.gif`, `{name}_animated.png`,
 `{name}.webp`, `{name}.json`, `{name}_sheet.png`, `{name}_frames` (a folder),
 `{name}.png`, `{name}.svg`, `{name}.wav`, `{name}_{size}.zip` and `{name}_{size}.jpg`. **Default** puts a format's usual name back.
 
-* You can put outputs in folders below the document's, for example `web/{name}.html`.
-* A name can't point outside the document's folder, and two formats can't write the same file.
+* A name can hold a folder, for example `web/{name}.html`: the ZIP then has that folder.
+* Two formats can't have the same name.
 * A name without an extension gets the format's. `{size}` stands for the stage's size, like
   `970x250`.
-* Each name is checked as you type, and the full path shows below it.
+* Each name is checked as you type.
 
 ### Presets
 
@@ -213,13 +207,9 @@ Presets live in your preferences, not in the document.
 Choose **File › Publish** (**Shift+F12**), or press **Publish** at the bottom of Publish
 Settings.
 
-1. If the document has never been saved, trents ads asks you to save it first, since the files go
-   beside it.
-2. If any output is already there, trents ads asks once before replacing it. Files that this
-   session published itself are replaced without asking again.
-3. The formats publish in the background, so you can keep working. A window shows each format's
-   progress, with **Cancel**.
-4. When it finishes, the **Publish report** lists, for each format, what it wrote, what it
+1. The formats are made one after another. A window shows each one's progress, with **Cancel**.
+2. The files download. An unsaved document publishes under the name **Untitled**.
+3. When it finishes, the **Publish report** lists, for each format, what it wrote, what it
    skipped and why (audio with no sounds), what it left out, or why it
    failed.
 
@@ -236,4 +226,4 @@ frame downloads as the picture itself.
 
 * Lossy WebP.
 * Reading Animate's own publish settings from an Animate file.
-* Placeholders other than `{name}` and `{size}`, and outputs outside the document's folder.
+* Placeholders other than `{name}` and `{size}`.

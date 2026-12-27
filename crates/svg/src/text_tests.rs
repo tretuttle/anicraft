@@ -104,7 +104,7 @@ fn missing_fonts_and_unsupported_text_are_reported() {
     }
     assert_eq!(report.missing_fonts.iter().map(String::as_str).collect::<Vec<_>>(), ["Zz Missing Face"]);
     assert!(fonts.families().contains(report.fallback_font.as_ref().unwrap()));
-    assert!(report.summary().contains("Fonts not on this computer, drawn in"), "{}", report.summary());
+    assert!(report.summary().contains("Fonts not available, drawn in"), "{}", report.summary());
     assert_eq!(report.skipped.get("strokes on text (left out)"), Some(&3), "once per block");
     for k in [
         "underlined or struck-through text (lines left out)",

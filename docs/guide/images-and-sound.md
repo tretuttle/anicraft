@@ -143,9 +143,7 @@ A drawing whose clipping needs several layers can't sit on one layer, so dropped
 it arrives as a graphic symbol instead. Locked layers, folders and the camera layer say why
 they won't take a drop.
 
-On the desktop, trents ads learns exactly where you dropped once you move the pointer again; if
-you don't, the drop lands in the middle of the view. Dropping `.anicraft`, `.fla` or `.xfl`
-files opens them instead (see [Opening Animate files](opening-animate-files.md)).
+Dropping `.anicraft` or `.fla` files opens them instead (see [Opening Animate files](opening-animate-files.md)).
 
 ## Importing sounds
 
@@ -240,7 +238,7 @@ between the two halves.
 
 ### Layer volume and mute
 
-A layer that holds sounds has a **Volume** (0–100 %) and **Mute** in **Properties**, and a
+A layer that holds sounds has a **Volume** (0 to 100 %) and **Mute** in **Properties**, and a
 speaker toggle in its timeline row. Volume applies to the layer's sounds and to sounds inside
 the symbols on it. A muted layer is silent while you work and in every export, which is handy
 while you time other tracks.

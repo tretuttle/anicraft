@@ -349,9 +349,9 @@ pub fn run(app: &mut App, files: &[PathBuf], spot: Spot) {
                 let name = app.s.timeline().layer(layer).map(|l| l.name.clone()).unwrap_or_default();
                 let (frame, undo) = (frame + 1, app.undo_key());
                 if v["keyframe_made"].as_bool() == Some(true) {
-                    trn!("Placed {n} file on {layer} at frame {frame}, in a new keyframe — {undo} to undo", "Placed {n} files on {layer} at frame {frame}, in a new keyframe — {undo} to undo", n, layer = name, frame = frame, undo = undo)
+                    trn!("Placed {n} file on {layer} at frame {frame}, in a new keyframe. {undo} to undo", "Placed {n} files on {layer} at frame {frame}, in a new keyframe. {undo} to undo", n, layer = name, frame = frame, undo = undo)
                 } else {
-                    trn!("Placed {n} file on {layer} at frame {frame} — {undo} to undo", "Placed {n} files on {layer} at frame {frame} — {undo} to undo", n, layer = name, frame = frame, undo = undo)
+                    trn!("Placed {n} file on {layer} at frame {frame}. {undo} to undo", "Placed {n} files on {layer} at frame {frame}. {undo} to undo", n, layer = name, frame = frame, undo = undo)
                 }
             })
         }
@@ -370,9 +370,9 @@ pub fn run(app: &mut App, files: &[PathBuf], spot: Spot) {
                 let layer = app.s.active_layer().map(|l| l.name.clone()).unwrap_or_default();
                 let (frame, undo) = (app.s.frame + 1, app.undo_key());
                 if centred {
-                    trn!("Placed {n} file on {layer} at frame {frame}, in the middle of the view — {undo} to undo", "Placed {n} files on {layer} at frame {frame}, in the middle of the view — {undo} to undo", n, layer = layer, frame = frame, undo = undo)
+                    trn!("Placed {n} file on {layer} at frame {frame}, in the middle of the view. {undo} to undo", "Placed {n} files on {layer} at frame {frame}, in the middle of the view. {undo} to undo", n, layer = layer, frame = frame, undo = undo)
                 } else {
-                    trn!("Placed {n} file on {layer} at frame {frame} — {undo} to undo", "Placed {n} files on {layer} at frame {frame} — {undo} to undo", n, layer = layer, frame = frame, undo = undo)
+                    trn!("Placed {n} file on {layer} at frame {frame}. {undo} to undo", "Placed {n} files on {layer} at frame {frame}. {undo} to undo", n, layer = layer, frame = frame, undo = undo)
                 }
             })
         }
@@ -470,7 +470,7 @@ fn highlight(app: &App, ctx: &egui::Context, files: &[PathBuf], p: Option<Pos2>)
     };
     if let Some(doc) = docs.first() {
         painter.rect_stroke(screen, T.rc(), stroke, StrokeKind::Inside);
-        let text = if app.s.is_dirty() { tr!("Open {name} (you'll be asked about unsaved changes)", name = crate::recent::display_name(doc)) } else { tr!("Open {name}", name = crate::recent::display_name(doc)) };
+        let text = tr!("Open {name}", name = crate::recent::display_name(doc));
         label(screen.center_top() + vec2(-120.0, 12.0), text, true);
         return;
     }

@@ -442,7 +442,7 @@ fn range_row(app: &mut App, ui: &mut egui::Ui, f: PublishFormat, r: FrameRange) 
             }
         }
         if all {
-            ui.label(text(Type::Data, format!("1–{total}")));
+            ui.label(text(Type::Data, tr!("1 to {total}", total = total)));
             return;
         }
         let mut from = r.from.unwrap_or(0) + 1;
@@ -724,7 +724,7 @@ fn presets_row(app: &mut App, ui: &mut egui::Ui) {
             .set_name(tr!("Apply a preset"));
         if let Some((n, p)) = chosen {
             if app.run("publish.settings_set", json!({"profile": p})).is_some() {
-                app.status_ok(tr!("Applied the preset “{name}” — {undo} to undo", name = n, undo = app.undo_key()));
+                app.status_ok(tr!("Applied the preset “{name}”. {undo} to undo", name = n, undo = app.undo_key()));
             }
             app.publish.preset = Some(n);
             app.publish.output_edit = None;

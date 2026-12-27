@@ -718,7 +718,7 @@ pub fn offered(cmd: &str) -> bool {
 }
 
 /// Why `os` can't run `cmd`, if it can't: a web page can't start ffmpeg or keep files in a
-/// folder of the computer (ADR 0036). Other systems run everything.
+/// folder of the computer, nor open a file again by its path (ADR 0036). Other systems run everything.
 pub fn unavailable_on(os: Os, cmd: &str) -> Option<&'static str> {
     if os != Os::Web {
         return None;
@@ -726,6 +726,8 @@ pub fn unavailable_on(os: Os, cmd: &str) -> Option<&'static str> {
     match cmd {
         "file.export_video" => Some(tr_noop!("Video isn't available here: export an animated GIF or a PNG sequence")),
         "file.import_video" | "file.video_info" | "layer.set_video" => Some(tr_noop!("Video isn't available here: import the frames as PNG images")),
+        "file.open_recent" | "file.recent_list" => Some(tr_noop!("Recent files aren't available here: choose File › Open")),
+        _ if cmd.starts_with("prefs.recent_") => Some(tr_noop!("Recent files aren't available here: choose File › Open")),
         "file.save_as_template" | "file.delete_template" => Some(tr_noop!("Templates of your own aren't available here: save the document and open it again")),
         "file.export_plugin" => Some(tr_noop!("Plug-ins aren't available here")),
         _ if cmd.starts_with("plugin.") => Some(tr_noop!("Plug-ins aren't available here")),
@@ -733,6 +735,14 @@ pub fn unavailable_on(os: Os, cmd: &str) -> Option<&'static str> {
         _ if cmd.starts_with("desktop.") => Some(tr_noop!("The applications menu isn't available here")),
         _ => None,
     }
+}
+
+/// Keys a browser keeps for its own windows and tabs: a page never sees them.
+const BROWSER_KEYS: [&str; 4] = ["Ctrl+N", "Ctrl+W", "Ctrl+PageDown", "Ctrl+PageUp"];
+
+/// Whether pressing `chord` reaches the studio on `os`.
+pub fn key_arrives_on(os: Os, chord: &str) -> bool {
+    os != Os::Web || !BROWSER_KEYS.contains(&chord)
 }
 
 /// Where the user's templates live (ADR 0065): `Templates` in the settings folder, one folder
@@ -1579,7 +1589,7 @@ mod tests {
     #[test]
     fn a_browser_is_offered_no_command_it_cannot_run() {
         let missing: Vec<&str> = anicraft_engine::commands().iter().map(|c| c.id).filter(|id| unavailable_on(Os::Web, id).is_some()).collect();
-        for id in ["file.export_video", "file.import_video", "plugin.install", "plugin.list", "macro.run", "file.save_as_template"] {
+        for id in ["file.export_video", "file.import_video", "plugin.install", "plugin.list", "macro.run", "file.save_as_template", "file.open_recent", "file.recent_list", "prefs.recent_pin", "prefs.recent_clear"] {
             assert!(missing.contains(&id), "{id} needs a desktop program or folder");
         }
         for id in ["file.open", "file.save", "file.export_ad_zip", "file.export_gif", "file.new_from_template", "file.publish"] {
@@ -1592,6 +1602,14 @@ mod tests {
             let why = unavailable_on(Os::Web, id).unwrap_or_default().to_lowercase();
             assert!(!why.contains("desktop app") && !why.contains("ffmpeg"), "{id}: {why}");
         }
+    }
+
+    #[test]
+    fn a_browser_keeps_its_window_and_tab_keys() {
+        for key in ["Ctrl+N", "Ctrl+W", "Ctrl+PageDown"] {
+            assert!(!key_arrives_on(Os::Web, key) && key_arrives_on(Os::Linux, key), "{key}");
+        }
+        assert!(key_arrives_on(Os::Web, "Ctrl+S") && key_arrives_on(Os::Web, "Ctrl+Alt+W"));
     }
 
     #[test]

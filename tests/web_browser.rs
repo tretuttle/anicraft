@@ -446,9 +446,20 @@ fn an_artist_can_work_in_a_real_browser() {
     let (name, saved) = &first[0];
     let sample: Value = serde_json::from_slice(saved).expect("the saved document is the .anicraft JSON");
 
-    // Preferences are kept in the site's storage (#56): the saved file is now a recent one.
-    let prefs = t.eval("localStorage.getItem('anicraft.prefs')");
-    assert!(prefs.as_str().is_some_and(|p| p.contains(name.as_str())), "the preferences in the site's storage list the saved file as recent: {prefs}");
+    // Preferences are kept in the site's storage (#56): the brush size is remembered. A file
+    // can't be opened again by its name, so none is listed as recent.
+    let prefs = "localStorage.getItem('anicraft.prefs') || ''";
+    let before = t.eval(prefs);
+    t.key("b", "KeyB", 66, false, Some("b"));
+    t.key("]", "BracketRight", 221, false, Some("]"));
+    let until = Instant::now() + Duration::from_secs(10);
+    while t.eval(prefs) == before && Instant::now() < until {
+        t.pump(Duration::from_millis(100));
+    }
+    let after = t.eval(prefs);
+    assert!(after != before, "the site's storage keeps the preferences: {after}");
+    assert!(!after.as_str().unwrap_or_default().contains(name.as_str()), "no recent file is kept: {after}");
+    t.key("v", "KeyV", 86, false, Some("v"));
 
     // Open (#55): another document that happens to have the open one's name, as a backup in
     // another folder does. It opens; saving it downloads it, not the first one again.

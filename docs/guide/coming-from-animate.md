@@ -48,10 +48,10 @@ Most tools have the key you already know.
 |---|---|---|
 | Selection | **V** | Selects raw strokes and fills with the dot pattern; drag an edge to bend it. |
 | Subselection | **A** | Points and handles, on raw drawings and drawing objects. |
-| Lasso | **L** | Freehand loop selection (Polygon mode and Magic Wand aren't there). |
+| Lasso | **L** | Freehand, Polygon and Magic Wand modes, in Properties. |
 | Free Transform | **Q** | Scale, skew (drag the line between two handles), rotate and move; Shift and Alt as you'd expect. Drag the white circle to move the transformation point, double-click it to centre it; a rotated instance's box turns with it. |
 | Asset Warp | **Shift+Q** | Pins that bend a shape or a bitmap. |
-| Gradient Transform | **F** | Its own button (no flyouts). Gradient and bitmap fills, with Lock Fill. |
+| Gradient Transform | **F** | Gradient and bitmap fills, with Lock Fill. |
 | Width | **U** | Variable-width strokes, with profiles in Properties. |
 | Bone | **M** | Joins symbol instances into an armature, or draws bones inside a shape. |
 | Bind | **Shift+M** | Chooses which points of a shape follow which bone. |
@@ -73,8 +73,7 @@ Most tools have the key you already know.
 | Zoom | **Z** | |
 | Object Drawing | **J** | Toggles between merge drawing and drawing objects. |
 
-Not included: the Polygon and Magic Wand tools, the 3D tools, the Fluid Brush,
-Deco and the Spray Brush. More on the tools in [Drawing](drawing.md); Asset Warp is in
+Not included: the 3D tools, the Fluid Brush, Deco and the Spray Brush. More on the tools in [Drawing](drawing.md); Asset Warp is in
 [Masks, guides, camera and bones](masks-guides-camera-bones.md#asset-warp).
 
 ## Keys that work as in Animate
@@ -87,6 +86,7 @@ Deco and the Spray Brush. More on the tools in [Drawing](drawing.md); Asset Warp
 | Clear keyframe | **Shift+F6** | Insert › Timeline › Clear Keyframe |
 | Insert blank keyframe | **F7** | Insert › Timeline › Blank Keyframe |
 | Convert to symbol | **F8** | Modify › Convert to Symbol… |
+| New symbol | **Ctrl+F8** | Insert › New Symbol… |
 | Document Settings | **Ctrl+J** | Modify › Document Settings |
 | Actions panel | **F9** | Window › Actions |
 | Play and stop | **Enter** | Control › Play |
@@ -136,7 +136,6 @@ frame, and **Shift+PageUp** and **Shift+PageDown** for the previous and next sce
 * **Ctrl+G** and **Ctrl+Shift+G** group and ungroup, as in Animate. A drawing object that
   mixes colours, such as the result of a Union, is a group in trents ads: double-click it to edit
   inside.
-* **Ctrl+F8** (New Symbol) has no counterpart. Draw something and convert it with **F8**.
 * **Ctrl+0** fits the stage in the window and **Ctrl+1** shows it at 100 %.
 
 Any key can be changed in **Edit › Keyboard Shortcuts** (**Ctrl+Alt+Shift+K**, as in Animate), so you can bring back a habit

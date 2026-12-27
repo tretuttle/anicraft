@@ -260,7 +260,7 @@ it). Without a pen, **Speed as pressure** makes a faster stroke thinner.
 Marker or Chalk. **Library…** beside it, or **Window › Brush Library**, shows every brush with
 a preview. To keep a brush of your own, set it up in Properties, type a name in the Brush
 Library and click **Save Brush**. Right-click a brush of yours to rename or delete it;
-**Import…** and **Export…** move your brushes between computers as a brush set file.
+**Import…** and **Export…** save and load your brushes as a brush set file.
 
 **The Paint Brush** (**Y**) draws a line in the stroke colour instead of a filled shape. Its
 width follows the pen's pressure and the brush's tapers, and you can reshape it afterwards
@@ -397,7 +397,7 @@ the drawing. To fade a whole symbol instance, or to tween a fade, use the colour
 
 With shapes selected, **Properties** has a **Fill** and a **Stroke** row, each with a swatch and
 an on/off checkbox. When the fill is a solid colour, a **Fill alpha** slider right below **Fill**
-sets its opacity directly (0–100 %). Turning a fill or a stroke off and on again brings back the colour,
+sets its opacity directly (0 to 100 %). Turning a fill or a stroke off and on again brings back the colour,
 gradient or line it had. With only an outline selected (double-click it), turning **Fill** on
 fills what the outline surrounds. The stroke **width** stops at a hairline (0.1) when you drag
 it all the way down; the checkbox is what removes a stroke.
@@ -535,7 +535,7 @@ together merge as the curve relaxes.
 to their chord, collapsing nearly collinear line runs. Run it again to flatten curves further.
 
 **Optimize Curves…** removes unnecessary points while keeping the shape's look and sharp corners.
-**Strength** (0–100 %) controls how far a refitted curve may move from the original; turn on
+**Strength** (0 to 100 %) controls how far a refitted curve may move from the original; turn on
 **Multiple passes** to keep simplifying until the point count stops dropping. The dialog remembers
 its last settings.
 
@@ -741,7 +741,7 @@ Open **Stagger** to enable **Offset Rows**, **Offset Columns**, or both. Each ha
 **Every N** field and signed **X Offset** and **Y Offset** fields in stage pixels.
 For example, every second row with X set to +50 px shifts rows 2, 4, and 6 by 50 px.
 Turn on **Accumulate** to add 50 px at each of those rows and keep the latest
-displacement in between. Rows 1–6 then move by 0, 50, 50, 100, 100, and 150 px.
+displacement in between. Rows 1 to 6 then move by 0, 50, 50, 100, 100, and 150 px.
 Every 1 starts at the second row or column so the original stays at Start.
 
 Row and column offsets add where they meet. The rectangle still shows the base

@@ -40,10 +40,10 @@ fn f5_with_no_frame_selection_extends_every_layer_that_reaches_the_playhead() {
     s.layer = l2;
     s.set_frame(4);
     let v = run(&mut s, "timeline.insert_frame", json!({"all_layers": true}));
-    assert_eq!(spans(&s, l1), vec![(0, 9)], "frames 1–8: extended");
-    assert_eq!(spans(&s, l2), vec![(0, 4)], "frames 1–4 end before the playhead: unchanged, even when active");
-    assert_eq!(spans(&s, l3), vec![(0, 7)], "frames 1–6: extended");
-    assert_eq!(spans(&s, l4), vec![(0, 2), (2, 8)], "frames 1–9: extended");
+    assert_eq!(spans(&s, l1), vec![(0, 9)], "frames 1 to 8: extended");
+    assert_eq!(spans(&s, l2), vec![(0, 4)], "frames 1 to 4 end before the playhead: unchanged, even when active");
+    assert_eq!(spans(&s, l3), vec![(0, 7)], "frames 1 to 6: extended");
+    assert_eq!(spans(&s, l4), vec![(0, 2), (2, 8)], "frames 1 to 9: extended");
     assert_eq!(spans(&s, later), vec![(7, 3)], "a key after the playhead moves one frame later");
     assert_eq!(spans(&s, gap), vec![(0, 2), (8, 2)], "a gap under the playhead grows by one");
     assert_eq!(spans(&s, first), vec![(0, 1)]);

@@ -4,7 +4,7 @@ Every command in the menus and the command palette (**Ctrl+K**, macOS **⌘K**),
 
 ## File
 
-- **New** · **Ctrl+N** (macOS **⌘N**)
+- **New**
 - **New from Sample**
 - **New from Template…**
 - **Open…** · **Ctrl+O** (macOS **⌘O**)

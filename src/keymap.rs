@@ -165,7 +165,7 @@ pub fn set_macros<'a>(names: impl IntoIterator<Item = &'a str>) {
 }
 
 /// Every action that can carry a shortcut: the menu commands, any command with a default key,
-/// the tools, the view keys and the saved commands.
+/// the tools, the view keys and the saved commands. A default key the browser keeps for itself is left out there.
 pub fn actions() -> Vec<Action> {
     let mut v: Vec<Action> = commands()
         .into_iter()
@@ -191,6 +191,9 @@ pub fn actions() -> Vec<Action> {
         defaults: VIEW_SHORTCUTS.iter().filter(|(_, i)| *i == id).map(|(k, _)| *k).collect(),
     }));
     MACROS.with(|m| v.extend(m.borrow().iter().map(|&(id, label)| Action { id, label, group: tr_noop!("Commands"), defaults: Vec::new() })));
+    for a in &mut v {
+        a.defaults.retain(|k| crate::platform::key_arrives_on(crate::platform::shown_os(), k));
+    }
     v
 }
 

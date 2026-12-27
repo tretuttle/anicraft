@@ -166,7 +166,7 @@ fn missing_fonts_fall_back_and_are_reported() {
     assert!(fonts.families().contains(&t[0].1.font), "laid out in an installed family: {}", t[0].1.font);
     assert_eq!(report.missing_fonts.iter().map(String::as_str).collect::<Vec<_>>(), ["No Such Face", "Zz Missing Mono"]);
     assert_eq!(report.fallback_font.as_deref(), Some(family.as_str()));
-    assert_eq!(report.summary(), format!("Imported. Fonts not on this computer, drawn in {family}: No Such Face, Zz Missing Mono."));
+    assert_eq!(report.summary(), format!("Imported. Fonts not available, drawn in {family}: No Such Face, Zz Missing Mono."));
 }
 
 #[test]

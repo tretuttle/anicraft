@@ -255,7 +255,7 @@ pub fn window_title(app: &App) -> String {
         Some(t) => t.name,
         None => tr!("Untitled").to_string(),
     };
-    format!("trents ads — {name}{}", if app.s.is_dirty() { " •" } else { "" }) // i18n-exempt: the product name and the document's
+    format!("trents ads · {name}{}", if app.s.is_dirty() { " •" } else { "" }) // i18n-exempt: the product name and the document's
 }
 
 /// Whether any open document has unsaved changes.
@@ -942,9 +942,12 @@ pub(crate) fn bar(app: &mut App, ui: &mut egui::Ui) -> Vec<Act> {
                 if item(ui, true, tr!("Close All")) {
                     acts.push(Act::close_group(&tabs, None));
                 }
-                ui.separator();
+                if !platform::shown_in_browser() {
+                    ui.separator();
+                }
                 // Only a file that is somewhere can be shown there.
-                if item(ui, t.path.is_some() && !platform::WEB, platform::reveal_label())
+                if !platform::shown_in_browser()
+                    && item(ui, t.path.is_some(), platform::reveal_label())
                     && let Some(path) = &t.path
                 {
                     acts.push(Act::Reveal(path.clone()));

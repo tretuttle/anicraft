@@ -300,7 +300,7 @@ pub fn motion_cuts(app: &App) -> (bool, Option<u32>) {
 /// Split Motion at the playhead: two tweens, each moving as before.
 pub fn split_motion(app: &mut App) {
     if app.run("motion.split", json!({"frame": app.s.frame})).is_some() {
-        app.status_ok(tr!("Split the motion tween in two at frame {frame} — {undo} to undo", frame = app.s.frame + 1, undo = app.undo_key()));
+        app.status_ok(tr!("Split the motion tween in two at frame {frame}. {undo} to undo", frame = app.s.frame + 1, undo = app.undo_key()));
     }
 }
 
@@ -314,7 +314,7 @@ pub fn join_motion(app: &mut App, to: Option<u32>) {
         if let Some(l) = app.s.active_layer() {
             app.frame_sel = Some(FrameSel { anchor: (l.id, start), head: (l.id, start + frames.saturating_sub(1)) });
         }
-        app.status_ok(trn!("Joined {n} motion tween into one — {undo} to undo", "Joined {n} motion tweens into one — {undo} to undo", n, undo = app.undo_key()));
+        app.status_ok(trn!("Joined {n} motion tween into one. {undo} to undo", "Joined {n} motion tweens into one. {undo} to undo", n, undo = app.undo_key()));
     }
 }
 
@@ -1536,9 +1536,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             {
                 let n = to - start;
                 app.status_ok(if v["scaled"] == json!(true) {
-                    trn!("Stretched the tween to {n} frame, its keys in proportion — {undo} to undo", "Stretched the tween to {n} frames, its keys in proportion — {undo} to undo", n, undo = app.undo_key())
+                    trn!("Stretched the tween to {n} frame, its keys in proportion. {undo} to undo", "Stretched the tween to {n} frames, its keys in proportion. {undo} to undo", n, undo = app.undo_key())
                 } else {
-                    trn!("The span is {n} frame long — {undo} to undo", "The span is {n} frames long — {undo} to undo", n, undo = app.undo_key())
+                    trn!("The span is {n} frame long. {undo} to undo", "The span is {n} frames long. {undo} to undo", n, undo = app.undo_key())
                 });
             }
             app.tl_drag = TlDrag::None;
@@ -1565,10 +1565,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     // One sentence per direction; the frame count is a phrase of its own.
                     let frames = trn!("{n} frame", "{n} frames", n);
                     app.status_ok(match rows_by {
-                        _ if copy => trn!("Copied {n} frame — {undo} to undo", "Copied {n} frames — {undo} to undo", n, undo = app.undo_key()),
-                        0 => trn!("Moved {n} frame by {by} — {undo} to undo", "Moved {n} frames by {by} — {undo} to undo", n, by = format!("{by:+}"), undo = app.undo_key()),
-                        r if r < 0 => trn!("Moved {frames} {n} layer up — {undo} to undo", "Moved {frames} {n} layers up — {undo} to undo", r.unsigned_abs(), frames = frames, undo = app.undo_key()),
-                        r => trn!("Moved {frames} {n} layer down — {undo} to undo", "Moved {frames} {n} layers down — {undo} to undo", r.unsigned_abs(), frames = frames, undo = app.undo_key()),
+                        _ if copy => trn!("Copied {n} frame. {undo} to undo", "Copied {n} frames. {undo} to undo", n, undo = app.undo_key()),
+                        0 => trn!("Moved {n} frame by {by}. {undo} to undo", "Moved {n} frames by {by}. {undo} to undo", n, by = format!("{by:+}"), undo = app.undo_key()),
+                        r if r < 0 => trn!("Moved {frames} {n} layer up. {undo} to undo", "Moved {frames} {n} layers up. {undo} to undo", r.unsigned_abs(), frames = frames, undo = app.undo_key()),
+                        r => trn!("Moved {frames} {n} layer down. {undo} to undo", "Moved {frames} {n} layers down. {undo} to undo", r.unsigned_abs(), frames = frames, undo = app.undo_key()),
                     });
                     app.run("timeline.goto", json!({"frame": shift_by(app.s.frame)}));
                     if rows_by != 0
@@ -1724,7 +1724,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     p["layers"] = json!(moving.iter().map(|l| l.0).collect::<Vec<_>>());
                 }
                 if let Some(n) = app.run("layer.move", p).and_then(|v| v["moved"].as_u64()) {
-                    app.status_ok(trn!("Moved {n} layer — {undo} to undo", "Moved {n} layers — {undo} to undo", n, undo = app.undo_key()));
+                    app.status_ok(trn!("Moved {n} layer. {undo} to undo", "Moved {n} layers. {undo} to undo", n, undo = app.undo_key()));
                 }
             }
         } else {
@@ -1839,7 +1839,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     // footer buttons for layers
     let footer = Rect::from_min_max(pos2(body.left(), body.bottom() - FOOTER_H), pos2(grid.left(), body.bottom()));
     if n_layers > rows_visible {
-        let more = trn!("{first}–{last} of {n} layer", "{first}–{last} of {n} layers", n_layers, first = first_row + 1, last = (first_row + rows_visible).min(n_layers));
+        let more = trn!("{first} to {last} of {n} layer", "{first} to {last} of {n} layers", n_layers, first = first_row + 1, last = (first_row + rows_visible).min(n_layers));
         // In the "Layers" header row, never over a layer row, and in the gap between the
         // parenting toggle and the buttons that head the columns (#523, outside PR #535). In a
         // column too narrow for it, the heading says it on hover and to screen readers.
@@ -2063,7 +2063,7 @@ pub const MAX_SPAN_NODES: usize = 1_000;
 /// “walk”". `next_adjacent`: the next keyframe starts where this one ends (a tween reaches it).
 pub fn span_text(k: &anicraft_engine::doc::Keyframe, next_adjacent: bool) -> String {
     let (a, b) = (k.start + 1, k.end());
-    let frames = if k.duration <= 1 { tr!("Frame {a}", a = a) } else { tr!("Frames {a}–{b}", a = a, b = b) };
+    let frames = if k.duration <= 1 { tr!("Frame {a}", a = a) } else { tr!("Frames {a} to {b}", a = a, b = b) };
     let mut parts: Vec<String> = vec![if k.elements.is_empty() { tr!("blank keyframe").to_string() } else { tr!("keyframe").to_string() }];
     if k.motion.is_some() {
         parts.push(tr!("motion tween").to_string());

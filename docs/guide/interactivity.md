@@ -121,7 +121,7 @@ sized to the stage.
 * The keyboard goes to the movie when the window opens or when you click the movie, and the bar
   says so when the movie listens for keys. Shortcuts with **Ctrl** or **Alt** still reach the
   editor.
-* **Esc** or **Ctrl+W** closes the window.
+* **Esc** closes the window.
 
 Test Movie plays a copy of your document made when it opened. Your stage, playhead and undo
 history stay as they were, and **Restart** picks up your latest changes.

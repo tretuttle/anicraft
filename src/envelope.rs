@@ -118,7 +118,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     // Closed when its keyframe or sound goes away (undo, delete).
     let Some(t) = target(app, &ed) else { return };
     let mut open = true;
-    let title = tr!("Edit Envelope — {name}", name = t.sound.name);
+    let title = tr!("Edit Envelope · {name}", name = t.sound.name);
     let shown = crate::windows::new(ctx, title.clone())
         .id(egui::Id::unique("envelope_editor"))
         .open(&mut open)

@@ -679,7 +679,7 @@ pub fn stage_badge(app: &App, painter: &egui::Painter, canvas: Rect) {
         return;
     }
     let (first, last) = range(app);
-    let s = tr!("Edit Multiple Frames: {first}–{last}", first = first + 1, last = last + 1);
+    let s = tr!("Edit Multiple Frames: {first} to {last}", first = first + 1, last = last + 1);
     let at = canvas.left_top() + vec2(10.0, 8.0);
     let galley = painter.layout_no_wrap(s, font(Type::Caption), color(Type::Caption));
     let r = Rect::from_min_size(at, galley.size()).expand2(vec2(6.0, 3.0));

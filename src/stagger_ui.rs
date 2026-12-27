@@ -1706,7 +1706,7 @@ mod tests {
                 assert_eq!(ends, [2, 6, 9, 13, 17]);
                 let tree = out.platform_output.accesskit_update.expect("accessibility tree");
                 let labels = tree.nodes.iter().filter_map(|(_, n)| n.label()).collect::<Vec<_>>();
-                assert!(labels.contains(&"Frames 4–7: keyframe") && labels.contains(&"Frames 8–10: blank keyframe"));
+                assert!(labels.contains(&"Frames 4 to 7: keyframe") && labels.contains(&"Frames 8 to 10: blank keyframe"));
             }
         }
     }

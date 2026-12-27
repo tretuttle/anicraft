@@ -399,7 +399,7 @@ pub fn edit_bar(app: &mut App, ui: &mut egui::Ui) {
             while app.s.editing.len() > keep && app.run("symbol.exit", serde_json::json!({})).is_some() {}
         }
         ui.label(text(Type::Caption, "›"));
-        let layer = app.s.active_layer().map_or("—".to_string(), |l| l.name.clone());
+        let layer = app.s.active_layer().map_or("-".to_string(), |l| l.name.clone());
         let _last = ui.label(text(Type::Body, layer).color(T.text_dim));
         #[cfg(test)]
         ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("test_last_crumb"), (_last.rect, ui.clip_rect())));
@@ -1889,9 +1889,9 @@ fn text_field_rows(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
             }
             ui.menu_button(tr!("Add"), |ui| {
                 let sets: [(&str, String); 5] = [
-                    (tr!("Uppercase (A–Z)"), ('A'..='Z').collect()),
-                    (tr!("Lowercase (a–z)"), ('a'..='z').collect()),
-                    (tr!("Numerals (0–9)"), ('0'..='9').collect()),
+                    (tr!("Uppercase (A to Z)"), ('A'..='Z').collect()),
+                    (tr!("Lowercase (a to z)"), ('a'..='z').collect()),
+                    (tr!("Numerals (0 to 9)"), ('0'..='9').collect()),
                     (tr!("Punctuation and space"), " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~".to_string()),
                     (tr!("The characters in this text"), t.text.clone()),
                 ];
@@ -3394,7 +3394,7 @@ fn frame_props(app: &mut App, ui: &mut egui::Ui, layer: &anicraft_engine::doc::L
                 }
             }
             None => {
-                ui.label(text(Type::Caption, tr!("Empty frame — press F7 for a blank keyframe")));
+                ui.label(text(Type::Caption, tr!("Empty frame: press F7 for a blank keyframe")));
             }
         }
     }

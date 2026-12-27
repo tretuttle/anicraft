@@ -131,7 +131,7 @@ impl Report {
     }
     /// One line for a status bar: "Imported. Runs in Test Movie: 2 frame scripts in
     /// ActionScript 3.0. Kept, not run: 1 frame scripts in ActionScript 3.0. Not yet supported:
-    /// 2 sounds. Fonts not on this computer, drawn in Inter: Futura, Gotham."
+    /// 2 sounds. Fonts not available, drawn in Inter: Futura, Gotham."
     pub fn summary(&self) -> String {
         let list = |m: &BTreeMap<String, usize>| m.iter().map(|(k, n)| format!("{n} {k}")).collect::<Vec<String>>().join(", ");
         let mut kept = String::new();
@@ -166,7 +166,7 @@ impl Report {
         if !self.missing_fonts.is_empty() {
             let names: Vec<&str> = self.missing_fonts.iter().map(String::as_str).collect();
             let instead = self.fallback_font.as_deref().map(|f| format!(", drawn in {f}")).unwrap_or_default();
-            out.push_str(&format!(" Fonts not on this computer{instead}: {}.", names.join(", ")));
+            out.push_str(&format!(" Fonts not available{instead}: {}.", names.join(", ")));
         }
         out
     }

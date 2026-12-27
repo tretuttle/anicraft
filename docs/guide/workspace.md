@@ -173,21 +173,21 @@ Animate.
 * **Right-click** a tab for **Close**, **Close Others** and **Close All**.
 * Hold the pointer over a tab to see its file's name.
 
-| To | Press |
+| To | Choose |
 |---|---|
-| Show the next document | **Ctrl+Tab** or **Ctrl+PageDown** |
-| Show the previous document | **Ctrl+Shift+Tab** or **Ctrl+PageUp** |
-| Close the document | **Ctrl+W** (**File › Close**) |
-| Close every document | **Ctrl+Alt+W** (**File › Close All**) |
+| Show the next document | **Window › Next Document** |
+| Show the previous document | **Window › Previous Document** |
+| Close the document | **File › Close** |
+| Close every document | **File › Close All** (**Ctrl+Alt+W**) |
 
-On a Mac, the tab keys use the Control key, because ⌘+Tab switches apps.
+Your browser keeps Ctrl+Tab, Ctrl+PageDown and Ctrl+W for its own tabs. You can give these commands
+other keys in the shortcut editor.
 
 Each document keeps its own undo history, selection, playhead, zoom and scroll position, so
 you find it as you left it. Your tools, colours and panel layout stay the same from one
 document to the next.
 
-**File › New**, **File › Open**, a recent file and a file dropped on the window each open in
-a new tab. If the file is already open, trents ads shows its tab instead. The sample animation
+**File › New**, **File › Open** and a file dropped on the window each open in a new tab. The sample animation
 that trents ads starts with makes way for the first document you open, as long as you haven't
 changed it.
 
@@ -341,7 +341,7 @@ The status bar along the bottom is worth a glance now and then:
 
 * On the left, when nothing has just happened, it explains the tool in your hand ("Drag to
   draw a rectangle. Shift draws a square.").
-* After an action, it says what happened, and often how to undo it ("Removed the script — Ctrl+Z
+* After an action, it says what happened, and often how to undo it ("Removed the script. Ctrl+Z
   to undo"). Problems show in red.
 * On the right are the pointer's stage position, when autosave last ran, how long the stage
   took to draw and on what, and how many undo steps are kept.

@@ -646,7 +646,9 @@ fn registry_items(app: &mut App, ui: &mut egui::Ui, top: &str, cmds: &[CommandSp
         item(app, ui, spec);
         if spec.id == "file.open" {
             // Below Open, as in Animate: the recent files, and the start screen (ADR 0059).
-            ui.menu_button(tr!("Open Recent"), |ui| crate::recent::menu(app, ui));
+            if platform::offered("file.open_recent") {
+                ui.menu_button(tr!("Open Recent"), |ui| crate::recent::menu(app, ui));
+            }
             if ui_item(ui, tr!("Start Screen"), "", None) {
                 crate::start::open(app);
             }

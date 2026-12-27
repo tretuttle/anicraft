@@ -29,7 +29,7 @@ the panels, tools and shortcuts you know to trents ads', and lists what works di
 ## Sharing your work
 
 12. [Exporting and Publish](exporting-and-publish.md): pictures, GIFs, animated PNG and WebP, HTML and Publish Settings.
-13. [Opening Animate files](opening-animate-files.md): what comes across from `.fla`, XFL and Lottie files, and what trents ads tells you about the rest.
+13. [Opening Animate files](opening-animate-files.md): what comes across from `.fla` and Lottie files, and what trents ads tells you about the rest.
 
 ## Making trents ads yours
 

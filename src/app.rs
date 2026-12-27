@@ -3971,6 +3971,7 @@ impl App {
         let restored = autosave::restored_session(id, &params);
         let v = self.run(id, params)?;
         if let Some(session) = restored {
+            self.start = None;
             self.view.fit = true;
             self.frame_sel = None;
             self.library_sel = crate::library::first_item(&self.s.doc);
@@ -4014,6 +4015,7 @@ impl App {
                 }
             }
             "file.recover" => {
+                self.start = None;
                 self.view.fit = true;
                 self.frame_sel = None;
                 self.library_sel = crate::library::first_item(&self.s.doc);
@@ -4070,14 +4072,14 @@ impl App {
                 let (path, secs) = (v["written"].as_str().unwrap_or(""), format!("{:.2}", v["seconds"].as_f64().unwrap_or(0.0)));
                 self.status_ok(if n == 0 { tr!("Exported {path} ({secs} s). No sounds play in that range, so the file is silent.", path = path, secs = secs) } else { tr!("Exported {path} ({secs} s).", path = path, secs = secs) });
             }
-            "sound.delete" => self.status_ok(tr!("Deleted sound — {undo} to undo", undo = self.undo_key())),
+            "sound.delete" => self.status_ok(tr!("Deleted sound. {undo} to undo", undo = self.undo_key())),
             "find.replace" => {
                 let n = v["replaced"].as_u64().unwrap_or(0);
                 let skipped = v["skipped"].as_u64().unwrap_or(0);
                 self.status_ok(if skipped > 0 {
-                    trn!("Replaced {n} place, left {skipped} as it was — {undo} to undo", "Replaced {n} places, left {skipped} as they were — {undo} to undo", n, skipped = skipped, undo = self.undo_key())
+                    trn!("Replaced {n} place, left {skipped} as it was. {undo} to undo", "Replaced {n} places, left {skipped} as they were. {undo} to undo", n, skipped = skipped, undo = self.undo_key())
                 } else {
-                    trn!("Replaced {n} place — {undo} to undo", "Replaced {n} places — {undo} to undo", n, undo = self.undo_key())
+                    trn!("Replaced {n} place. {undo} to undo", "Replaced {n} places. {undo} to undo", n, undo = self.undo_key())
                 });
             }
             "file.import_video" => {
@@ -4107,7 +4109,7 @@ impl App {
                 // Another file (or the same one, back): its pictures are read afresh.
                 self.video.retry();
                 self.video_failed = None;
-                self.status_ok(if v["video"].is_null() { tr!("Removed the reference video — {undo} to undo", undo = self.undo_key()) } else { tr!("The reference video is relinked — {undo} to undo", undo = self.undo_key()) });
+                self.status_ok(if v["video"].is_null() { tr!("Removed the reference video. {undo} to undo", undo = self.undo_key()) } else { tr!("The reference video is relinked. {undo} to undo", undo = self.undo_key()) });
             }
             "file.import" => {
                 if let Some(b) = self.s.doc.bitmaps.last().filter(|b| v["bitmap"].as_u64() == Some(b.id.0)) {
@@ -4173,14 +4175,14 @@ impl App {
             // Undo labels are the engine's English, translated when a catalog has them.
             "edit.undo" => self.status_ok(tr!("Undid {action}", action = crate::i18n::t_dyn(v["undone"].as_str().unwrap_or("")))),
             "edit.redo" => self.status_ok(tr!("Redid {action}", action = crate::i18n::t_dyn(v["redone"].as_str().unwrap_or("")))),
-            "edit.delete" => self.status_ok(trn!("Deleted {n} element — {undo} to undo", "Deleted {n} elements — {undo} to undo", selected, undo = self.undo_key())),
+            "edit.delete" => self.status_ok(trn!("Deleted {n} element. {undo} to undo", "Deleted {n} elements. {undo} to undo", selected, undo = self.undo_key())),
             "layer.delete" => match v["deleted_layers"].as_array().map(Vec::len) {
-                Some(n) => self.status_ok(trn!("Deleted {n} layer — {undo} to undo", "Deleted {n} layers — {undo} to undo", n, undo = self.undo_key())),
-                None => self.status_ok(tr!("Deleted layer — {undo} to undo", undo = self.undo_key())),
+                Some(n) => self.status_ok(trn!("Deleted {n} layer. {undo} to undo", "Deleted {n} layers. {undo} to undo", n, undo = self.undo_key())),
+                None => self.status_ok(tr!("Deleted layer. {undo} to undo", undo = self.undo_key())),
             },
             "layer.new_folder" => {
                 if let Some(n) = v["wrapped"].as_u64() {
-                    self.status_ok(trn!("Put {n} layer in a new folder — {undo} to undo", "Put {n} layers in a new folder — {undo} to undo", n, undo = self.undo_key()));
+                    self.status_ok(trn!("Put {n} layer in a new folder. {undo} to undo", "Put {n} layers in a new folder. {undo} to undo", n, undo = self.undo_key()));
                 }
             }
             // A new mask is locked, as Animate leaves it (#429): say how to get at its shape.
@@ -4191,7 +4193,7 @@ impl App {
             }
             "scene.delete" => {
                 self.frame_sel = None;
-                self.status_ok(tr!("Deleted scene — {undo} to undo", undo = self.undo_key()));
+                self.status_ok(tr!("Deleted scene. {undo} to undo", undo = self.undo_key()));
             }
             "scene.new" | "scene.duplicate" | "scene.select" | "scene.next" | "scene.prev" => {
                 // Another scene's timeline: frame selections and scroll belong to the old one.
@@ -4204,45 +4206,45 @@ impl App {
             }
             "timeline.clear_keyframe" => {
                 let n = v["cleared"].as_u64().unwrap_or(1);
-                self.status_ok(if n == 1 { tr!("Cleared keyframe — {undo} to undo", undo = self.undo_key()).to_string() } else { trn!("Cleared {n} keyframe — {undo} to undo", "Cleared {n} keyframes — {undo} to undo", n, undo = self.undo_key()) });
+                self.status_ok(if n == 1 { tr!("Cleared keyframe. {undo} to undo", undo = self.undo_key()).to_string() } else { trn!("Cleared {n} keyframe. {undo} to undo", "Cleared {n} keyframes. {undo} to undo", n, undo = self.undo_key()) });
             }
             "timeline.copy_frames" | "timeline.cut_frames" | "timeline.paste_frames" => {
                 let n = v["copied"].as_u64().or_else(|| v["cut"].as_u64()).or_else(|| v["pasted"].as_u64()).unwrap_or(0);
                 self.status_ok(match id {
                     "timeline.copy_frames" => trn!("Copied {n} frame", "Copied {n} frames", n),
-                    "timeline.cut_frames" => trn!("Cut {n} frame — {undo} to undo", "Cut {n} frames — {undo} to undo", n, undo = self.undo_key()),
-                    _ => trn!("Pasted {n} frame — {undo} to undo", "Pasted {n} frames — {undo} to undo", n, undo = self.undo_key()),
+                    "timeline.cut_frames" => trn!("Cut {n} frame. {undo} to undo", "Cut {n} frames. {undo} to undo", n, undo = self.undo_key()),
+                    _ => trn!("Pasted {n} frame. {undo} to undo", "Pasted {n} frames. {undo} to undo", n, undo = self.undo_key()),
                 });
             }
             "timeline.reverse_frames" => {
                 let (from, to) = (v["from"].as_u64().unwrap_or(0) + 1, v["to"].as_u64().unwrap_or(0) + 1);
-                self.status_ok(tr!("Reversed frames {from} to {to} — {undo} to undo", from = from, to = to, undo = self.undo_key()));
+                self.status_ok(tr!("Reversed frames {from} to {to}. {undo} to undo", from = from, to = to, undo = self.undo_key()));
             }
             "timeline.convert_to_frame_by_frame" => {
                 let n = v["keyframes"].as_u64().unwrap_or(0);
-                self.status_ok(trn!("Converted the tween to {n} keyframe — {undo} to undo", "Converted the tween to {n} keyframes — {undo} to undo", n, undo = self.undo_key()));
+                self.status_ok(trn!("Converted the tween to {n} keyframe. {undo} to undo", "Converted the tween to {n} keyframes. {undo} to undo", n, undo = self.undo_key()));
             }
             "modify.distribute_to_keyframes" => {
                 let n = v["keyframes"].as_array().map_or(0, Vec::len) as u64;
-                self.status_ok(trn!("Distributed to {n} keyframe — {undo} to undo", "Distributed to {n} keyframes — {undo} to undo", n, undo = self.undo_key()));
+                self.status_ok(trn!("Distributed to {n} keyframe. {undo} to undo", "Distributed to {n} keyframes. {undo} to undo", n, undo = self.undo_key()));
             }
             "modify.layers_to_symbol" => {
                 let name = v["name"].as_str().unwrap_or_default();
-                self.status_ok(tr!("The layers are now the symbol “{name}” — {undo} to undo", name = name, undo = self.undo_key()));
+                self.status_ok(tr!("The layers are now the symbol “{name}”. {undo} to undo", name = name, undo = self.undo_key()));
             }
             "modify.break_apart_to_layers" => {
                 let n = v["layers"].as_array().map_or(0, Vec::len) as u64;
                 // What layers can't carry is said (the instance's filters, its blend mode, …).
                 let left: Vec<String> = v["left_out"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).map(|x| crate::i18n::t_dyn(x).to_string()).collect()).unwrap_or_default();
                 if left.is_empty() {
-                    self.status_ok(trn!("The symbol is now {n} layer in a folder — {undo} to undo", "The symbol is now {n} layers in a folder — {undo} to undo", n, undo = self.undo_key()));
+                    self.status_ok(trn!("The symbol is now {n} layer in a folder. {undo} to undo", "The symbol is now {n} layers in a folder. {undo} to undo", n, undo = self.undo_key()));
                 } else {
-                    self.status_err(tr!("The symbol is now layers, without: {what} — {undo} to undo", what = left.join("; "), undo = self.undo_key()));
+                    self.status_err(tr!("The symbol is now layers, without: {what}. {undo} to undo", what = left.join("; "), undo = self.undo_key()));
                 }
             }
             "sound.split" => {
                 let frame = v["second"]["keyframe"].as_u64().unwrap_or(0) + 1;
-                self.status_ok(tr!("Split the sound at frame {frame} — {undo} to undo", frame = frame, undo = self.undo_key()));
+                self.status_ok(tr!("Split the sound at frame {frame}. {undo} to undo", frame = frame, undo = self.undo_key()));
             }
             "plugin.run" | "plugin.install" | "plugin.remove" | "plugin.reload" => crate::plugins_ui::status(self, id, v),
             id if id.starts_with("macro.") => crate::macros_ui::done(self, id, v),
@@ -4259,11 +4261,11 @@ impl App {
                     })
                     .map(crate::panels::symbol_kind_label)
                     .unwrap_or("");
-                self.status_ok(tr!("Converted to {kind} “{name}” and created a motion tween — {undo} to undo", kind = kind, name = name, undo = self.undo_key()));
+                self.status_ok(tr!("Converted to {kind} “{name}” and created a motion tween. {undo} to undo", kind = kind, name = name, undo = self.undo_key()));
             }
             "timeline.remove_frame" => {
                 let n = v["removed"].as_u64().unwrap_or(1);
-                self.status_ok(if n == 1 { tr!("Removed frame — {undo} to undo", undo = self.undo_key()).to_string() } else { trn!("Removed {n} frame — {undo} to undo", "Removed {n} frames — {undo} to undo", n, undo = self.undo_key()) });
+                self.status_ok(if n == 1 { tr!("Removed frame. {undo} to undo", undo = self.undo_key()).to_string() } else { trn!("Removed {n} frame. {undo} to undo", "Removed {n} frames. {undo} to undo", n, undo = self.undo_key()) });
             }
             _ => {}
         }
@@ -4635,7 +4637,7 @@ impl App {
         }
         let c = self.view_center_stage();
         if self.run("file.drop", json!({"paths": [path.display().to_string()], "to": "stage", "x": c.x, "y": c.y})).is_some() {
-            self.status_ok(tr!("Pasted the copied picture ({w} × {h} px) — {undo} to undo", w = image.width, h = image.height, undo = self.undo_key()));
+            self.status_ok(tr!("Pasted the copied picture ({w} × {h} px). {undo} to undo", w = image.width, h = image.height, undo = self.undo_key()));
         }
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_dir(&dir);

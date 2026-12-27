@@ -689,7 +689,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             && by != 0
         {
             let n = app.me_sel.len();
-            app.status_ok(trn!("Moved {n} property keyframe by {by} frames — {undo} to undo", "Moved {n} property keyframes by {by} frames — {undo} to undo", n, by = format!("{by:+}"), undo = app.undo_key()));
+            app.status_ok(trn!("Moved {n} property keyframe by {by} frames. {undo} to undo", "Moved {n} property keyframes by {by} frames. {undo} to undo", n, by = format!("{by:+}"), undo = app.undo_key()));
         }
         if matches!(app.me_drag, Some(MeDrag::Key { .. } | MeDrag::Handle { .. })) {
             app.s.end_gesture();
@@ -880,7 +880,7 @@ fn keyboard(app: &mut App, ui: &egui::Ui, gr: &egui::Response, start: u32) {
             app.me_key = Some(f);
         }
         let n = app.me_sel.len();
-        app.status_ok(trn!("Moved {n} property keyframe — {undo} to undo", "Moved {n} property keyframes — {undo} to undo", n, undo = app.undo_key()));
+        app.status_ok(trn!("Moved {n} property keyframe. {undo} to undo", "Moved {n} property keyframes. {undo} to undo", n, undo = app.undo_key()));
     }
 }
 

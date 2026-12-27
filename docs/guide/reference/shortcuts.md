@@ -45,7 +45,6 @@ The default keyboard shortcuts. On macOS, **Ctrl** is **⌘** (Command) and **Al
 
 | Action | Windows and Linux | macOS |
 |---|---|---|
-| New | Ctrl+N | ⌘N |
 | Open… | Ctrl+O | ⌘O |
 | Save | Ctrl+S | ⌘S |
 | Save As… | Ctrl+Shift+S | ⇧⌘S |
@@ -106,10 +105,7 @@ The default keyboard shortcuts. On macOS, **Ctrl** is **⌘** (Command) and **Al
 | Swatches Panel | Ctrl+F9 | ⌘F9 |
 | History Panel | Ctrl+F10 | ⌘F10 |
 | Hide Panels / Show Panels | F4 | F4 |
-| Close Document | Ctrl+W | ⌘W |
 | Close All Documents | Ctrl+Alt+W | ⌥⌘W |
-| Next Document | Ctrl+PageDown | ⌘PageDown |
-| Previous Document | Ctrl+PageUp | ⌘PageUp |
 | Brush Size Down | \[ | \[ |
 | Brush Size Up | \] | \] |
 | Zoom in / out | Ctrl+=, Ctrl+- | ⌘=, ⌘- |

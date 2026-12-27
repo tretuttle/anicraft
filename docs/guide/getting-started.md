@@ -20,22 +20,22 @@ on a Mac, and **Ctrl+Shift+S** is **⇧⌘S**. The menus always show the keys fo
 
 When you open trents ads without a document, the start screen appears.
 
-![The start screen, with new document sizes, templates, Open, the sample animation and recent files](images/start-screen.png)
+![The start screen, with new document sizes, templates, Open, and the sample animation](images/start-screen.png)
 
 From here you can:
 
-* **Create new**: pick a size. HD video is 1280 × 720, Full HD video is 1920 × 1080, Square
+* **Create new**: pick a size. Under **Ads** are the banner sizes and the page skin, and **Full
+  takeover** makes all six pieces in one document (see
+  [Ad campaigns](exporting-and-publish.md#ad-campaigns)). HD video is 1280 × 720, Full HD video is 1920 × 1080, Square
   post is 1080 × 1080 and Vertical story is 1080 × 1920. Under **Custom size**, type a width
   and height, choose a frame rate and press **Create**.
 * **Templates**: start from a ready-made document: Leaderboard banner (728 × 90), Rectangle
   banner (300 × 250), Social square (1080 × 1080 at 30 fps), Storyboard 16:9 (six labelled
   panels), Character turnaround and a Lip-sync mouth chart. Templates come with named layers,
   and with guides on a locked guide layer that show while you draw but never export.
-* **Open…**: open a trents ads document, or an Animate `.fla` or `.xfl` file.
+* **Open…**: open a trents ads document, or an Animate `.fla` file.
 * **Sample animation**: open a short animation (a bouncing ball, a spinning star and a sun
   over hills, 48 frames at 24 fps) to look at and take apart.
-* **Recent**: your last documents, each with a picture of its first frame. You can pin
-  favourites to the top, and remove files from the list.
 
 You can also drop a document anywhere on the window to open it.
 
@@ -43,9 +43,9 @@ Press **Esc** to close the start screen and go back to the document behind it. T
 screen back later, choose **File › Start Screen**. If you'd rather not see it at every start,
 clear **Show this screen when trents ads starts** at the bottom.
 
-The same choices are in the File menu: **File › New** (**Ctrl+N**, **⌘N** on macOS),
-**File › New from Template…**, **File › New from Sample**, **File › Open…** (**Ctrl+O**)
-and **File › Open Recent**.
+The same choices are in the File menu: **File › New**,
+**File › New from Template…**, **File › New from Sample** and **File › Open…**
+(**Ctrl+O**, **⌘O** on macOS).
 
 ## The window at a glance
 
@@ -96,7 +96,8 @@ the timeline header. Motion tweens, shape tweens and easing curves are in
 
 ## Save your work
 
-Choose **File › Save** (**Ctrl+S**). The first time, trents ads asks for a name and a place.
+Choose **File › Save** (**Ctrl+S**). The first time, trents ads asks for a name. The file goes to
+your downloads.
 Documents are saved as `.anicraft` files. Each one is a single file that holds everything,
 including the images and sounds you imported. To save a copy under a new name, choose
 **File › Save As…** (**Ctrl+Shift+S**).
@@ -117,9 +118,8 @@ for it. Every open document has its own recovery copy.
 If the browser closes unexpectedly, the next visit shows a **Recover unsaved work** window. It
 lists every document that had unsaved changes:
 
-* **Restore** opens the work as an unsaved document, in a tab of its own. Save then puts it back where it was.
-  If the file was saved after the copy was made, Save asks for a new name instead, so
-  nothing is overwritten.
+* **Restore** opens the work as an unsaved document, in a tab of its own. Save it to
+  download the file.
 * **Discard…** deletes the copy. You have to confirm it, because this can't be undone.
 * **Later** keeps the copy. **File › Recover Autosaved Documents…** brings it back.
 
@@ -165,7 +165,6 @@ To watch your movie play with its buttons and scripts working, choose **Control 
 * [Timeline](timeline.md) and [Tweens](tweens.md): layers, keyframes and animation.
 * [Coming from Animate](coming-from-animate.md): what's the same, what's different and
   what is left out.
-* [Opening Animate files](opening-animate-files.md): bring your `.fla` and `.xfl` work
-  across.
+* [Opening Animate files](opening-animate-files.md): bring your `.fla` work across.
 * [Troubleshooting and FAQ](troubleshooting-and-faq.md): when something doesn't go as
   expected.

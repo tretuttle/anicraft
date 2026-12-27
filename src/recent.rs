@@ -44,7 +44,7 @@ impl Thumbs {
 /// The picture of the open document's first frame, kept for `path` (after a save or an open).
 /// Screenshot and test runs keep nothing on disk.
 pub fn capture(app: &mut App, path: &Path) {
-    if app.shot.is_some() {
+    if app.shot.is_some() || !platform::offered("file.open_recent") {
         return;
     }
     let t = web_time::Instant::now();
@@ -81,7 +81,7 @@ pub fn captured_on_open(app: &mut App, path: &Path) {
 /// Copies the session's list into the preferences when a command changed it, and saves them
 /// (not in screenshot or test runs, which never write the user's preferences).
 pub fn sync(app: &mut App) {
-    if app.s.recent == app.prefs.recent {
+    if app.s.recent == app.prefs.recent || !platform::offered("file.open_recent") {
         return;
     }
     app.prefs.recent = app.s.recent.clone();

@@ -327,10 +327,6 @@ Pick a bone, and you bind or paint the points of the shape that bone is inside.
 go to a layer of their own, as they look at that moment. A shape that loses its last inside
 bone, but still hangs from a bone, stays in the armature and keeps the outline it showed.
 
-Files with such an armature need this version of trents ads or a later one. An earlier version
-says the file is newer rather than opening it with parts missing. Documents without one are
-saved as before and open everywhere.
-
 Not included: joining two armatures into one, reshaping at a posed frame, armatures that
 scripts pose while the movie plays, and armatures from Animate files.
 

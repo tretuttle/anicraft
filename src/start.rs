@@ -86,12 +86,18 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 ui.set_width(width - 48.0);
                 header(app, ui, &ctx);
                 ui.add_space(20.0);
-                ui.columns(2, |cols| {
-                    if let [left, right] = cols {
-                        new_column(app, left);
-                        open_column(app, right, &ctx);
-                    }
-                });
+                if narrow(ui) {
+                    new_column(app, ui);
+                    ui.add_space(20.0);
+                    open_column(app, ui, &ctx);
+                } else {
+                    ui.columns(2, |cols| {
+                        if let [left, right] = cols {
+                            new_column(app, left);
+                            open_column(app, right, &ctx);
+                        }
+                    });
+                }
                 ui.add_space(20.0);
                 let head = crate::templates::section(app, ui, &ctx);
                 if let Some(st) = app.start.as_mut().filter(|s| s.show_templates) {
@@ -106,7 +112,21 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     });
 }
 
+/// Whether the screen is too narrow for two columns, as on a phone: everything then goes in one.
+fn narrow(ui: &egui::Ui) -> bool {
+    ui.available_width() < 640.0
+}
+
+/// The button that leaves the start screen.
+fn back(app: &mut App, ui: &mut egui::Ui) {
+    let back = ui.add(egui::Button::new(tr!("Back to the document")).shortcut_text(text(Type::Key, "Esc"))); // i18n-exempt: a key name
+    if back.on_hover_text(tr!("The document that is open stays as it is")).clicked() {
+        app.start = None;
+    }
+}
+
 fn header(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
+    let narrow = narrow(ui);
     ui.horizontal(|ui| {
         ui.add(egui::Image::new((crate::app::app_mark(ctx).id(), vec2(44.0, 44.0))));
         ui.add_space(8.0);
@@ -114,13 +134,14 @@ fn header(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
             ui.label(text(Type::Title, crate::platform::name()));
             ui.label(text(Type::Caption, tr!("Animated banners and takeovers")));
         });
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let back = ui.add(egui::Button::new(tr!("Back to the document")).shortcut_text(text(Type::Key, "Esc"))); // i18n-exempt: a key name
-            if back.on_hover_text(tr!("The document that is open stays as it is")).clicked() {
-                app.start = None;
-            }
-        });
+        if !narrow {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| back(app, ui));
+        }
     });
+    if narrow {
+        ui.add_space(12.0);
+        back(app, ui);
+    }
 }
 
 const TILE_W: f32 = 122.0;
@@ -184,7 +205,7 @@ fn new_column(app: &mut App, ui: &mut egui::Ui) {
     let Some(st) = app.start.as_mut() else { return };
     let max = anicraft_engine::doc::MAX_STAGE_EDGE;
     let mut create = false;
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.add(egui::DragValue::new(&mut st.width).range(1..=max).suffix(" px")).named(tr!("Custom width")); // i18n-exempt: a unit
         ui.label(text(Type::Data, "×")); // i18n-exempt: a symbol
         ui.add(egui::DragValue::new(&mut st.height).range(1..=max).suffix(" px")).named(tr!("Custom height")); // i18n-exempt: a unit
@@ -212,7 +233,7 @@ fn open_column(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(text(Type::Heading, tr!("Open")));
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        if ui.add(egui::Button::new(tr!("Open…")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A trents ads document, or an Animate .fla or .xfl")).clicked() {
+        if ui.add(egui::Button::new(tr!("Open…")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A trents ads document, or an Animate .fla")).clicked() {
             app.invoke("file.open");
         }
         if ui.add(egui::Button::new(tr!("Sample animation")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A short animation to look at and take apart")).clicked() {
@@ -220,6 +241,9 @@ fn open_column(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         }
     });
     ui.label(text(Type::Caption, tr!("Or drop a document anywhere on this window.")));
+    if !crate::platform::offered("file.open_recent") {
+        return;
+    }
     ui.add_space(14.0);
     ui.label(text(Type::Heading, tr!("Recent")));
     ui.add_space(6.0);
@@ -288,6 +312,7 @@ fn card(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, i: usize, e: &ani
 }
 
 fn footer(app: &mut App, ui: &mut egui::Ui) {
+    let narrow = narrow(ui);
     ui.separator();
     ui.horizontal(|ui| {
         let mut on = app.prefs.start_screen;
@@ -297,10 +322,15 @@ fn footer(app: &mut App, ui: &mut egui::Ui) {
             let ctx = ui.ctx().clone();
             app.set_prefs(&ctx, p);
         }
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(text(Type::Caption, tr!("File › Start Screen brings it back")));
-        });
+        if !narrow {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(text(Type::Caption, tr!("File › Start Screen brings it back")));
+            });
+        }
     });
+    if narrow {
+        ui.label(text(Type::Caption, tr!("File › Start Screen brings it back")));
+    }
 }
 
 #[cfg(test)]

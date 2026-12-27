@@ -15,25 +15,21 @@ structure and from observation. On a Mac, read **⌘** wherever this chapter say
 3. trents ads opens it as a new document named after the file, and the status bar says what came
    across and what didn't.
 
-Other ways in:
+You can also **drop** a `.fla` onto the studio. It opens in a tab of its own, beside the documents
+you have open.
 
-* **Drop** a `.fla` onto the studio.
-* **File › Open Recent** reopens Animate files you opened before.
-
-If the document you have open has unsaved changes, trents ads asks first.
-
-For an XFL document, open its `.fla`: a browser hands over files, not folders.
+If your document was saved as an XFL folder, save it in Animate as a `.fla` and open that.
 
 ## Saving: your Animate file is never touched
 
 An opened Animate file keeps its name on its tab and in the window title, marked
-**Imported**, but it has no trents ads file yet. When you save, trents ads asks for a new name,
-suggesting one beside the original (`walk.fla` suggests `walk.anicraft` in the same folder),
-and writes an `.anicraft` document, so the original `.fla` or XFL is never overwritten. The
+**Imported**, but it has no trents ads file yet. When you save, trents ads asks for a name
+(`walk.fla` suggests `walk.anicraft`) and downloads an `.anicraft` document, so the original `.fla` is
+never overwritten. The
 status bar reminds you: "Save to keep it as a trents ads document." Once saved, the tab shows
 the `.anicraft` name. Hover over an imported tab to see which file it came from.
 
-trents ads doesn't save back to `.fla` or XFL.
+trents ads doesn't save back to `.fla`.
 
 ## What comes across
 
@@ -80,7 +76,7 @@ each) and any fonts that are missing. Point at the status bar to read the whole 
 
 Sounds and videos that don't come across are **named**, with the reason, for example
 "2 sounds in formats trents ads can't decode (theme.aif: AIFF; voice.wav: WAV in IMA ADPCM)" or
-"1 videos trents ads can't play (intro.flv: FLV, On2 VP6, 4.5 s)". The first few are shown, then
+"2 videos trents ads can't play (intro.flv: FLV, On2 VP6, 4.5 s; gone.mp4: its file is missing, 1.0 s)". The first few are shown, then
 how many more.
 
 ### Drawn the nearest way trents ads can
@@ -106,7 +102,7 @@ These come across, but look a little different from Animate, and the report coun
 * **Rare forms of Animate's own media storage.** Animate often keeps a library image or sound
   only in its own data format. Lossless bitmaps and uncompressed 16-bit sounds in that format
   come across, like media kept as PNG, JPEG, WAV, Ogg or MP3. Other forms
-  ( pixel formats, uncompressed or JPEG-backed bitmaps, compressed or 8-bit sounds) are
+  (other pixel formats, uncompressed or JPEG-backed bitmaps, compressed or 8-bit sounds) are
   listed by name, with why, instead of guessed at. trents ads opens up to 256 million pixels of
   images from one file, whatever their format; bitmaps beyond it are named in the report.
 * Sounds in formats trents ads doesn't decode (AIFF, compressed WAV such as ADPCM, FLAC, AAC);
@@ -119,7 +115,7 @@ These come across, but look a little different from Animate, and the report coun
 * **Parts of a drawing trents ads can't read**: "outline parts trents ads couldn't read" (the rest
   of that outline is drawn), fills of a kind trents ads doesn't know, and lines or fills in a
   style their shape doesn't have. If lines are missing after opening a file, these counts say
-  why; please include the report when you tell us.
+  why.
 * Camera layers and bone armatures don't come across as a camera or an armature.
 * **Layer parenting** doesn't come across: parented layers open as plain layers. Parent them
   again in the timeline's [parenting view](timeline.md#layer-parenting).
@@ -128,12 +124,12 @@ These come across, but look a little different from Animate, and the report coun
 ## Fonts
 
 Text is laid out with the studio's own fonts. If the document uses another font,
-trents ads draws that text in a fallback font and names the missing fonts in the report, for
-example "Fonts not on this computer, drawn in Arial: Futura." Install the font and open the file
-again to see the text as designed.
+trents ads draws that text in a fallback font and names the missing fonts in the report. To keep
+the look of a font the studio doesn't have, break the text apart in Animate first: it then comes
+across as shapes.
 
-Once you save, the `.anicraft` document keeps the letter shapes, so it looks the same on
-computers without the font.
+Once you save, the `.anicraft` document keeps the letter shapes, so it looks the same on every
+computer.
 
 ## Flash 8 to CS4 files
 
@@ -163,13 +159,11 @@ any other Animate file, untitled, so saving asks for a new `.anicraft` name.
   self-extracting archive renamed to `.fla`. A zip holding several documents in their own
   folders says which ones it holds: unzip it and open the one you want.
 * A **damaged or suspicious** file fails with one sentence that names the problem, and never
-  crashes trents ads. Nothing from it is ever unpacked onto your disk.
+  crashes trents ads. 
 * When only **part** of a file is damaged (one bitmap, one sound or one library symbol), the rest
-  opens and the report counts what was left out, such as "1 bitmaps whose files couldn't be
+  opens and the report counts what was left out, such as "2 bitmaps whose files couldn't be
   read".
 * A document that opens without a stage colour gets Animate's default, white.
-* A document you double-click, or open with **Open With**, that can't be opened says why in the
-  status bar.
 
 ## Lottie animations
 
@@ -192,17 +186,14 @@ What you get is something you can keep editing, not a picture of each frame:
 
 Some Lottie features have no counterpart. Paths that change shape over time, track mattes,
 images, text, trim paths, repeaters, expressions and effects are not carried over; the status
-bar and the command's report name each one and how many there were, so you know what to redo.
+bar names each one and how many there were, so you know what to redo.
 A layer that follows another (parenting) arrives already in place, but not linked as a parent
 layer.
 
 ## Tips
 
-* **Save straight away** as an `.anicraft` document, then read the report while the original is
-  still beside you to compare.
-* **Install the fonts** the document uses before opening it, so text lays out as designed.
-* **Re-save in Animate as XFL** when you can: an XFL folder keeps the original image and sound
-  files, so more of them come across.
+* **Save straight away** as an `.anicraft` document, then read the report and compare with the
+  original.
 * **Try Test Movie** (**Ctrl+Enter**) to see which scripts play; Output lists the ones that
   don't and why.
 * Check motion tweens: they arrive as keyframes, so you may want to tween them again in

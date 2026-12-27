@@ -336,7 +336,7 @@ pub fn viewport_id() -> egui::ViewportId {
 }
 
 fn title(tm: &TestMovie) -> String {
-    tr!("Test Movie — {name}", name = tm.name.as_deref().unwrap_or(tr!("Untitled")))
+    tr!("Test Movie · {name}", name = tm.name.as_deref().unwrap_or(tr!("Untitled")))
 }
 
 /// Test Movie in a window of its own: an immediate viewport, drawn in the editor's frame with

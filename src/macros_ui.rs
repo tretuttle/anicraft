@@ -425,7 +425,7 @@ pub fn done(app: &mut App, id: &str, v: &Value) {
     match id {
         "macro.run" => {
             let n = v["steps"].as_u64().unwrap_or(0);
-            app.status_ok(trn!("Ran “{name}” ({n} step) — {undo} to undo", "Ran “{name}” ({n} steps) — {undo} to undo", n, name = name, undo = app.undo_key()));
+            app.status_ok(trn!("Ran “{name}” ({n} step). {undo} to undo", "Ran “{name}” ({n} steps). {undo} to undo", n, name = name, undo = app.undo_key()));
             return;
         }
         "macro.save" => {
