@@ -22,7 +22,7 @@ if ! command -v wasm-bindgen >/dev/null || [[ "$(wasm-bindgen --version | awk '{
 fi
 
 scripts/build-web.sh
-for f in index.html anicraft.js anicraft_bg.wasm anicraft.png guide/index.html; do
+for f in index.html studio.css studio.js anicraft.js anicraft_bg.wasm icon.svg LICENSE-MIT LICENSE-APACHE NOTICE guide/index.html; do
   [[ -s "web/$f" ]] || { echo "error: web/$f is missing or empty" >&2; exit 1; }
 done
 

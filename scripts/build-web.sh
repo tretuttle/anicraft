@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the web editor into web/ (ADR 0036, docs/web.md): index.html, anicraft.js,
-# anicraft_bg.wasm and the page icon. Everything in web/ is generated (git-ignored); serve the
+# Builds the web editor into web/ (ADR 0036, docs/web.md): index.html with its
+# style and loader, anicraft.js, anicraft_bg.wasm, the page icon, the licences and the guide. Everything in web/ is generated (git-ignored); serve the
 # folder with any static web server.
 #
 # Needs the wasm32-unknown-unknown target and the wasm-bindgen CLI at the version Cargo.lock
@@ -43,8 +43,11 @@ OUT="$ROOT/web"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 wasm-bindgen --target web --no-typescript --out-dir "$OUT" --out-name anicraft "$WASM"
-cp packaging/web/index.html "$OUT/index.html"
-cp assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png "$OUT/anicraft.png"
+cp packaging/web/index.html packaging/web/studio.css packaging/web/studio.js "$OUT/"
+cp assets/brand/trents-ads-icon.svg "$OUT/icon.svg"
+# The licences travel with what is served.
+cp LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md "$OUT/"
+cp -r licenses "$OUT/licenses"
 # The user guide beside the editor: Help › User Guide opens guide/index.html (ADR 0069).
 cargo run -q -p anicraft-cli -- guide --out "$OUT/guide"
 

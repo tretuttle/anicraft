@@ -228,7 +228,7 @@ fn drop_adopted(app: &mut App, old: &str) {
     #[cfg(target_arch = "wasm32")]
     {
         let _ = &app;
-        crate::web::discard(old);
+        crate::web_store::remove(old);
     }
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(dir) = app.recovery.dir.clone() {
@@ -272,17 +272,9 @@ pub fn restored_session(cmd: &str, params: &serde_json::Value) -> Option<String>
 fn restore(app: &mut App, id: String) {
     #[cfg(target_arch = "wasm32")]
     {
-        let Some((json, meta)) = crate::web::load(&id) else {
-            app.status_err(tr!("That autosaved copy is gone"));
-            app.recovery.discarded(&id);
-            return;
-        };
-        let name = meta.original.as_deref().and_then(std::path::Path::file_name).map_or_else(|| "Untitled.anicraft".to_string(), |n| n.to_string_lossy().into_owned()); // i18n-exempt: a file name
-        let path = std::path::Path::new(RESTORED_DIR).join(&id).join(&name);
-        match anicraft_engine::vfs::put(&path, json.into_bytes()) {
-            Ok(()) => app.request("file.open", json!({"path": path.display().to_string(), "unsaved": true, "untitled": meta.original.is_none()})),
-            Err(e) => app.status_err(tr!("Could not restore {name}: {error}", name = name, error = e)),
-        }
+        // It arrives a moment later (`poll_loaded`).
+        let _ = app;
+        crate::web_store::load(&id);
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -291,11 +283,29 @@ fn restore(app: &mut App, id: String) {
     }
 }
 
+/// In a browser: opens the copy Restore asked for, once the browser has read it.
+#[cfg(target_arch = "wasm32")]
+fn poll_loaded(app: &mut App) {
+    while let Some((id, found)) = crate::web_store::take_loaded() {
+        let Some((json, meta)) = found else {
+            app.status_err(tr!("That autosaved copy is gone"));
+            app.recovery.discarded(&id);
+            continue;
+        };
+        let name = meta.original.as_deref().and_then(std::path::Path::file_name).map_or_else(|| "Untitled.anicraft".to_string(), |n| n.to_string_lossy().into_owned()); // i18n-exempt: a file name
+        let path = std::path::Path::new(RESTORED_DIR).join(&id).join(&name);
+        match anicraft_engine::vfs::put(&path, json) {
+            Ok(()) => app.request("file.open", json!({"path": path.display().to_string(), "unsaved": true, "untitled": meta.original.is_none()})),
+            Err(e) => app.status_err(tr!("Could not restore {name}: {error}", name = name, error = e)),
+        }
+    }
+}
+
 /// Discard (after its second click): the copy is deleted for good.
 fn discard(app: &mut App, id: String) {
     #[cfg(target_arch = "wasm32")]
     {
-        crate::web::discard(&id);
+        crate::web_store::remove(&id);
         app.recovery.discarded(&id);
         app.status_ok(tr!("Discarded the autosaved copy"));
     }
@@ -309,7 +319,10 @@ fn discard(app: &mut App, id: String) {
 /// Per frame: collects finished copies and starts a new one when it is due.
 pub fn tick(app: &mut App, ctx: &egui::Context) {
     #[cfg(target_arch = "wasm32")]
-    poll_scan(app);
+    {
+        poll_scan(app);
+        poll_loaded(app);
+    }
     let now = ctx.input(|i| i.time);
     let outcomes = app.recovery.doc.saver.as_ref().map(Autosaver::poll).unwrap_or_default();
     for o in outcomes {
