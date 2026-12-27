@@ -7,6 +7,7 @@
 pub use anicraft_audio as audio;
 pub use anicraft_actions as actions;
 
+pub mod ads;
 pub mod aids;
 pub mod parenting;
 pub mod armature;
@@ -1965,6 +1966,13 @@ impl Default for Stage {
     }
 }
 
+/// A scene's own stage size (ADR 0147).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StageSize {
+    pub width: u32,
+    pub height: u32,
+}
+
 /// Largest stage edge accepted from files and commands.
 pub const MAX_STAGE_EDGE: u32 = 16_384;
 
@@ -1991,11 +1999,15 @@ pub struct Scene {
     /// scene too; they show on the stage only, never in a picture or an export.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub guides: Vec<Guide>,
+    /// The scene's own stage size, when it isn't the document's: one ad size of a campaign (ADR
+    /// 0147). The frame rate and the background are always the document's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<StageSize>,
 }
 
 impl Scene {
     pub fn new(name: impl Into<String>) -> Scene {
-        Scene { name: name.into(), timeline: Timeline::default(), guides: Vec::new() }
+        Scene { name: name.into(), timeline: Timeline::default(), guides: Vec::new(), size: None }
     }
 }
 
@@ -2091,7 +2103,7 @@ impl From<DocumentFile> for Document {
     fn from(f: DocumentFile) -> Document {
         let mut scenes = f.scenes;
         if let Some(tl) = f.timeline {
-            scenes.insert(0, Arc::new(Scene { name: "Scene 1".into(), timeline: tl, guides: Vec::new() }));
+            scenes.insert(0, Arc::new(Scene { name: "Scene 1".into(), timeline: tl, ..Scene::new("") }));
         }
         Document { stage: f.stage, scenes, library: f.library, bitmaps: f.bitmaps, sounds: f.sounds, library_tree: f.library_tree, document_class: f.document_class, publish: f.publish, aids: f.aids, swatches: f.swatches, eases: f.eases, data: f.data, next_id: f.next_id }
     }
@@ -2170,6 +2182,29 @@ impl Document {
         // In range: the list is non-empty and `i` is clamped to its last index.
         let i = i.min(self.scenes.len() - 1);
         &mut Arc::make_mut(&mut self.scenes[i]).timeline
+    }
+    /// The stage scene `i` is on: its own size when it has one, else the document's.
+    pub fn scene_stage(&self, i: usize) -> Stage {
+        match self.scenes.get(i).and_then(|s| s.size) {
+            Some(z) => Stage { width: z.width, height: z.height, ..self.stage },
+            None => self.stage,
+        }
+    }
+    /// Whether the scenes are the sizes of one campaign, each a movie of its own, rather than
+    /// the parts of one movie played in order (ADR 0147).
+    pub fn is_campaign(&self) -> bool {
+        self.scenes.iter().any(|s| s.size.is_some())
+    }
+    /// Scene `i` as a movie of its own: that scene alone, on a stage of its size, with the whole
+    /// library. Every exporter and player takes it as it takes any one-size document.
+    pub fn scene_movie(&self, i: usize) -> Document {
+        let mut doc = self.clone();
+        doc.stage = self.scene_stage(i);
+        doc.scenes = self.scenes.get(i).cloned().into_iter().collect();
+        if let Some(s) = doc.scenes.first_mut().filter(|s| s.size.is_some()) {
+            Arc::make_mut(s).size = None;
+        }
+        doc
     }
     /// The whole movie's length: every scene, one after the other.
     pub fn frame_count(&self) -> u32 {
@@ -2255,6 +2290,13 @@ impl Document {
             }
             if scene.guides.len() > MAX_GUIDES || scene.guides.iter().any(|g| !(g.at.is_finite() && g.at.abs() <= GUIDE_REACH)) {
                 aids::sanitize_guides(&mut Arc::make_mut(scene).guides);
+            }
+            if let Some(z) = scene.size {
+                let fit = |v: u32| v.clamp(1, MAX_STAGE_EDGE);
+                let z2 = StageSize { width: fit(z.width), height: fit(z.height) };
+                if z2 != z {
+                    Arc::make_mut(scene).size = Some(z2);
+                }
             }
             let tl = &mut Arc::make_mut(scene).timeline;
             for l in &mut tl.layers {

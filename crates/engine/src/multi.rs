@@ -298,7 +298,7 @@ fn align_cmd(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(EngineError::State("nothing to align on the frames between the markers".into()));
     }
     let to_stage = opt_bool(p, "to_stage")?.unwrap_or(chosen.len() == 1);
-    let target = if to_stage { Rect::new(0.0, 0.0, s.doc.stage.width as f32, s.doc.stage.height as f32) } else { chosen.iter().fold(Rect::EMPTY, |r, (_, b)| r.union(b)) };
+    let target = if to_stage { Rect::new(0.0, 0.0, s.stage().width as f32, s.stage().height as f32) } else { chosen.iter().fold(Rect::EMPTY, |r, (_, b)| r.union(b)) };
     let d = |b: &Rect| -> Result<Vec2> {
         Ok(match edge {
             "left" => Vec2::new(target.min.x - b.min.x, 0.0),

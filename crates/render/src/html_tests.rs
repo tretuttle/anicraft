@@ -1841,3 +1841,24 @@ fn layers_that_follow_a_parent_layer_come_across() {
     let page = to_html(&arm, &HtmlOptions::default()).unwrap().html;
     assert!(page.contains("\"r\":["), "followers carry their space");
 }
+
+#[test]
+fn an_ads_page_runs_and_its_movie_stops_on_time() {
+    let doc = fixture();
+    let opts = HtmlOptions { title: "Doors \"&\"".into(), ..Default::default() };
+    let ad = to_ad(&doc, &opts, &AdOptions { click: ClickWrapper::ClickTag, url: "https://example.com/".into(), stop_after: 47 }).unwrap();
+    assert!(ad.html.contains(&format!("<meta name=\"ad.size\" content=\"width={},height={}\">", doc.stage.width, doc.stage.height)));
+    // The click code comes before anything can be clicked, and the button is over the canvas.
+    let at = |t: &str| ad.html.find(t).unwrap_or_else(|| panic!("{t} is missing"));
+    assert!(at("var clickTag") < at("<canvas") && at("<canvas") < at("id=\"ad-click\""));
+    assert!(ad.html.contains("aria-label=\"Doors &quot;&amp;&quot;\""));
+    let start = at("id=\"anicraft-movie\">") + "id=\"anicraft-movie\">".len();
+    let end = start + ad.html[start..].find("</script>").unwrap();
+    let data: Value = serde_json::from_str(&ad.html[start..end]).unwrap();
+    assert_eq!(data["stop"], 47);
+    // Nothing else about the movie differs from the single web page's.
+    let mut plain = movie(&doc, &HtmlOptions { fit: false, ..Default::default() }).json;
+    plain["stop"] = json!(47);
+    assert_eq!(data, plain);
+    assert!(movie(&doc, &HtmlOptions::default()).json.get("stop").is_none());
+}

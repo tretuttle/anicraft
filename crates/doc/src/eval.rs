@@ -3,7 +3,7 @@
 use crate::camera::Camera;
 use crate::nine_slice::Slicing;
 use crate::player::PlayerState;
-use crate::{ColorTransform, Document, Element, ElementId, ElementKind, Layer, LayerId, LayerKind, MaskMode, Paint, Rgba, Shape, Stroke, SymbolId, SymbolKind, Timeline, TweenKind};
+use crate::{ColorTransform, Document, Stage, Element, ElementId, ElementKind, Layer, LayerId, LayerKind, MaskMode, Paint, Rgba, Shape, Stroke, SymbolId, SymbolKind, Timeline, TweenKind};
 use anicraft_geom::walk::PathWalk;
 use anicraft_geom::{Affine, FillRule, Path, Vec2};
 use std::borrow::Cow;
@@ -278,10 +278,10 @@ pub fn evaluate_timeline_at(doc: &Document, tl: &Timeline, frame: u32, xf: Affin
 /// layer shifted by its depth, the camera's tint over everything (ADR 0027). Without a camera
 /// this is [`evaluate_scene`].
 pub fn evaluate_scene_camera(doc: &Document, scene: usize, frame: u32) -> DisplayList {
-    let tl = doc.timeline(scene);
+    let (tl, stage) = (doc.timeline(scene), doc.scene_stage(scene));
     let mut out = DisplayList::default();
     let work = Work::new(MAX_EVAL_ELEMENTS);
-    eval_timeline(doc, tl, frame, &Ctx::through(tl.camera_at(frame, &doc.stage), &work), &mut out, None);
+    eval_timeline(doc, tl, frame, &Ctx::through(tl.camera_at(frame, &stage), stage, &work), &mut out, None);
     out.left_out = work.ran_out();
     out
 }
@@ -293,8 +293,8 @@ pub fn evaluate_player(doc: &Document, state: &PlayerState) -> DisplayList {
     let mut out = DisplayList::default();
     let work = Work::new(MAX_EVAL_ELEMENTS);
     let play = Play { state, path: Vec::new() };
-    let tl = doc.timeline(state.scene);
-    eval_timeline(doc, tl, state.root.frame, &Ctx::through(tl.camera_at(state.root.frame, &doc.stage), &work), &mut out, Some(&play));
+    let (tl, stage) = (doc.timeline(state.scene), doc.scene_stage(state.scene));
+    eval_timeline(doc, tl, state.root.frame, &Ctx::through(tl.camera_at(state.root.frame, &stage), stage, &work), &mut out, Some(&play));
     out.left_out = work.ran_out();
     out
 }
@@ -830,8 +830,9 @@ struct Ctx<'a> {
     /// The group everything inside fades with.
     group: Option<u32>,
     /// The camera the scene's layers are seen through (main timeline only; each layer's
-    /// transform comes from it and the layer's depth, and `xf` is ignored).
-    camera: Option<Camera>,
+    /// transform comes from it and the layer's depth, and `xf` is ignored), and the scene's
+    /// stage.
+    camera: Option<(Camera, Stage)>,
     /// The 9-slice scaling of the instance whose timeline this is (ADR 0055): its own shapes go
     /// through it, in place of the scale in `xf`. Not passed on to nested symbols.
     slice: Option<Slicing>,
@@ -843,12 +844,12 @@ impl<'a> Ctx<'a> {
     }
 
     /// A main timeline seen through `camera`: its tint colours everything.
-    fn through(camera: Option<Camera>, work: &'a Work) -> Ctx<'a> {
+    fn through(camera: Option<Camera>, stage: Stage, work: &'a Work) -> Ctx<'a> {
         let mut cx = Ctx::top(Affine::IDENTITY, work);
         cx.stage = false;
         if let Some(c) = camera {
             cx.color = c.color();
-            cx.camera = Some(c);
+            cx.camera = Some((c, stage));
         }
         cx
     }
@@ -1009,7 +1010,7 @@ fn eval_timeline(doc: &Document, tl: &Timeline, frame: u32, cx: &Ctx<'_>, out: &
         // Through a camera, each layer is placed by the camera and its own depth (an attached
         // layer stays put); a layer the camera has passed isn't drawn.
         let layer_xf = match cx.camera {
-            Some(c) => match c.layer_view(&doc.stage, layer, frame) {
+            Some((c, stage)) => match c.layer_view(&stage, layer, frame) {
                 Some(v) => v,
                 None => continue,
             },

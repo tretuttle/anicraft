@@ -1442,8 +1442,8 @@ pub(crate) fn place(s: &mut Session, p: &Value) -> Result<Value> {
             _ => {}
         }
     }
-    let x = opt_f32(p, "x")?.unwrap_or(s.doc.stage.width as f32 / 2.0);
-    let y = opt_f32(p, "y")?.unwrap_or(s.doc.stage.height as f32 / 2.0);
+    let x = opt_f32(p, "x")?.unwrap_or(s.stage().width as f32 / 2.0);
+    let y = opt_f32(p, "y")?.unwrap_or(s.stage().height as f32 / 2.0);
     if !(x.is_finite() && y.is_finite()) || x.abs() > 1.0e6 || y.abs() > 1.0e6 {
         return Err(EngineError::Param("'x' and 'y' must be within a million pixels of the origin".into()));
     }

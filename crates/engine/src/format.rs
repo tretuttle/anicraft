@@ -9,8 +9,9 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 /// The newest envelope version this build reads (v1 inline paths; v2 shared path table; v3
-/// named scene timelines; v4 mixed armatures; v5 extended motion paths; v6 timing boundaries).
-pub const FORMAT_VERSION: u32 = PATH_TIMING_BOUNDARY_VERSION;
+/// named scene timelines; v4 mixed armatures; v5 extended motion paths; v6 timing boundaries; v7 scenes
+/// with a stage size of their own).
+pub const FORMAT_VERSION: u32 = SCENE_SIZES_VERSION;
 /// The version a document is written as unless it needs a later one: the shared envelope's.
 /// Builds from before ADR 0098 read up to this.
 pub const BASE_VERSION: u32 = craft_anicraft_format::FORMAT_VERSION;
@@ -20,11 +21,16 @@ pub const MIXED_ARMATURES_VERSION: u32 = 4;
 const EXTENDED_MOTION_PATH_VERSION: u32 = 5;
 /// The first version that keeps an extended path's original explicit timing range.
 const PATH_TIMING_BOUNDARY_VERSION: u32 = 6;
+/// The first version whose scenes may have a stage size of their own (ADR 0147).
+const SCENE_SIZES_VERSION: u32 = 7;
 
 /// The version `doc` is written as: the lowest that can say everything in it, so a document
 /// that uses nothing new still opens in earlier builds, and one that does is refused by them
 /// with a message naming the version instead of opening with parts missing.
 pub fn version_for(doc: &Document) -> u32 {
+    if doc.is_campaign() {
+        return SCENE_SIZES_VERSION;
+    }
     let mut version = BASE_VERSION;
     for motion in doc.timelines().flat_map(|tl| &tl.layers).flat_map(|layer| &layer.keyframes).filter_map(|key| key.motion.as_ref()) {
         if motion.has_path_timing_boundary() {

@@ -712,6 +712,14 @@
   let audio = null;
   const buffers = [];
   const voices = [];
+  // A sound's file: inside the page, or beside it (an ad's assets).
+  function soundBytes(s) {
+    if (s.src) return fetch(s.src).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))));
+    const bin = atob(s.data);
+    const bytes = new Uint8Array(bin.length);
+    for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+    return Promise.resolve(bytes.buffer);
+  }
   function audioOn() {
     if (!movie.sounds.length) return;
     if (!audio) {
@@ -719,10 +727,7 @@
       if (!AC) return;
       audio = new AC();
       movie.sounds.forEach((s, i) => {
-        const bin = atob(s.data);
-        const bytes = new Uint8Array(bin.length);
-        for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
-        audio.decodeAudioData(bytes.buffer).then((b) => (buffers[i] = b), () => console.warn("AniCraft: this browser can't play the sound “" + s.name + "”"));
+        soundBytes(s).then((b) => audio.decodeAudioData(b)).then((b) => (buffers[i] = b), () => console.warn("AniCraft: this browser can't play the sound “" + s.name + "”"));
       });
     }
     if (audio.state === "suspended") audio.resume();
@@ -838,18 +843,22 @@
 
   const dt = 1000 / movie.stage.fps;
   let last = null, acc = 0;
+  // Frame steps left before an ad stops for good (it has none left to count without a limit).
+  let left = movie.stop || Infinity;
   function tick(t) {
     if (last === null) last = t;
     acc += Math.min(t - last, 250);
     last = t;
     let stepped = false;
-    while (acc >= dt) {
+    while (acc >= dt && left > 0) {
       acc -= dt;
+      left--;
       report(player.step([]));
       stepped = true;
     }
     if (stepped) draw();
-    requestAnimationFrame(tick);
+    if (left > 0) requestAnimationFrame(tick);
+    else if (audio) audio.suspend();
   }
   // Images first, so the first frame shows them.
   Promise.all(images.map((im) => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()))).then(() => {

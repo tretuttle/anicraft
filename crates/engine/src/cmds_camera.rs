@@ -75,7 +75,7 @@ fn add(s: &mut Session, _: &Value) -> Result<Value> {
     // light and dark artwork alike.
     layer.color = anicraft_doc::Rgba::hex(0xe8833a);
     let mut k = Keyframe::new(0, frames);
-    k.elements.push(Arc::new(Camera::rest(&s.doc.stage).to_element(el)));
+    k.elements.push(Arc::new(Camera::rest(&s.stage()).to_element(el)));
     layer.keyframes = vec![Arc::new(k)];
     let tl = crate::editing::edited_mut(&mut s.doc, s.scene, &s.editing)?;
     tl.layers.insert(0, Arc::new(layer));
@@ -138,7 +138,7 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
     if zoom_by.is_some_and(|f| f <= 0.0) {
         return Err(EngineError::Param("param 'zoom_by' must be above 0".into()));
     }
-    let stage = s.doc.stage;
+    let stage = s.stage();
     // On a held frame (inside a keyframe's span, no tween) the edit lands on that keyframe, as
     // any edit does: say so, so a caller keying the camera over time sees it was not keyed here.
     let held = s.timeline().layer(id).and_then(|l| l.keyframe_at(frame)).filter(|k| k.start != frame && k.tween.is_none() && k.motion.is_none()).map(|k| (k.start, k.end().saturating_sub(1)));
@@ -219,7 +219,7 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
     let Some(id) = camera_layer(s) else { return Ok(json!({"camera": false})) };
     let tl = s.timeline();
     let on = tl.camera_layer().is_some_and(|l| l.visible);
-    let mut v = s.timeline().camera_state_at(frame, &s.doc.stage).map_or_else(|| json!({}), |c| camera_json(&c, &s.doc.stage));
+    let mut v = s.timeline().camera_state_at(frame, &s.stage()).map_or_else(|| json!({}), |c| camera_json(&c, &s.stage()));
     v["camera"] = json!(true);
     v["layer"] = json!(id.0);
     v["on"] = json!(on);

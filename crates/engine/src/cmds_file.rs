@@ -3,7 +3,7 @@
 use crate::left_out::LeftOut;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session, format};
-use anicraft_doc::{Document, MAX_STAGE_EDGE, Stage, sample};
+use anicraft_doc::{Document, MAX_SCENES, MAX_STAGE_EDGE, Stage, sample};
 use anicraft_render::{View, render};
 use rayon::prelude::*;
 use serde_json::{Value, json};
@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 pub fn specs() -> Vec<CommandSpec> {
     let mut v = vec![
-        CommandSpec { id: "file.new", label: "New", menu: "File", shortcut: Some("Ctrl+N"), params: "{width?, height?, fps?}", mutates: false, run: new_doc },
+        CommandSpec { id: "file.new", label: "New", menu: "File", shortcut: Some("Ctrl+N"), params: "{width?, height?, fps?, sizes? ([[width, height], …]: a campaign, one scene per size, ADR 0147)}", mutates: false, run: new_doc },
         CommandSpec { id: "file.new_sample", label: "New from Sample", menu: "File", shortcut: None, params: "{which?: demo (default) | interactive (a menu with a Play button, for Test Movie) | arm (three parented layers, ADR 0113)}", mutates: false, run: new_sample },
         CommandSpec { id: "file.open", label: "Open…", menu: "File", shortcut: Some("Ctrl+O"), params: "{path (.anicraft; an Animate .fla, .xfl or XFL folder; a Lottie .json or dotLottie .lottie animation, opened as a new unsaved document → {report, left_out, layers, motion_tweens}), unsaved? (opens it as unsaved work: a restored copy), untitled? (with no file name, so Save asks for one)}", mutates: false, run: open },
         CommandSpec { id: "file.save", label: "Save", menu: "File", shortcut: Some("Ctrl+S"), params: "{path?, confirm?}", mutates: false, run: save },
@@ -163,8 +163,31 @@ fn fps(p: &Value, default: f32) -> Result<f32> {
     }
 }
 
+/// The sizes `file.new` makes a campaign of, when it is given some.
+fn sizes_param(p: &Value) -> Result<Vec<(u32, u32)>> {
+    let bad = || EngineError::Param(format!("param 'sizes' must be a list of 1 to {MAX_SCENES} [width, height] pairs, each edge 1 to {MAX_STAGE_EDGE}"));
+    let edge = |v: &Value| v.as_u64().and_then(|v| u32::try_from(v).ok()).filter(|v| (1..=MAX_STAGE_EDGE).contains(v));
+    match p.get("sizes") {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(list)) if (1..=MAX_SCENES).contains(&list.len()) => list
+            .iter()
+            .map(|v| match v.as_array().map(Vec::as_slice) {
+                Some([w, h]) => edge(w).zip(edge(h)).ok_or_else(bad),
+                _ => Err(bad()),
+            })
+            .collect(),
+        Some(_) => Err(bad()),
+    }
+}
+
 fn new_doc(s: &mut Session, p: &Value) -> Result<Value> {
     let d = Stage::default();
+    let sizes = sizes_param(p)?;
+    if !sizes.is_empty() {
+        let rate = fps(p, d.fps)?;
+        s.replace_document(anicraft_doc::ads::campaign(&sizes, rate), None);
+        return Ok(s.info());
+    }
     let mut doc = Document::default();
     doc.stage.width = stage_edge(p, "width", d.width)?;
     doc.stage.height = stage_edge(p, "height", d.height)?;
@@ -475,7 +498,7 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
         let mapped: Vec<StageLayer> = drawing.layers.into_iter().map(|l| StageLayer { name: None, visible: true, mask: l.mask, elements: l.elements }).collect();
         (w, h, mapped, s.doc.bitmaps.last().map(|b| b.id.0), summary, rpt.skipped, rpt.missing_fonts)
     };
-    let mut stage = s.doc.stage;
+    let mut stage = s.stage();
     let (default_x, default_y) = if match_stage {
         stage.width = svg_stage_edge(width)?;
         stage.height = svg_stage_edge(height)?;
@@ -627,7 +650,7 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
         (lid, ids, made, Some(fid.0))
     };
     if match_stage {
-        s.doc.stage = stage;
+        resize_stage(s, stage.width, stage.height);
     }
     s.select_only(ids.iter().copied());
     Ok(json!({
@@ -1212,14 +1235,23 @@ fn export_gif(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn set_stage(s: &mut Session, p: &Value) -> Result<Value> {
-    let cur = s.doc.stage;
-    s.doc.stage.width = stage_edge(p, "width", cur.width)?;
-    s.doc.stage.height = stage_edge(p, "height", cur.height)?;
+    let cur = s.stage();
+    resize_stage(s, stage_edge(p, "width", cur.width)?, stage_edge(p, "height", cur.height)?);
     s.doc.stage.fps = fps(p, cur.fps)?;
     if let Some(c) = opt_color(p, "background")? {
         s.doc.stage.background = c;
     }
-    Ok(json!({"width": s.doc.stage.width, "height": s.doc.stage.height, "fps": s.doc.stage.fps, "background": s.doc.stage.background.to_hex()}))
+    let stage = s.stage();
+    Ok(json!({"width": stage.width, "height": stage.height, "fps": stage.fps, "background": stage.background.to_hex()}))
+}
+
+/// The stage's new size: the current scene's in a campaign, else the document's.
+fn resize_stage(s: &mut Session, width: u32, height: u32) {
+    let campaign = s.doc.is_campaign();
+    match s.doc.scenes.get_mut(s.scene).filter(|_| campaign) {
+        Some(scene) => Arc::make_mut(scene).size = Some(anicraft_doc::StageSize { width, height }),
+        None => (s.doc.stage.width, s.doc.stage.height) = (width, height),
+    }
 }
 
 #[cfg(test)]

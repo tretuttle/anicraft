@@ -3,14 +3,14 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::{Layer, LayerId, MAX_SCENES, Scene};
+use anicraft_doc::{Layer, LayerId, MAX_SCENES, MAX_STAGE_EDGE, Scene, StageSize};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
 pub fn specs() -> Vec<CommandSpec> {
     let c = |id, label, menu, shortcut, params, mutates, run| CommandSpec { id, label, menu, shortcut, params, mutates, run };
     vec![
-        c("scene.new", "New Scene", "Insert", None, "{name?}", true, new_scene as crate::RunFn),
+        c("scene.new", "New Scene", "Insert", None, "{name?, width?, height? (the scene's own stage size: one size of a campaign, ADR 0147)}", true, new_scene as crate::RunFn),
         c("scene.duplicate", "Duplicate Scene", "Modify/Scene", None, "{scene?}", true, duplicate_scene),
         c("scene.rename", "Rename Scene", "Modify/Scene", None, "{name, scene?}", true, rename_scene),
         c("scene.delete", "Delete Scene", "Modify/Scene", None, "{scene?}", true, delete_scene),
@@ -71,6 +71,17 @@ fn new_scene(s: &mut Session, p: &Value) -> Result<Value> {
         _ => (1..).map(|k| format!("Scene {k}")).find(|n| !s.doc.scenes.iter().any(|sc| &sc.name == n)).unwrap_or_else(|| "Scene".into()),
     };
     let mut scene = Scene::new(name);
+    scene.size = match (opt_u32(p, "width")?, opt_u32(p, "height")?) {
+        (None, None) if !s.doc.is_campaign() => None,
+        (width, height) => {
+            let cur = s.stage();
+            let size = StageSize { width: width.unwrap_or(cur.width), height: height.unwrap_or(cur.height) };
+            if [size.width, size.height].iter().any(|e| !(1..=MAX_STAGE_EDGE).contains(e)) {
+                return Err(EngineError::Param(format!("a scene's width and height must be between 1 and {MAX_STAGE_EDGE}")));
+            }
+            Some(size)
+        }
+    };
     let id = LayerId(s.doc.alloc_id());
     scene.timeline.layers.push(Arc::new(Layer::new(id, "Layer 1")));
     let at = (s.scene + 1).min(s.doc.scenes.len());
@@ -86,7 +97,7 @@ fn duplicate_scene(s: &mut Session, p: &Value) -> Result<Value> {
     // New layer and element ids; bone ends, layer parenting and motion targets follow them.
     let timeline = anicraft_doc::library::fresh_ids(&src.timeline, &mut || s.doc.alloc_id());
     let name = unused_name(s, &format!("{} copy", src.name));
-    s.doc.scenes.insert(i + 1, Arc::new(Scene { name, timeline, guides: src.guides.clone() }));
+    s.doc.scenes.insert(i + 1, Arc::new(Scene { name, timeline, guides: src.guides.clone(), size: src.size }));
     open_scene(s, i + 1);
     Ok(scene_json(s))
 }

@@ -559,7 +559,7 @@ pub(crate) fn edit(s: &mut Session, p: &Value) -> Result<Value> {
         if s.editing.iter().any(|l| l.symbol() == Some(symbol)) {
             return Err(EngineError::State("that symbol is open already".into()));
         }
-        let c = Vec2::new(s.doc.stage.width as f32 * 0.5, s.doc.stage.height as f32 * 0.5);
+        let c = Vec2::new(s.stage().width as f32 * 0.5, s.stage().height as f32 * 0.5);
         s.enter_level(Opened::Symbol(symbol), None, Affine::translate(c.x, c.y), 0);
         return Ok(editing_json(s));
     }

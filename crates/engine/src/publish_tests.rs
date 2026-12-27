@@ -29,7 +29,7 @@ fn saved(name: &str) -> (Session, PathBuf) {
 
 #[test]
 fn templates_resolve_inside_the_documents_folder() {
-    let r = |f, t: &str| resolve(f, t, "walk");
+    let r = |f, t: &str| resolve(f, t, "walk", &Stage::default());
     assert_eq!(r(PublishFormat::Html, "{name}.html").unwrap(), PathBuf::from("walk.html"));
     assert_eq!(r(PublishFormat::Gif, "web/{name}-small.gif").unwrap(), Path::new("web").join("walk-small.gif"));
     assert_eq!(r(PublishFormat::Gif, "./{name}").unwrap(), PathBuf::from("walk.gif"), "a missing extension is the format's");

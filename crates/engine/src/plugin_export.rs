@@ -54,6 +54,8 @@ pub const BUILT_IN: &[(&str, &str, &str, &[&str], &str)] = &[
     ("video", "file.export_video", "Video", &["webm", "mp4"], "path"),
     ("lottie", "file.export_lottie", "Lottie animation", &["json"], "path"),
     ("html", "file.export_html", "HTML canvas", &["html"], "path"),
+    ("ad-zip", "file.export_ad_zip", "Ad ZIP", &["zip"], "path"),
+    ("jpeg", "file.export_jpeg", "JPEG image (one frame)", &["jpg", "jpeg"], "path"),
 ];
 
 /// Every export format, built-in first, then the installed exporter plug-ins by id.

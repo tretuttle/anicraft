@@ -737,8 +737,8 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
         let (b, n, _) = lay_out_block(&TextBlock { field: Some(f), box_width: bw, box_height: bh, ..block })?;
         (b, n)
     };
-    let x = opt_f32(p, "x")?.unwrap_or((s.doc.stage.width as f32 - block.box_width) * 0.5);
-    let y = opt_f32(p, "y")?.unwrap_or((s.doc.stage.height as f32 - block.box_height) * 0.5);
+    let x = opt_f32(p, "x")?.unwrap_or((s.stage().width as f32 - block.box_width) * 0.5);
+    let y = opt_f32(p, "y")?.unwrap_or((s.stage().height as f32 - block.box_height) * 0.5);
     let id = ElementId(s.doc.alloc_id());
     let out = json!({"element": id.0, "font": block.font, "width": block.box_width, "height": block.box_height, "runs": block.runs.len().max(1), "note": note});
     remember(s, &block);

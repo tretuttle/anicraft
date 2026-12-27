@@ -1257,7 +1257,7 @@ pub(crate) fn set_fill(s: &mut Session, p: &Value) -> Result<Value> {
     let spec = FillSpec { kind, color: opt_color(p, "color")?, stops: opt_stops(p)?, spread, linear_rgb: opt_bool(p, "linear_rgb")?, focal: opt_focal(p)?, bitmap };
     let new = spec.apply(&swatch).ok_or_else(|| EngineError::Param("a bitmap fill needs 'bitmap' (a Library bitmap's id)".into()))?;
     // The swatch keeps where its fill lies; a new kind lies across the stage.
-    let stage = Rect::new(0.0, 0.0, s.doc.stage.width as f32, s.doc.stage.height as f32);
+    let stage = Rect::new(0.0, 0.0, s.stage().width as f32, s.stage().height as f32);
     let placed = if fill_kind(&swatch) == fill_kind(&new) { new } else { new.fitted(&stage) };
     match &placed {
         Paint::Solid(c) => s.style.set_fill_color(*c),

@@ -688,7 +688,7 @@ pub(crate) fn create(s: &mut Session, p: &Value) -> Result<Value> {
     };
     // A camera keyframe without a camera holds the camera at rest: that is what moves.
     if ids.is_empty() {
-        let el = anicraft_doc::Camera::rest(&s.doc.stage).to_element(ElementId(s.doc.alloc_id()));
+        let el = anicraft_doc::Camera::rest(&s.stage()).to_element(ElementId(s.doc.alloc_id()));
         let layer = s.layer_mut(Some(lid))?;
         if let Some(k) = layer.keyframe_starting_at(start).and_then(|i| layer.keyframe_mut(i)) {
             k.elements.push(Arc::new(el));

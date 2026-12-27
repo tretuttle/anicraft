@@ -93,7 +93,7 @@ pub(crate) fn request(s: &Session, p: &Value) -> Result<Request> {
     if !crate::vfs::is_file(&path) {
         return Err(EngineError::Param(format!("{} is not a file", path.display())));
     }
-    let stage = s.doc.stage;
+    let stage = s.stage();
     Ok(Request {
         path,
         ffmpeg: crate::cmds_file::ffmpeg_program(p)?,
@@ -140,7 +140,7 @@ fn apply(s: &mut Session, prepared: Prepared) -> Result<Value> {
     let Prepared { request: req, plan, width, height, what, .. } = prepared;
     let name = file_stem(&req.path);
     let at = s.frame;
-    let stage = s.doc.stage;
+    let stage = s.stage();
     // Shown at its own size (smaller on a smaller stage), in the middle of the stage.
     let up = if plan.upscale.is_finite() { plan.upscale.clamp(1.0, 1024.0) } else { 1.0 };
     let (shown_w, shown_h) = (width as f32 * up, height as f32 * up);

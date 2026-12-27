@@ -731,7 +731,7 @@ fn stage_in_edit_space(s: &Session) -> Rect {
     if s.editing.iter().any(|l| l.symbol().is_some()) {
         Rect::new(0.0, 0.0, 0.0, 0.0)
     } else {
-        Rect::new(0.0, 0.0, s.doc.stage.width as f32, s.doc.stage.height as f32)
+        Rect::new(0.0, 0.0, s.stage().width as f32, s.stage().height as f32)
     }
 }
 
@@ -762,7 +762,7 @@ fn match_size(s: &mut Session, p: &Value, width: bool, height: bool) -> Result<V
     }
     let to_stage = opt_bool(p, "to_stage")?.unwrap_or(false);
     let (w, h) = if to_stage {
-        (s.doc.stage.width as f32, s.doc.stage.height as f32)
+        (s.stage().width as f32, s.stage().height as f32)
     } else {
         units.iter().fold((0.0f32, 0.0f32), |(w, h), (_, b)| (w.max(b.width()), h.max(b.height())))
     };

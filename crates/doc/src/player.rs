@@ -470,7 +470,8 @@ fn tree_in(doc: &Document, st: &PlayerState, work: &Work) -> Vec<Node> {
     let mut out = vec![Node { path: Vec::new(), parent: None, owner: 0, name: String::new(), symbol: None, kind: NodeKind::Root, frame: st.root.frame, frames: tl.frame_count(), xf: Affine::IDENTITY, local: Affine::IDENTITY, alpha: 1.0, hittable: true, events: Vec::new(), gain: 1.0, text: None }];
     // The main timeline is seen through its camera (ADR 0027): instances are where the pointer
     // sees them.
-    let camera = tl.camera_at(st.root.frame, &doc.stage);
+    let stage = doc.scene_stage(st.scene);
+    let camera = tl.camera_at(st.root.frame, &stage);
     walk(doc, st, tl, st.root.frame, 0, 0, Affine::IDENTITY, 1, true, camera, work, &mut out);
     out
 }
@@ -604,7 +605,7 @@ fn walk(doc: &Document, st: &PlayerState, tl: &Timeline, frame: u32, parent: usi
         let path_walk = layer.parent.and_then(|p| tl.layer(p)).filter(|g| g.kind == LayerKind::Guide).and_then(|g| guide_walk(g, frame));
         let Some((kf_start, els)) = evaluate_shown(layer, frame, path_walk.as_ref(), doc.stage.fps) else { continue };
         let layer_xf = match camera {
-            Some(c) => match c.layer_view(&doc.stage, layer, frame) {
+            Some(c) => match c.layer_view(&doc.scene_stage(st.scene), layer, frame) {
                 Some(v) => v,
                 None => continue,
             },
