@@ -27,7 +27,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Edit Symbols",
             "Edit",
             Some("Ctrl+E"),
-            "{id?: instance element id, symbol?: library symbol id} opens a symbol's timeline for editing: the instance `id` (default: the selected instance) in place, or a Library symbol at the stage's centre. A group (ADR 0073) or a drawing object (ADR 0080) opens in place the same way: inside, its raw shapes merge only with each other, and a drawing object closes as one object again (a group of its pieces when an edit left several). Every command then works inside it. With nothing to open while a symbol is open, goes back to the document (Animate's Ctrl+E)",
+            "{id?: instance element id, symbol?: library symbol id} opens a symbol's timeline for editing: the instance `id` (default: the selected instance) in place, or a Library symbol at the stage's centre. A group or a drawing object opens in place the same way: inside, its raw shapes merge only with each other, and a drawing object closes as one object again (a group of its pieces when an edit left several). Every command then works inside it. With nothing to open while a symbol is open, goes back to the document (Animate's Ctrl+E)",
             false,
             edit as crate::RunFn,
         ),
@@ -559,7 +559,7 @@ pub(crate) fn edit(s: &mut Session, p: &Value) -> Result<Value> {
         if s.editing.iter().any(|l| l.symbol() == Some(symbol)) {
             return Err(EngineError::State("that symbol is open already".into()));
         }
-        let c = Vec2::new(s.doc.stage.width as f32 * 0.5, s.doc.stage.height as f32 * 0.5);
+        let c = Vec2::new(s.stage().width as f32 * 0.5, s.stage().height as f32 * 0.5);
         s.enter_level(Opened::Symbol(symbol), None, Affine::translate(c.x, c.y), 0);
         return Ok(editing_json(s));
     }

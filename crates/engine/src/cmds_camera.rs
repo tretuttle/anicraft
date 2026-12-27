@@ -24,7 +24,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Camera",
             "",
             None,
-            "{x?, y? (camera centre, stage px), dx?, dy? (pan by), zoom? (%, 5–2000), zoom_by? (factor), rotation? (°), rotate_by? (°), reset?: bool, frame?, and the colour effect as element.set_color_effect takes it: style?: none|brightness|tint|advanced, brightness? (%), tint? (#rrggbb), tint_amount? (%), red_multiplier? … blue_offset? (the camera has no opacity: no alpha values)}. On a frame a keyframe holds (no keyframe of its own, no tween) the edit lands on that keyframe, as an edit on the stage does, and the result says so: {keyframe (its frame), note}; insert a keyframe first to key the camera at the frame",
+            "{x?, y? (camera centre, stage px), dx?, dy? (pan by), zoom? (%, 5 to 2000), zoom_by? (factor), rotation? (°), rotate_by? (°), reset?: bool, frame?, and the colour effect as element.set_color_effect takes it: style?: none|brightness|tint|advanced, brightness? (%), tint? (#rrggbb), tint_amount? (%), red_multiplier? … blue_offset? (the camera has no opacity: no alpha values)}. On a frame a keyframe holds (no keyframe of its own, no tween) the edit lands on that keyframe, as an edit on the stage does, and the result says so: {keyframe (its frame), note}; insert a keyframe first to key the camera at the frame",
             true,
             set,
         ),
@@ -34,12 +34,12 @@ pub fn specs() -> Vec<CommandSpec> {
             "Layer Depth",
             "",
             None,
-            "{depth (px behind the stage, −500…10000; through the camera a deeper layer moves and scales less, and draws behind nearer ones), layer?, key?: bool (default: whether the layer's depth is keyed), frame? (default: the playhead)} with `key` sets a depth key at the frame (the first key away from frame 0 also keys frame 0 with the depth it had), so the depth tweens linearly between keys; `key: false` makes the depth one value again (ADR 0082)",
+            "{depth (px behind the stage, −500…10000; through the camera a deeper layer moves and scales less, and draws behind nearer ones), layer?, key?: bool (default: whether the layer's depth is keyed), frame? (default: the playhead)} with `key` sets a depth key at the frame (the first key away from frame 0 also keys frame 0 with the depth it had), so the depth tweens linearly between keys; `key: false` makes the depth one value again",
             true,
             set_depth,
         ),
         c("layer.remove_depth_key", "Remove Depth Key", "", None, "{layer?, frame? (default: the playhead)} removes the layer's depth key at the frame; removing the last one leaves the depth it had there", true, remove_depth_key),
-        c("layer.set_attached", "Attach Layer to Camera", "", None, "{attached?: bool (default: toggles), layer?} an attached layer stays where it is on screen while the camera moves (titles, HUDs); its depth plays no part (ADR 0082)", true, set_attached),
+        c("layer.set_attached", "Attach Layer to Camera", "", None, "{attached?: bool (default: toggles), layer?} an attached layer stays where it is on screen while the camera moves (titles, HUDs); its depth plays no part", true, set_attached),
         c("layer.depths", "Layer Depths", "", None, "{frame?} → {camera: bool, layers: [{layer, name, depth, keyed, key_here, attached}]} the layers that can have a depth, nearest first (ties in timeline order), at the frame", false, depths),
     ]
 }
@@ -75,7 +75,7 @@ fn add(s: &mut Session, _: &Value) -> Result<Value> {
     // light and dark artwork alike.
     layer.color = anicraft_doc::Rgba::hex(0xe8833a);
     let mut k = Keyframe::new(0, frames);
-    k.elements.push(Arc::new(Camera::rest(&s.doc.stage).to_element(el)));
+    k.elements.push(Arc::new(Camera::rest(&s.stage()).to_element(el)));
     layer.keyframes = vec![Arc::new(k)];
     let tl = crate::editing::edited_mut(&mut s.doc, s.scene, &s.editing)?;
     tl.layers.insert(0, Arc::new(layer));
@@ -138,7 +138,7 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
     if zoom_by.is_some_and(|f| f <= 0.0) {
         return Err(EngineError::Param("param 'zoom_by' must be above 0".into()));
     }
-    let stage = s.doc.stage;
+    let stage = s.stage();
     // On a held frame (inside a keyframe's span, no tween) the edit lands on that keyframe, as
     // any edit does: say so, so a caller keying the camera over time sees it was not keyed here.
     let held = s.timeline().layer(id).and_then(|l| l.keyframe_at(frame)).filter(|k| k.start != frame && k.tween.is_none() && k.motion.is_none()).map(|k| (k.start, k.end().saturating_sub(1)));
@@ -193,7 +193,7 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
         o.insert(
             "note".into(),
             json!(format!(
-                "frame {} has no camera keyframe of its own: the keyframe on frame {} (frames {}–{}) was edited. To key the camera on frame {}, insert a keyframe there first or tween the camera layer",
+                "frame {} has no camera keyframe of its own: the keyframe on frame {} (frames {} to {}) was edited. To key the camera on frame {}, insert a keyframe there first or tween the camera layer",
                 frame + 1,
                 start + 1,
                 start + 1,
@@ -219,7 +219,7 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
     let Some(id) = camera_layer(s) else { return Ok(json!({"camera": false})) };
     let tl = s.timeline();
     let on = tl.camera_layer().is_some_and(|l| l.visible);
-    let mut v = s.timeline().camera_state_at(frame, &s.doc.stage).map_or_else(|| json!({}), |c| camera_json(&c, &s.doc.stage));
+    let mut v = s.timeline().camera_state_at(frame, &s.stage()).map_or_else(|| json!({}), |c| camera_json(&c, &s.stage()));
     v["camera"] = json!(true);
     v["layer"] = json!(id.0);
     v["on"] = json!(on);

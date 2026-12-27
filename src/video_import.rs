@@ -108,7 +108,7 @@ fn options(d: &VideoImport) -> Options {
 
 /// What the import would take, with the document as it is.
 fn plan(app: &App, d: &VideoImport, probe: &Probe) -> video::Plan {
-    let stage = app.s.doc.stage;
+    let stage = app.s.stage();
     video::plan(probe, stage.fps, (stage.width, stage.height), &options(d))
 }
 
@@ -252,7 +252,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
             View::Failed(why) => {
                 // No ffmpeg, or a file it can't read: what happened and what to do, in words.
                 ui.label(text(Type::Body, why).color(T.error));
-                ui.label(text(Type::Caption, tr!("AniCraft reads video with the ffmpeg on this computer and holds no video decoder of its own. ffmpeg is free: install it from ffmpeg.org (or with your system's package manager), then import again.")).color(T.text_dim));
+                ui.label(text(Type::Caption, tr!("trents ads reads video with the ffmpeg on this computer and holds no video decoder of its own. ffmpeg is free: install it from ffmpeg.org (or with your system's package manager), then import again.")).color(T.text_dim));
                 buttons(ui, None, &mut submit, &mut close);
             }
             View::Ready(probe) => {

@@ -91,12 +91,12 @@ impl Report {
         let mut out = String::from("Imported.");
         if !self.skipped.is_empty() {
             let parts: Vec<String> = self.skipped.iter().map(|(k, n)| format!("{n} {k}")).collect();
-            out.push_str(&format!(" Not yet supported: {}.", parts.join(", ")));
+            out.push_str(&format!(" Not supported: {}.", parts.join(", ")));
         }
         if !self.missing_fonts.is_empty() {
             let names: Vec<&str> = self.missing_fonts.iter().map(String::as_str).collect();
             let instead = self.fallback_font.as_deref().map(|f| format!(", drawn in {f}")).unwrap_or_default();
-            out.push_str(&format!(" Fonts not on this computer{instead}: {}.", names.join(", ")));
+            out.push_str(&format!(" Fonts not available{instead}: {}.", names.join(", ")));
         }
         out
     }

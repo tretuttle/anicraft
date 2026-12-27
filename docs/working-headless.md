@@ -117,7 +117,7 @@ Every menu item is a command with an id, and every command can be run from the c
 
 `anicraft-cli commands` prints the whole registry as JSON: each command's `id`, `label`, `menu`,
 default `shortcut`, a short `params` description, and whether it changes the document. The same
-list, readable, is in [the command reference](reference/commands.md).
+list, readable, is in [the command reference](guide/reference/commands.md).
 
 The `menu` field tells you where the command lives in the app. `"File/Export"` is
 **File › Export**, `"Modify/Transform"` is **Modify › Transform**, and an empty menu means the
@@ -167,7 +167,7 @@ results of all the steps print as a JSON array.
 
 ### A chart from numbers
 
-Tables of numbers can drive instances (see [Data-driven animation](data-driven-animation.md)).
+Tables of numbers can drive instances (see [Data-driven animation](guide/data-driven-animation.md)).
 This script gives a document a table and lets one of its columns set the height of the selected
 bar, frame by frame:
 
@@ -232,7 +232,7 @@ anicraft-cli exec --sample file.open '{"path":"intro.fla"}' --save intro.anicraf
 ```
 
 The result includes what was imported, kept or left out, as the app's import report does. See
-[Opening Animate files](opening-animate-files.md) for what comes across.
+[Opening Animate files](guide/opening-animate-files.md) for what comes across.
 
 ### Plug-ins on the command line
 
@@ -386,7 +386,7 @@ anicraft-cli guide search export gif --limit 3 --json
 ```
 
 Each result gives the section's heading, its chapter, the page to open and a passage around the
-first match. See [Using this guide](using-this-guide.md).
+first match. See [Using this guide](guide/using-this-guide.md).
 
 ## Performance check
 

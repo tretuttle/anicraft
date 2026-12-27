@@ -61,6 +61,8 @@ fn exports_come_back_as_files() {
             ("file.export_webp", json!({"path": "movie.webp", "to": 3})),
             ("file.export_lottie", json!({"path": "movie.json"})),
             ("file.export_html", json!({"path": "movie.html"})),
+            ("file.export_ad_zip", json!({"path": "ad.zip", "limit_kb": 5000})),
+            ("file.export_jpeg", json!({"path": "still.jpg"})),
             ("file.export_audio", json!({"path": "track.wav"})),
             ("file.export_sprite_sheet", json!({"path": "sheet.png", "to": 3})),
         ] {
@@ -69,7 +71,7 @@ fn exports_come_back_as_files() {
         s.execute("file.export_png_sequence", &json!({"dir": "frames", "to": 2})).unwrap();
         let out = vfs::take_written();
         let n = names(&out);
-        for want in ["frame.png", "frame.svg", "movie.gif", "movie.png", "movie.webp", "movie.json", "movie.html", "track.wav", "sheet.png", "sheet.json", "frames/frame_00001.png", "frames/frame_00003.png"] {
+        for want in ["frame.png", "frame.svg", "movie.gif", "movie.png", "movie.webp", "movie.json", "movie.html", "ad.zip", "still.jpg", "track.wav", "sheet.png", "sheet.json", "frames/frame_00001.png", "frames/frame_00003.png"] {
             assert!(n.iter().any(|x| x == want), "{want} missing from {n:?}");
         }
         assert!(out.iter().all(|(_, b)| !b.is_empty()));
@@ -82,7 +84,7 @@ fn exports_come_back_as_files() {
         let wav = &out.iter().find(|(p, _)| p == Path::new("track.wav")).unwrap().1;
         assert!(wav.starts_with(b"RIFF") && !n.iter().any(|x| x.ends_with(".tmp")));
         let err = s.execute("file.export_video", &json!({"path": "movie.webm"})).unwrap_err().to_string();
-        assert!(err.contains("web browser"), "{err}");
+        assert!(err.contains("isn't available here"), "{err}");
         assert!(vfs::take_written().is_empty());
     });
 }

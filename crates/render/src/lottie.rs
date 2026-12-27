@@ -543,7 +543,7 @@ fn sample(doc: &Document, item: &DisplayItem, opacity: f32, masks: Vec<Bez>, rep
                 Some(Fill::Gradient { ramp, stops, rule: item.fill_rule })
             }
             Some(Paint::Bitmap { .. }) => {
-                report.insert("bitmap fills (not exported yet)");
+                report.insert("bitmap fills (not exported)");
                 None
             }
             None => None,
@@ -1976,7 +1976,7 @@ mod tests {
         let clipped = export(rect_with_closing(Vec2::new(0.000069, 0.000069)));
         assert_eq!(clipped.layers, 0);
         assert_eq!(parse(&clipped)["layers"][0]["ty"].as_u64(), None);
-        assert_eq!(clipped.report.get("bitmap fills (not exported yet)"), Some(&1), "{:?}", clipped.report);
+        assert_eq!(clipped.report.get("bitmap fills (not exported)"), Some(&1), "{:?}", clipped.report);
 
         // An exact repeated closing vertex stays eligible as an image layer.
         let exact = export(rect_with_closing(Vec2::new(0.0, 0.0)));
@@ -2020,12 +2020,12 @@ mod tests {
         // Handles collinear with the edge but outside its endpoints overshoot and are rejected.
         let overshoot = export(Vec2::new(-1.0, 0.0), Vec2::new(5.0, 0.0), 1.0);
         assert_eq!(overshoot.layers, 0);
-        assert_eq!(overshoot.report.get("bitmap fills (not exported yet)"), Some(&1), "{:?}", overshoot.report);
+        assert_eq!(overshoot.report.get("bitmap fills (not exported)"), Some(&1), "{:?}", overshoot.report);
 
         // Handles off the chord bow the edge and are rejected.
         let bowed = export(Vec2::new(1.0, 0.5), Vec2::new(3.0, 0.5), 1.0);
         assert_eq!(bowed.layers, 0);
-        assert_eq!(bowed.report.get("bitmap fills (not exported yet)"), Some(&1), "{:?}", bowed.report);
+        assert_eq!(bowed.report.get("bitmap fills (not exported)"), Some(&1), "{:?}", bowed.report);
     }
 
     #[test]
@@ -2117,7 +2117,7 @@ mod tests {
         let types: Vec<u64> = layers.iter().map(|l| l["ty"].as_u64().unwrap()).collect();
         assert_eq!(types, [2, 4, 2]);
         assert_eq!(layers[0]["refId"], layers[2]["refId"]);
-        assert_eq!(e.report.get("bitmap fills (not exported yet)"), Some(&1), "{:?}", e.report);
+        assert_eq!(e.report.get("bitmap fills (not exported)"), Some(&1), "{:?}", e.report);
         assert!(e.report.keys().any(|k| k.contains("colour effects on bitmaps")), "{:?}", e.report);
     }
 }

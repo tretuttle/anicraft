@@ -1,6 +1,6 @@
 # Drawing
 
-AniCraft's drawing tools work the way Animate's do: shapes on a layer cut into and join each
+trents ads' drawing tools work the way Animate's do: shapes on a layer cut into and join each
 other, the Selection tool bends lines, and the Paint Bucket fills what your lines enclose.
 This chapter covers every tool, the two ways of drawing, and how to colour, arrange and
 transform your artwork.
@@ -53,7 +53,7 @@ The Bone, Bind, Asset Warp and Camera tools are covered in
 
 ## Merge drawing and drawing objects
 
-AniCraft has two ways of drawing, as Animate does.
+trents ads has two ways of drawing, as Animate does.
 
 **Merge drawing** is the default. Lines and fills you draw become part of one connected
 drawing on that layer:
@@ -260,7 +260,7 @@ it). Without a pen, **Speed as pressure** makes a faster stroke thinner.
 Marker or Chalk. **Library…** beside it, or **Window › Brush Library**, shows every brush with
 a preview. To keep a brush of your own, set it up in Properties, type a name in the Brush
 Library and click **Save Brush**. Right-click a brush of yours to rename or delete it;
-**Import…** and **Export…** move your brushes between computers as a brush set file.
+**Import…** and **Export…** save and load your brushes as a brush set file.
 
 **The Paint Brush** (**Y**) draws a line in the stroke colour instead of a filled shape. Its
 width follows the pen's pressure and the brush's tapers, and you can reshape it afterwards
@@ -275,17 +275,14 @@ other paint, and the same stroke always comes out the same. The **Charcoal** and
 brushes in the Brush menu use them.
 
 The Brush and the Paint Brush keep their settings (size, tip, smoothing, pressure and the rest)
-when you close AniCraft, each tool its own. Click **Save…** on the **Brush** row in Properties
+when you close trents ads, each tool its own. Click **Save…** on the **Brush** row in Properties
 to open the **Brush Library** ready to name and save the current settings as one of your own
 brushes.
 
 **Tilt.** Brushes can follow a pen's tilt: the tip turns with the way the pen leans (so a flat
 nib follows your hand), and paints wider as it leans, up to twice as wide lying flat. A mouse
-is never affected. Windows, macOS and Linux don't pass a pen's tilt on to AniCraft yet, so the
-**Tilt** options (**Angle** and **Width**; the Paint Brush has **Width**) stay hidden in
-Properties. They appear by themselves as soon as a pen reports its tilt. Meanwhile scripts and
-assistants can paint with tilt: `draw.brush` takes points as `[x, y, pressure, altitude,
-azimuth]` and `tilt_angle` and `tilt_width` (see [Working headless](working-headless.md)). The
+is never affected. The **Tilt** options (**Angle** and **Width**; the Paint Brush has **Width**)
+appear in Properties as soon as a pen reports its tilt. The
 **Charcoal** brush follows tilt when there is any.
 
 **Snapping while you draw**: with **Snap to Objects** on (the magnet under the tools, or **Ctrl+Shift+/**), the Line,
@@ -387,7 +384,7 @@ primaries and a few gradients.
 **Export Swatches** saves them as a small swatch file (`.json`) to import into other documents.
 **Import Swatches** reads that file or a **GIMP palette** (`.gpl`, which Inkscape, Krita and
 many palette sites also use); the swatches are added after yours. Adobe's `.aco`, `.ase` and
-`.clr` swatch files are Adobe's own formats and don't open in AniCraft: export the palette
+`.clr` swatch files are Adobe's own formats and don't open in trents ads: export the palette
 as GIMP `.gpl` from a tool that has it.
 
 To recolour existing artwork, select it and change **Fill** and **Stroke** in Properties.
@@ -400,7 +397,7 @@ the drawing. To fade a whole symbol instance, or to tween a fade, use the colour
 
 With shapes selected, **Properties** has a **Fill** and a **Stroke** row, each with a swatch and
 an on/off checkbox. When the fill is a solid colour, a **Fill alpha** slider right below **Fill**
-sets its opacity directly (0–100 %). Turning a fill or a stroke off and on again brings back the colour,
+sets its opacity directly (0 to 100 %). Turning a fill or a stroke off and on again brings back the colour,
 gradient or line it had. With only an outline selected (double-click it), turning **Fill** on
 fills what the outline surrounds. The stroke **width** stops at a hairline (0.1) when you drag
 it all the way down; the checkbox is what removes a stroke.
@@ -538,7 +535,7 @@ together merge as the curve relaxes.
 to their chord, collapsing nearly collinear line runs. Run it again to flatten curves further.
 
 **Optimize Curves…** removes unnecessary points while keeping the shape's look and sharp corners.
-**Strength** (0–100 %) controls how far a refitted curve may move from the original; turn on
+**Strength** (0 to 100 %) controls how far a refitted curve may move from the original; turn on
 **Multiple passes** to keep simplifying until the point count stops dropping. The dialog remembers
 its last settings.
 
@@ -681,10 +678,8 @@ Pasted merge-drawing shapes stay whole and selected on top of the drawing, as in
 them where you want them. They join the drawing under them when you deselect them or let go
 after a move, and **Undo** takes the paste back in one step.
 
-**Paste** also takes a picture copied in another app, such as a paint program or a screenshot:
-it lands in the middle of the view as a bitmap, and in the Library. AniCraft pastes whichever
-was copied last, its own artwork or the picture. (Desktop app only; drawings copied as vectors
-in other apps are not read yet: export them as SVG and import or drop the file.)
+To bring in a picture from another program, save it as PNG, JPEG or SVG and import or drop the
+file.
 
 ### Stacking order
 
@@ -746,7 +741,7 @@ Open **Stagger** to enable **Offset Rows**, **Offset Columns**, or both. Each ha
 **Every N** field and signed **X Offset** and **Y Offset** fields in stage pixels.
 For example, every second row with X set to +50 px shifts rows 2, 4, and 6 by 50 px.
 Turn on **Accumulate** to add 50 px at each of those rows and keep the latest
-displacement in between. Rows 1–6 then move by 0, 50, 50, 100, 100, and 150 px.
+displacement in between. Rows 1 to 6 then move by 0, 50, 50, 100, 100, and 150 px.
 Every 1 starts at the second row or column so the original stays at Start.
 
 Row and column offsets add where they meet. The rectangle still shows the base
@@ -854,7 +849,7 @@ validation fails.
 For a **Radial › Circle** Array, choose **Timeline Animation** to create one
 native **Motion Tween**. You can use either sweep direction and a partial arc
 or a full 360° loop. The Symbol reaches End on the final exposure frame, even
-when it coincides with Start. Edit the generated curve with AniCraft's ordinary
+when it coincides with Start. Edit the generated curve with trents ads' ordinary
 Motion Path tools. To ease movement along the path, enable **Distribution**
 in **Easing** and use a monotonic preset such as Quad, Cubic, Quart, Quint,
 Sine, or Circ. **Global** eases the whole path. **Per Segment** eases between
@@ -975,7 +970,7 @@ the filters it got). **Export Presets…** writes them to a small JSON file and 
 Presets…** adds a file's presets to yours, to move them to another computer. Presets are kept
 in your preferences.
 
-The menu starts with AniCraft's **built-in presets**: **Soft Shadow**, **Hard Shadow**, **Neon
+The menu starts with trents ads' **built-in presets**: **Soft Shadow**, **Hard Shadow**, **Neon
 Glow**, **Outline**, **Emboss**, **Engrave**, **Soft Focus** and **Greyscale**. They are a
 starting point: apply one, then change its values in the list. Built-in presets can't be
 renamed or deleted. If you don't use one, open **Built-in Presets** in the same menu and
@@ -1034,15 +1029,14 @@ grid line. Every drawing tool's points snap, and so do the Selection tool's move
 corner or centre nearest the pointer) and Free Transform's handles. Hold **Shift** to constrain
 without snapping. Rulers, the grid and guides never show in Test Movie or in exports.
 
-## Not there yet
+## Limits
 
-Not in AniCraft yet: gradient and bitmap strokes; a transformation point that a group, text
+Not included: gradient and bitmap strokes; a transformation point that a group, text
 or a drawing object keeps after it is deselected, the transformation point of instances in
 Animate files, and transformation points and origins with Edit Multiple Frames; picking a colour
-from outside the AniCraft window; previews in the Expand Fill and Soften Fill Edges dialogs; swatch folders, bitmap swatches and the
+from outside the trents ads window; previews in the Expand Fill and Soften Fill Edges dialogs; swatch folders, bitmap swatches and the
 swatches inside Animate files; moving the Envelope's and Distort's handles from the keyboard; handles on the stage for a
 primitive's corner radius and angles (they are in Properties), and primitives read from Animate
-files; a live preview in the Advanced Smooth and Advanced Straighten dialogs; reading a
-pen's tilt on Windows, macOS and Linux (the brushes' tilt settings are ready for it); bitmap
+files; a live preview in the Advanced Smooth and Advanced Straighten dialogs; bitmap
 and art brushes; and Animate's ragged, stipple and hatched line styles (drawn
 solid when you open an Animate file).

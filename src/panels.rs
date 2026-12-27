@@ -260,7 +260,7 @@ fn rgba(c: Rgba) -> [u8; 4] {
 pub fn edit_bar(app: &mut App, ui: &mut egui::Ui) {
     const ZOOM_WIDTH: f32 = 56.0;
     const ZOOM_MENU_LABEL: &str = "   ";
-    let stage_size = format!("{} × {} px", app.s.doc.stage.width, app.s.doc.stage.height); // i18n-exempt: stage size, numbers and a unit
+    let stage_size = format!("{} × {} px", app.s.stage().width, app.s.stage().height); // i18n-exempt: stage size, numbers and a unit
     let breadcrumbs = |app: &mut App, ui: &mut egui::Ui| {
         // The scene being edited; the menu switches scenes and manages them.
         let name = app.s.doc.scenes.get(app.s.scene).map_or_else(|| tr!("Scene").to_string(), |s| s.name.clone());
@@ -329,6 +329,17 @@ pub fn edit_bar(app: &mut App, ui: &mut egui::Ui) {
                     }
                 }
                 ui.separator();
+                // Another size for the campaign (ADR 0147), from the ad sizes.
+                if app.s.doc.is_campaign() {
+                    ui.menu_button(tr!("Add Size"), |ui| {
+                        for a in &anicraft_engine::doc::ads::AD_SIZES {
+                            let size = text(Type::DataSmall, format!("{} × {}", a.width, a.height)).color(T.text_faint);
+                            if ui.add(egui::Button::new(crate::i18n::t(a.name)).right_text(size)).clicked() {
+                                app.run("scene.new", serde_json::json!({"name": a.name, "width": a.width, "height": a.height}));
+                            }
+                        }
+                    });
+                }
                 for id in ["scene.new", "scene.duplicate", "scene.rename", "scene.delete", "scene.move_up", "scene.move_down"] {
                     crate::menus::cmd_item(app, ui, id);
                 }
@@ -388,7 +399,7 @@ pub fn edit_bar(app: &mut App, ui: &mut egui::Ui) {
             while app.s.editing.len() > keep && app.run("symbol.exit", serde_json::json!({})).is_some() {}
         }
         ui.label(text(Type::Caption, "›"));
-        let layer = app.s.active_layer().map_or("—".to_string(), |l| l.name.clone());
+        let layer = app.s.active_layer().map_or("-".to_string(), |l| l.name.clone());
         let _last = ui.label(text(Type::Body, layer).color(T.text_dim));
         #[cfg(test)]
         ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("test_last_crumb"), (_last.rect, ui.clip_rect())));
@@ -495,15 +506,19 @@ pub fn status_bar(app: &mut App, ui: &mut egui::Ui) {
         // hover) rather than running under them. Narrow windows and large interface scales drop
         // the render and cache diagnostics before the message.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let wide = ui.available_width() >= 1000.0;
+            // The renderer's own numbers are for whoever is working on it.
+            let diagnostics = std::env::var_os("ANICRAFT_DIAGNOSTICS").is_some();
+            let wide = diagnostics && ui.available_width() >= 1000.0;
             let small = |t: String| text(Type::Data, t).color(T.text_faint);
-            ui.label(small(tr!("undo {steps} · {size} MB", steps = app.s.history().undo_len(), size = format!("{:.1}", app.s.history().bytes() as f32 / (1024.0 * 1024.0)))));
-            ui.add_space(12.0);
+            if diagnostics {
+                ui.label(small(tr!("undo {steps} · {size} MB", steps = app.s.history().undo_len(), size = format!("{:.1}", app.s.history().bytes() as f32 / (1024.0 * 1024.0)))));
+                ui.add_space(12.0);
+            }
             // An assistant can edit this window (ADR 0104): always in view while that is so.
             #[cfg(not(target_arch = "wasm32"))]
             if let Some(port) = crate::remote::port(app) {
                 ui.label(text(Type::Label, tr!("Remote control on (port {port})", port = port)).color(T.text_faint))
-                    .on_hover_text(tr!("An assistant can edit this document through a control port on this computer. Its edits appear here at once and undo like your own. Started with --control; close AniCraft to turn it off."));
+                    .on_hover_text(tr!("An assistant can edit this document through a control port on this computer. Its edits appear here at once and undo like your own. Started with --control; close trents ads to turn it off."));
                 ui.add_space(12.0);
             }
             // Agents in the open window (Let AI agents use this window, or the launcher's switch with the
@@ -521,7 +536,7 @@ pub fn status_bar(app: &mut App, ui: &mut egui::Ui) {
                 }
             }
             if let Some(a) = crate::autosave::status(app, now) {
-                ui.label(small(a)).on_hover_text(tr!("A recovery copy of your unsaved work. If AniCraft closes unexpectedly, the next start offers it back."));
+                ui.label(small(a)).on_hover_text(tr!("A recovery copy of your unsaved work. If trents ads closes unexpectedly, the next start offers it back."));
                 ui.add_space(12.0);
             }
             if wide {
@@ -786,8 +801,10 @@ pub(crate) fn history(app: &mut App, ui: &mut egui::Ui) {
     // (step, toggle, range)
     let mut pick: Option<(usize, bool, bool)> = None;
     let mut save = false;
-    let footer = crate::theme::TARGET + 8.0;
-    let tip = tr!("Click to go back to this step · Ctrl+click picks it for Save As Command, Shift+click a range");
+    // Picking steps is for saved commands, which need a folder to live in.
+    let picks = crate::platform::offered("macro.save");
+    let footer = if picks { crate::theme::TARGET + 8.0 } else { 0.0 };
+    let tip = if picks { tr!("Click to go back to this step · Ctrl+click picks it for Save As Command, Shift+click a range") } else { tr!("Click to go back to this step") };
     egui::ScrollArea::vertical().id_salt("history").max_height((ui.available_height() - footer).max(crate::theme::TARGET)).auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
         let base = if evicted > 0 { tr!("… older steps freed (memory budget)") } else { tr!("Opened document") };
         if ui.selectable_label(past.is_empty() && picked.is_empty(), text(Type::Body, base).color(if evicted > 0 { T.text_faint } else { T.text_dim })).clicked() {
@@ -804,11 +821,14 @@ pub(crate) fn history(app: &mut App, ui: &mut egui::Ui) {
             let r = ui.selectable_label(if picked.is_empty() { current } else { on }, t).on_hover_text(tip);
             if r.clicked() {
                 let m = ui.input(|i| i.modifiers);
-                if m.command || m.shift {
+                if picks && (m.command || m.shift) {
                     pick = Some((i, m.command, m.shift));
                 } else {
                     target = Some(i + 1);
                 }
+            }
+            if !picks {
+                continue;
             }
             r.context_menu(|ui| {
                 if ui.button(if on { tr!("Unpick Step") } else { tr!("Pick for Save As Command") }).clicked() {
@@ -825,6 +845,7 @@ pub(crate) fn history(app: &mut App, ui: &mut egui::Ui) {
             });
         }
     });
+    if picks {
     ui.horizontal_wrapped(|ui| {
         ui.set_min_height(crate::theme::TARGET);
         if picked.is_empty() {
@@ -839,6 +860,7 @@ pub(crate) fn history(app: &mut App, ui: &mut egui::Ui) {
             }
         }
     });
+    }
     if let Some((i, toggle, range)) = pick {
         crate::macros_ui::pick(app, i, toggle, range);
     }
@@ -1492,7 +1514,7 @@ fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
             let linkage = app.s.doc.symbol(*symbol).and_then(|s| s.linkage.clone());
             if linkage.is_some() || crate::actions_panel::scripted(&app.s.doc) {
                 let (class, base) = linkage.map_or((String::new(), String::new()), |l| (l.class, l.base));
-                let hint = if base.is_empty() { tr!("The class scripts create this symbol by (its linkage). Kept with the document; scripts don't run yet").to_string() } else { tr!("The class scripts create this symbol by (its linkage), extending {base}. Kept with the document; scripts don't run yet", base = base) };
+                let hint = if base.is_empty() { tr!("The class scripts create this symbol by (its linkage). Kept with the document; scripts don't run").to_string() } else { tr!("The class scripts create this symbol by (its linkage), extending {base}. Kept with the document; scripts don't run", base = base) };
                 row_prose(ui, tr!("Class"), |ui| {
                     if let Some(v) = crate::actions_panel::class_field(ui, "prop_symclass", &class, tr!("Linkage class"), &hint) {
                         let base = if v.is_empty() { String::new() } else { base.clone() };
@@ -1867,9 +1889,9 @@ fn text_field_rows(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
             }
             ui.menu_button(tr!("Add"), |ui| {
                 let sets: [(&str, String); 5] = [
-                    (tr!("Uppercase (A–Z)"), ('A'..='Z').collect()),
-                    (tr!("Lowercase (a–z)"), ('a'..='z').collect()),
-                    (tr!("Numerals (0–9)"), ('0'..='9').collect()),
+                    (tr!("Uppercase (A to Z)"), ('A'..='Z').collect()),
+                    (tr!("Lowercase (a to z)"), ('a'..='z').collect()),
+                    (tr!("Numerals (0 to 9)"), ('0'..='9').collect()),
                     (tr!("Punctuation and space"), " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~".to_string()),
                     (tr!("The characters in this text"), t.text.clone()),
                 ];
@@ -3134,7 +3156,7 @@ fn bind_props(app: &mut App, ui: &mut egui::Ui, id: anicraft_engine::doc::BoneId
 
 fn document_props(app: &mut App, ui: &mut egui::Ui) {
     {
-        let st = app.s.doc.stage;
+        let st = app.s.stage();
         let (mut w, mut h, mut fps) = (st.width, st.height, st.fps);
         row(ui, tr!("Size"), |ui| {
             let a = ui.add(egui::DragValue::new(&mut w).suffix(" px").range(1..=8192)).named(tr!("Stage width"));
@@ -3163,7 +3185,7 @@ fn document_props(app: &mut App, ui: &mut egui::Ui) {
         if crate::actions_panel::scripted(&app.s.doc) {
             let current = app.s.doc.document_class.clone();
             row_prose(ui, tr!("Class"), |ui| {
-                if let Some(v) = crate::actions_panel::class_field(ui, "prop_docclass", &current, tr!("Document class"), tr!("The class scripts run the main timeline as (the document class). Kept with the document; scripts don't run yet")) {
+                if let Some(v) = crate::actions_panel::class_field(ui, "prop_docclass", &current, tr!("Document class"), tr!("The class scripts run the main timeline as (the document class). Kept with the document; scripts don't run")) {
                     app.run("script.set_class", json!({"class": v}));
                 }
             });
@@ -3372,7 +3394,7 @@ fn frame_props(app: &mut App, ui: &mut egui::Ui, layer: &anicraft_engine::doc::L
                 }
             }
             None => {
-                ui.label(text(Type::Caption, tr!("Empty frame — press F7 for a blank keyframe")));
+                ui.label(text(Type::Caption, tr!("Empty frame: press F7 for a blank keyframe")));
             }
         }
     }

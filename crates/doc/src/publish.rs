@@ -13,6 +13,8 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "snake_case")]
 pub enum PublishFormat {
     Html,
+    AdZip,
+    Jpeg,
     Gif,
     Apng,
     Webp,
@@ -27,8 +29,10 @@ pub enum PublishFormat {
 
 impl PublishFormat {
     /// Every format, in the order Publish runs them.
-    pub const ALL: [PublishFormat; 11] = [
+    pub const ALL: [PublishFormat; 13] = [
         PublishFormat::Html,
+        PublishFormat::AdZip,
+        PublishFormat::Jpeg,
         PublishFormat::Gif,
         PublishFormat::Apng,
         PublishFormat::Webp,
@@ -45,6 +49,8 @@ impl PublishFormat {
     pub fn key(self) -> &'static str {
         match self {
             PublishFormat::Html => "html",
+            PublishFormat::AdZip => "ad_zip",
+            PublishFormat::Jpeg => "jpeg",
             PublishFormat::Gif => "gif",
             PublishFormat::Apng => "apng",
             PublishFormat::Webp => "webp",
@@ -66,6 +72,8 @@ impl PublishFormat {
     pub fn label(self) -> &'static str {
         match self {
             PublishFormat::Html => "HTML canvas",
+            PublishFormat::AdZip => "Ad ZIP",
+            PublishFormat::Jpeg => "Static JPEG",
             PublishFormat::Gif => "Animated GIF",
             PublishFormat::Apng => "Animated PNG",
             PublishFormat::Webp => "Animated WebP",
@@ -83,6 +91,8 @@ impl PublishFormat {
     pub fn default_output(self) -> &'static str {
         match self {
             PublishFormat::Html => "{name}.html",
+            PublishFormat::AdZip => "{name}_{size}.zip",
+            PublishFormat::Jpeg => "{name}_{size}.jpg",
             PublishFormat::Gif => "{name}.gif",
             // Not {name}.png: the PNG image has that.
             PublishFormat::Apng => "{name}_animated.png",
@@ -101,6 +111,8 @@ impl PublishFormat {
     pub fn extensions(self) -> &'static [&'static str] {
         match self {
             PublishFormat::Html => &["html", "htm"],
+            PublishFormat::AdZip => &["zip"],
+            PublishFormat::Jpeg => &["jpg", "jpeg"],
             PublishFormat::Gif => &["gif"],
             PublishFormat::Apng => &["png", "apng"],
             PublishFormat::Webp => &["webp"],
@@ -118,6 +130,12 @@ impl PublishFormat {
 pub const MAX_OUTPUT_CHARS: usize = 512;
 /// Longest HTML page title, in characters.
 pub const MAX_TITLE_CHARS: usize = 256;
+/// Longest click address, in characters.
+pub const MAX_URL_CHARS: usize = 2_048;
+/// Longest an ad may play before it stops, in seconds.
+pub const MAX_STOP_SECONDS: u32 = 120;
+/// Largest weight limit, in KB.
+pub const MAX_LIMIT_KB: u32 = 10_240;
 /// Largest export scale.
 pub const MAX_PUBLISH_SCALE: f32 = 8.0;
 /// Most plays an animated PNG or WebP's loop count says (WebP stores it in 16 bits).
@@ -160,6 +178,69 @@ format_settings!(
         title: String = String::new(),
         sound: bool = true,
         fit: bool = true,
+    }
+);
+/// The click code an ad carries (ADR 0148).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClickKind {
+    /// A `clickTag` variable: Google Ad Manager and most other servers.
+    #[default]
+    ClickTag,
+    /// Google Ads' `exitapi.js`.
+    GoogleAds,
+    /// Studio's `Enabler.js`.
+    Studio,
+}
+
+impl ClickKind {
+    pub const ALL: [ClickKind; 3] = [ClickKind::ClickTag, ClickKind::GoogleAds, ClickKind::Studio];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            ClickKind::ClickTag => "click_tag",
+            ClickKind::GoogleAds => "google_ads",
+            ClickKind::Studio => "studio",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<ClickKind> {
+        ClickKind::ALL.into_iter().find(|c| c.key() == key)
+    }
+}
+
+/// Whether a click address is one an ad may open: empty (the ad server supplies it), or http(s).
+pub fn valid_click_url(url: &str) -> bool {
+    let u = url.trim();
+    let host = u.get(..8).filter(|s| s.eq_ignore_ascii_case("https://")).map(|_| &u[8..]).or_else(|| u.get(..7).filter(|s| s.eq_ignore_ascii_case("http://")).map(|_| &u[7..]));
+    u.is_empty() || (host.is_some_and(|h| !h.is_empty()) && u.chars().count() <= MAX_URL_CHARS && !u.chars().any(|c| c.is_whitespace() || c.is_control()))
+}
+
+format_settings!(
+    /// An HTML5 ad as an ad server takes it (`file.export_ad_zip`, ADR 0148).
+    AdZipSettings, PublishFormat::AdZip, false, {
+        /// The page's title; empty: the output's file name.
+        title: String = String::new(),
+        click: ClickKind = ClickKind::ClickTag,
+        /// Where a click goes; empty: the ad server supplies it.
+        url: String = String::new(),
+        sound: bool = false,
+        /// The ad stops for good within this many seconds; 0: it plays on.
+        stop_seconds: u32 = 30,
+        /// Most it may weigh, in KB; 0: the size's own limit.
+        limit_kb: u32 = 0,
+        /// A static JPEG beside the page.
+        backup: bool = true,
+    }
+);
+format_settings!(
+    /// One frame as a JPEG that fits a weight (`file.export_jpeg`, ADR 0148).
+    JpegSettings, PublishFormat::Jpeg, false, {
+        /// The movie frame (0-based); none: the last one.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        frame: Option<u32> = None,
+        /// Most it may weigh, in KB; 0: the size's own budget.
+        max_kb: u32 = 0,
     }
 );
 format_settings!(
@@ -262,6 +343,8 @@ format_settings!(
 #[serde(default)]
 pub struct PublishProfile {
     pub html: HtmlSettings,
+    pub ad_zip: AdZipSettings,
+    pub jpeg: JpegSettings,
     pub gif: GifSettings,
     pub apng: ApngSettings,
     pub webp: WebpSettings,
@@ -293,6 +376,8 @@ impl PublishProfile {
     pub fn target(&self, f: PublishFormat) -> (bool, &str) {
         match f {
             PublishFormat::Html => (self.html.enabled, &self.html.output),
+            PublishFormat::AdZip => (self.ad_zip.enabled, &self.ad_zip.output),
+            PublishFormat::Jpeg => (self.jpeg.enabled, &self.jpeg.output),
             PublishFormat::Gif => (self.gif.enabled, &self.gif.output),
             PublishFormat::Apng => (self.apng.enabled, &self.apng.output),
             PublishFormat::Webp => (self.webp.enabled, &self.webp.output),
@@ -310,6 +395,8 @@ impl PublishProfile {
     pub fn target_mut(&mut self, f: PublishFormat) -> (&mut bool, &mut String) {
         match f {
             PublishFormat::Html => (&mut self.html.enabled, &mut self.html.output),
+            PublishFormat::AdZip => (&mut self.ad_zip.enabled, &mut self.ad_zip.output),
+            PublishFormat::Jpeg => (&mut self.jpeg.enabled, &mut self.jpeg.output),
             PublishFormat::Gif => (&mut self.gif.enabled, &mut self.gif.output),
             PublishFormat::Apng => (&mut self.apng.enabled, &mut self.apng.output),
             PublishFormat::Webp => (&mut self.webp.enabled, &mut self.webp.output),
@@ -339,6 +426,13 @@ impl PublishProfile {
             }
         }
         clip(&mut self.html.title, MAX_TITLE_CHARS);
+        clip(&mut self.ad_zip.title, MAX_TITLE_CHARS);
+        if !valid_click_url(&self.ad_zip.url) {
+            self.ad_zip.url.clear();
+        }
+        self.ad_zip.stop_seconds = self.ad_zip.stop_seconds.min(MAX_STOP_SECONDS);
+        self.ad_zip.limit_kb = self.ad_zip.limit_kb.min(MAX_LIMIT_KB);
+        self.jpeg.max_kb = self.jpeg.max_kb.min(MAX_LIMIT_KB);
         for s in [&mut self.gif.scale, &mut self.apng.scale, &mut self.webp.scale, &mut self.video.scale, &mut self.sprite_sheet.scale, &mut self.png_sequence.scale, &mut self.png.scale] {
             *s = clean_scale(*s);
         }
@@ -402,6 +496,22 @@ mod tests {
         let text = serde_json::to_string(&q).unwrap();
         assert!(text.contains("\"apng\"") && text.contains("\"loop\":3"), "{text}");
         assert_eq!(serde_json::from_str::<PublishProfile>(&text).unwrap(), q);
+    }
+
+    /// A document from someone else can't make an ad run a script or open a local file.
+    #[test]
+    fn only_web_addresses_are_click_addresses() {
+        for ok in ["", "https://example.com/a?b=1&c=%22", "HTTP://example.com"] {
+            assert!(valid_click_url(ok), "{ok}");
+        }
+        for bad in ["javascript:alert(1)", "file:///etc/passwd", "https://", "example.com", "https://a b", "héé"] {
+            assert!(!valid_click_url(bad), "{bad}");
+        }
+        let mut p = PublishProfile::default();
+        p.ad_zip.url = "javascript:alert(1)".into();
+        p.ad_zip.stop_seconds = u32::MAX;
+        p.sanitize();
+        assert_eq!((p.ad_zip.url.as_str(), p.ad_zip.stop_seconds), ("", MAX_STOP_SECONDS));
     }
 
     #[test]

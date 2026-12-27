@@ -7,7 +7,7 @@
 //! the shell's. A test compares them with `docs/guide/reference/` and fails when they are
 //! stale; `ANICRAFT_BLESS_GUIDE=1 cargo test -p anicraft guide_reference` writes them.
 
-use crate::platform::{Os, shortcut_label_for};
+use crate::platform::{Os, shortcut_label_for, key_arrives_on, unavailable_on};
 
 /// The command reference page.
 pub const COMMANDS_FILE: &str = "reference/commands.md";
@@ -24,20 +24,6 @@ fn esc(s: &str) -> String {
         out.push(if c == '\n' { ' ' } else { c });
     }
     out
-}
-
-/// Text in a code span, with a delimiter longer than any run of backticks inside.
-fn code(s: &str) -> String {
-    let s = s.replace('\n', " ");
-    let mut longest = 0;
-    let mut run = 0;
-    for c in s.chars() {
-        run = if c == '`' { run + 1 } else { 0 };
-        longest = longest.max(run);
-    }
-    let fence = "`".repeat(longest + 1);
-    let pad = if s.starts_with('`') || s.ends_with('`') { " " } else { "" };
-    format!("{fence}{pad}{s}{pad}{fence}")
 }
 
 /// A registry chord on macOS, with the symbols.
@@ -59,40 +45,37 @@ fn ordered(mut groups: Vec<&str>) -> Vec<&str> {
     groups
 }
 
+/// The commands the guide lists: the studio is a web page, so the ones a browser can run.
+fn listed() -> Vec<anicraft_engine::CommandSpec> {
+    anicraft_engine::commands().into_iter().filter(|c| unavailable_on(Os::Web, c.id).is_none()).collect()
+}
+
 /// The command reference: every command, by top menu, with its id, menu path, default key,
 /// whether it changes the document, and its parameters.
 pub fn commands_md() -> String {
-    let cmds = anicraft_engine::commands();
+    let cmds = listed();
     let mut out = String::from("# Command reference\n\n");
-    out.push_str(&format!(
-        "Everything you can do in AniCraft is a command: the menus, the shortcuts, the command palette (**Ctrl+K**, macOS **⌘K**), \
-         `anicraft-cli` and AI assistants over MCP all run the same {} commands, listed here by menu. The id is what scripts and \
-         [working headless](../working-headless.md) use; the parameters are what a command takes as JSON. Commands that change the \
+    out.push_str(
+        "Every command in the menus and the command palette (**Ctrl+K**, macOS **⌘K**), listed by menu. Commands that change the \
          document are one undo step each. Your own shortcuts (**Edit › Keyboard Shortcuts**) replace the defaults shown here; see the \
-         [shortcut reference](shortcuts.md).\n\n",
-        cmds.len()
-    ));
-    out.push_str("This page is generated from the command registry, so it always matches the version of AniCraft it came with.\n");
+         [shortcut reference](shortcuts.md).\n",
+    );
     const HEADLESS: &str = "Not in a menu";
     let top = |m: &'static str| if m.is_empty() { HEADLESS } else { m.split('/').next().unwrap_or(HEADLESS) };
-    let mut groups = ordered(cmds.iter().map(|c| top(c.menu)).filter(|g| *g != HEADLESS).collect());
-    groups.push(HEADLESS);
+    let groups = ordered(cmds.iter().map(|c| top(c.menu)).filter(|g| *g != HEADLESS).collect());
     for g in groups {
         let in_group: Vec<_> = cmds.iter().filter(|c| top(c.menu) == g).collect();
         if in_group.is_empty() {
             continue;
         }
         out.push_str(&format!("\n## {}\n\n", esc(g)));
-        if g == HEADLESS {
-            out.push_str("These commands have no menu item: the panels, the stage and the timeline use them, and so can scripts and assistants.\n\n");
-        }
         for c in in_group {
-            let mut line = format!("- **{}** {}", esc(c.label), code(c.id));
+            let mut line = format!("- **{}**", esc(c.label));
             // The submenu, when there is one (the section is the top menu).
             if c.menu.contains('/') {
                 line.push_str(&format!(" · {}", esc(&c.menu.replace('/', " › "))));
             }
-            if let Some(k) = c.shortcut {
+            if let Some(k) = c.shortcut.filter(|k| key_arrives_on(Os::Web, k)) {
                 line.push_str(&format!(" · {}", both(k)));
             }
             if c.mutates {
@@ -100,10 +83,6 @@ pub fn commands_md() -> String {
             }
             out.push_str(&line);
             out.push('\n');
-            let params = c.params.trim();
-            if !params.is_empty() {
-                out.push_str(&format!("  Parameters: {}\n", code(params)));
-            }
         }
     }
     out
@@ -113,12 +92,11 @@ pub fn commands_md() -> String {
 pub fn shortcuts_md() -> String {
     let mut out = String::from("# Shortcut reference\n\n");
     out.push_str(
-        "AniCraft's default keyboard shortcuts. On macOS, **Ctrl** is **⌘** (Command) and **Alt** is **⌥** (Option). \
+        "The default keyboard shortcuts. On macOS, **Ctrl** is **⌘** (Command) and **Alt** is **⌥** (Option). \
          To change a shortcut, open **Edit › Keyboard Shortcuts** (**Ctrl+Alt+Shift+K**): see \
          [Preferences, shortcuts, accessibility and languages](../preferences-shortcuts-accessibility.md). \
          The keys in the fixed rows can't be reassigned. Every command, with or without a key, is in the \
-         [command reference](commands.md).\n\n\
-         This page is generated from the editor's shortcut map, so it always matches the version of AniCraft it came with.\n",
+         [command reference](commands.md).\n",
     );
     // (group, action, keys): the bindable actions with default keys, then the fixed keys.
     // A command in a submenu is named with it ("Timeline › Keyframe"), as the menus show it.
@@ -127,10 +105,17 @@ pub fn shortcuts_md() -> String {
         Some((_, sub)) => format!("{} › {}", sub.replace('/', " › "), a.label),
         None => a.label.to_string(),
     };
-    let mut rows: Vec<(&str, String, Vec<&str>)> = crate::keymap::actions().into_iter().filter(|a| !a.defaults.is_empty()).map(|a| (a.group, name(&a), a.defaults)).collect();
+    let mut rows: Vec<(&str, String, Vec<&str>)> = crate::keymap::actions()
+        .into_iter()
+        .filter(|a| unavailable_on(Os::Web, a.id).is_none())
+        .map(|a| (a.group, name(&a), a.defaults.into_iter().filter(|k| key_arrives_on(Os::Web, k)).collect()))
+        .filter(|(_, _, keys): &(_, _, Vec<_>)| !keys.is_empty())
+        .collect();
     for (group, label, keys) in crate::dialogs::fixed_rows() {
-        let label = if matches!(label, "Quit" | "Exit") { "Exit (Quit on macOS)".to_string() } else { label.to_string() };
-        rows.push((group, label, keys));
+        // A page is closed with its tab.
+        if !matches!(label, "Quit" | "Exit") {
+            rows.push((group, label.to_string(), keys));
+        }
     }
     for g in ordered(rows.iter().map(|r| r.0).collect()) {
         out.push_str(&format!("\n## {}\n\n| Action | Windows and Linux | macOS |\n|---|---|---|\n", esc(g)));
@@ -181,9 +166,11 @@ mod tests {
     #[test]
     fn guide_reference_lists_every_command_and_key() {
         let md = commands_md();
-        for c in anicraft_engine::commands() {
-            assert!(md.contains(&code(c.id)), "{} missing from the command reference", c.id);
+        assert!(!md.contains("Plug-in") && !md.contains("Export Video") && !shortcuts_md().contains("Exit"), "only what the studio offers");
+        for c in listed().iter().filter(|c| !c.menu.is_empty()) {
+            assert!(md.contains(&format!("- **{}**", esc(c.label))), "{} missing from the command reference", c.id);
         }
+        assert!(!md.contains("Parameters:") && !md.contains("ADR "), "the reference is for people using the menus");
         let keys = shortcuts_md();
         assert!(keys.contains("| Timeline › Keyframe | F6 | F6 |"), "{keys}");
         assert!(keys.contains("Ctrl+Shift+S") && keys.contains("⇧⌘S"), "macOS spellings beside the others");
@@ -193,8 +180,5 @@ mod tests {
     #[test]
     fn reference_text_is_markdown_safe() {
         assert_eq!(esc("a|b *c* [d]"), "a\\|b \\*c\\* \\[d\\]");
-        assert_eq!(code("x"), "`x`");
-        assert_eq!(code("a`b"), "``a`b``");
-        assert_eq!(code("`a"), "`` `a ``");
     }
 }

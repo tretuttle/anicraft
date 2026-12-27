@@ -212,7 +212,7 @@ impl Entry {
             Entry::Command(c) => Some(Subject::Command(c.id.to_string())),
             Entry::Tool(t) => Some(Subject::Tool(*t)),
             Entry::View(..) => None,
-            Entry::Plugin(..) => Some(Subject::Topic("plugins.md#running-a-plug-in")),
+            Entry::Plugin(..) => Some(Subject::Topic("troubleshooting-and-faq.md#limits-in-the-browser")),
         }
     }
 
@@ -248,7 +248,7 @@ impl Entry {
 
 /// Commands the palette can run without extra input (everything optional, or prompted).
 fn runnable(c: &CommandSpec) -> bool {
-    if matches!(c.id, "file.open" | "file.recovery_list" | "file.save_as" | "file.import" | "file.import_video" | "file.export_png" | "file.export_gif" | "file.export_apng" | "file.export_webp" | "file.export_svg" | "file.export_sprite_sheet" | "file.export_video" | "file.export_lottie" | "file.export_html" | "file.export_png_sequence" | "file.export_svg_sequence" | "modify.convert_to_symbol" | "library.new_symbol" | "layer.rename" | "scene.rename" | "plugin.install" | "data.import_table" | "data.bind") {
+    if matches!(c.id, "file.open" | "file.recovery_list" | "file.save_as" | "file.import" | "file.import_video" | "file.export_png" | "file.export_gif" | "file.export_apng" | "file.export_webp" | "file.export_svg" | "file.export_sprite_sheet" | "file.export_video" | "file.export_lottie" | "file.export_html" | "file.export_ad_zip" | "file.export_jpeg" | "file.export_png_sequence" | "file.export_svg_sequence" | "modify.convert_to_symbol" | "library.new_symbol" | "layer.rename" | "scene.rename" | "plugin.install" | "data.import_table" | "data.bind") {
         return true;
     }
     let inner = c.params.trim().trim_start_matches('{').trim_end_matches('}');
@@ -256,7 +256,7 @@ fn runnable(c: &CommandSpec) -> bool {
 }
 
 fn entries() -> Vec<Entry> {
-    let mut v: Vec<Entry> = commands().into_iter().filter(runnable).map(Entry::Command).collect();
+    let mut v: Vec<Entry> = commands().into_iter().filter(|c| runnable(c) && crate::platform::offered(c.id)).map(Entry::Command).collect();
     v.extend(Tool::ALL.iter().map(|t| Entry::Tool(*t)));
     // English keys, translated where they are drawn (`Entry::title`).
     v.push(Entry::View(tr_noop!("Play / Stop"), "Enter", App::toggle_play));
@@ -266,7 +266,6 @@ fn entries() -> Vec<Entry> {
     v.push(Entry::View(tr_noop!("Keyboard Shortcuts"), "Ctrl+Alt+Shift+K", |a| a.show_shortcuts = true));
     v.push(Entry::View(tr_noop!("User Guide"), "", App::open_user_guide));
     v.push(Entry::View(tr_noop!("Search the User Guide"), "", App::open_guide_search));
-    v.push(Entry::View(tr_noop!("Project Files & Docs"), "", |a| a.show_files = true));
     v.push(Entry::View(tr_noop!("Licenses & Notices"), "", |a| a.show_licenses = true));
     v.push(Entry::View(tr_noop!("Preferences"), "Ctrl+U", App::open_prefs));
     v
@@ -478,7 +477,7 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                         .set_name(tr!("Interface language"));
                     });
                     let note = if crate::i18n::offered().len() <= 2 {
-                        tr!("This build has the interface in English only. Builds with translations list their languages here.")
+                        tr!("The interface is in English.")
                     } else {
                         tr!("Menus, panels and dialogs. Your documents, layer names and the command line stay as they are.")
                     };
@@ -578,6 +577,8 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                         });
                     });
                     ui.add_space(4.0);
+                    // A browser doesn't hand over the computer's fonts, so there is nothing to pick.
+                    if !crate::platform::shown_in_browser() {
                     form_row(ui, LW, tr!("Interface font"), |ui| {
                         if let Some(c) = font_picker(ui, "pref_ui_font", tr!("Interface font"), &p.ui_font, sys.as_ref().map(|s| s.families.as_slice()), bundled_ui) {
                             p.ui_font = c;
@@ -591,6 +592,7 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                     });
                     form_note(ui, LW, text(Type::Caption, tr!("The data font shows numbers, timecode, rulers and shortcuts; only monospaced families are listed so digits stay aligned.")));
                     ui.add_space(4.0);
+                    }
                     form_row(ui, LW, tr!("Preview"), |ui| {
                         ui.vertical(|ui| {
                             ui.label(text(Type::Body, tr!("Layer names, menus and dialog text read like this.")));
@@ -655,7 +657,7 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                             State::Running { adapter, direct: true } => Some(tr!("Drawing on {adapter}, straight into the window.", adapter = adapter)),
                             State::Running { adapter, direct: false } => Some(tr!("Drawing on {adapter}, then copied to the window (slower: the window's graphics device can't be shared).", adapter = adapter)),
                             State::Failed(why) => Some(tr!("The graphics card can't draw the stage, so the CPU does: {why}", why = why)),
-                            State::Stopped { why, retry_at: Some(_) } => Some(tr!("The graphics card stopped drawing the stage, so the CPU does for now; AniCraft tries the graphics card again soon. It said: {why}", why = why)),
+                            State::Stopped { why, retry_at: Some(_) } => Some(tr!("The graphics card stopped drawing the stage, so the CPU draws it now; trents ads tries the graphics card again soon. It said: {why}", why = why)),
                             State::Stopped { why, retry_at: None } => Some(tr!("The graphics card stopped drawing the stage, so the CPU does for the rest of this session. It said: {why}", why = why)),
                         };
                         if crate::gpu_stage::wanted(p.stage_renderer) != p.stage_renderer {
@@ -686,9 +688,9 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                                 }
                             });
                         });
-                        form_note(ui, LW, text(Type::Caption, tr!("A change takes effect the next time AniCraft starts. If a way doesn't work, AniCraft starts with the next one.")));
+                        form_note(ui, LW, text(Type::Caption, tr!("A change takes effect the next time trents ads starts. If a way doesn't work, trents ads starts with the next one.")));
                         if let Some(log) = crate::startup::log_path() {
-                            form_note(ui, LW, text(Type::Caption, tr!("If AniCraft has trouble starting, this start-up log says why (attach it to a bug report):")));
+                            form_note(ui, LW, text(Type::Caption, tr!("If trents ads has trouble starting, this start-up log says why (attach it to a bug report):")));
                             form_note(ui, LW, text(Type::Path, log.display().to_string()));
                         }
                     }
@@ -720,7 +722,9 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                     });
                 });
 
-                // Test Movie in a window of its own, or inside the editor (ADR 0062).
+                // Test Movie in a window of its own, or inside the editor (ADR 0062). A browser has
+                // no second window to choose.
+                if !crate::platform::shown_in_browser() {
                 section(ui, "prefs_test_movie", Section::Rule, tr!("Test Movie"), None, |ui| {
                     form_row(ui, LW, tr!("Window"), |ui| {
                         ui.vertical(|ui| {
@@ -736,6 +740,7 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                         });
                     });
                 });
+                }
 
                 #[cfg(not(target_arch = "wasm32"))]
                 if let Some((mcp_flag, allowed, port)) = agents_view {
@@ -743,7 +748,7 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                         form_row(ui, LW, tr!("AI agents"), |ui| {
                             ui.vertical(|ui| {
                                 if mcp_flag {
-                                    ui.add(egui::Label::new(text(Type::Body, tr!("The ArtCraft Launcher's switch decides whether AI agents may use AniCraft (Settings › AI agents)."))).wrap());
+                                    ui.add(egui::Label::new(text(Type::Body, tr!("The ArtCraft Launcher's switch decides whether AI agents may use trents ads (Settings › AI agents)."))).wrap());
                                 } else {
                                     let mut on = allowed;
                                     crate::theme::checkbox(ui, &mut on, text(Type::Body, tr!("Let AI agents use this window")));
@@ -761,21 +766,24 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
                 }
 
                 section(ui, "prefs_files", Section::Rule, tr!("Files"), None, |ui| {
+                    if !crate::platform::shown_in_browser() {
                     form_row(ui, LW, tr!("File dialogs"), |ui| {
                         ui.vertical(|ui| {
                             crate::theme::checkbox(ui, &mut p.native_dialogs, text(Type::Body, tr!("Use the system's open and save dialogs")));
-                            form_note(ui, toggle_indent, text(Type::Caption, tr!("Turn off on Linux desktops without an XDG desktop portal; AniCraft then asks for a path instead.")));
+                            form_note(ui, toggle_indent, text(Type::Caption, tr!("Turn off on Linux desktops without an XDG desktop portal; trents ads then asks for a path instead.")));
                         });
                     });
                     ui.add_space(4.0);
+                    }
                     form_row(ui, LW, tr!("Autosave"), |ui| {
                         ui.vertical(|ui| {
                             crate::theme::checkbox(ui, &mut p.autosave, text(Type::Body, tr!("Keep a recovery copy of unsaved work")));
-                            form_note(
-                                ui,
-                                toggle_indent,
-                                text(Type::Caption, tr!("If AniCraft closes unexpectedly, the next start offers to restore it. Copies stay in the settings folder, never over your files, and go away when you save.")),
-                            );
+                            let kept = if crate::platform::shown_in_browser() {
+                                tr!("If the tab closes unexpectedly, the next visit offers to restore it. Copies stay in this browser, never over your files, and go away when you save.")
+                            } else {
+                                tr!("If trents ads closes unexpectedly, the next start offers to restore it. Copies stay in the settings folder, never over your files, and go away when you save.")
+                            };
+                            form_note(ui, toggle_indent, text(Type::Caption, kept));
                         });
                     });
                     ui.add_enabled_ui(p.autosave, |ui| {
@@ -819,7 +827,7 @@ fn preferences(app: &mut App, ctx: &egui::Context) {
 
             });
             ui.separator();
-            ui.label(text(Type::Caption, tr!("{os} · settings stored in {place}", os = crate::platform::OS.name(), place = crate::platform::settings_place())));
+            ui.label(text(Type::Caption, tr!("{os} · settings stored in {place}", os = crate::platform::shown_os().name(), place = crate::platform::settings_place())));
         });
     a11y::name_title_bar(&shown, title);
     if reset_confirms {
@@ -883,7 +891,7 @@ const NOTICES: &[(&str, &str)] = &[
     (tr_noop!("Font: Noto Emoji (SIL OFL 1.1)"), include_str!("../licenses/fonts/OFL-1.1-NotoEmoji.txt")),
     (tr_noop!("Font: emoji-icon-font (MIT)"), include_str!("../licenses/fonts/LICENSE-emoji-icon-font.txt")),
     (tr_noop!("Icons: Lucide (ISC)"), include_str!("../licenses/icons/LICENSE-lucide.txt")),
-    (tr_noop!("Rust crates: licence inventory"), include_str!("../docs/legal/third-party-inventory.txt")),
+    (tr_noop!("Libraries: licence inventory"), include_str!("../docs/legal/third-party-inventory.txt")),
 ];
 
 fn licenses(app: &mut App, ctx: &egui::Context) {
@@ -903,7 +911,7 @@ fn licenses(app: &mut App, ctx: &egui::Context) {
         .show(ctx, |ui| {
             ui.label(text(Type::Body, tr!("AniCraft is free software: MIT OR Apache-2.0, at your option.")).strong());
             ui.label(
-                text(Type::Body, tr!("It is an independent project, not affiliated with or endorsed by Adobe. Bundled fonts and Rust crates keep their own permissive licences, listed below."))
+                text(Type::Body, tr!("It is an independent project, not affiliated with or endorsed by Adobe. Bundled fonts and libraries keep their own permissive licences, listed below."))
                     .color(T.text_dim),
             );
             ui.add_space(6.0);
@@ -957,7 +965,7 @@ pub(crate) fn fixed_rows() -> Vec<(&'static str, &'static str, Vec<&'static str>
     let quit = if crate::platform::OS == crate::platform::Os::Mac { tr_noop!("Quit") } else { tr_noop!("Exit") };
     let (essentials, view, editing) = (tr_noop!("Essentials"), tr_noop!("View"), tr_noop!("Editing"));
     // Keys in registry notation; the words among them are translated by `fixed_key`.
-    vec![
+    let mut rows = vec![
         (essentials, tr_noop!("Command palette"), vec!["Ctrl+K"]),
         (essentials, tr_noop!("Help for what you are pointing at"), vec!["F1"]),
         (essentials, tr_noop!("Keyboard shortcuts (this editor)"), vec!["Ctrl+Alt+Shift+K"]),
@@ -974,7 +982,10 @@ pub(crate) fn fixed_rows() -> Vec<(&'static str, &'static str, Vec<&'static str>
         (editing, tr_noop!("Add to / remove from selection"), vec!["Shift+Click"]),
         (editing, tr_noop!("Constrain shape / 45° line"), vec!["Shift+Drag"]),
         (editing, tr_noop!("Context actions"), vec!["Right-click"]), // i18n-exempt: keys, see fixed_key
-    ]
+    ];
+    // A page is closed with its tab.
+    rows.retain(|(_, name, _)| !crate::platform::shown_in_browser() || *name != quit);
+    rows
 }
 
 /// A fixed key as shown: the platform's modifier names, and the pointer gestures and key

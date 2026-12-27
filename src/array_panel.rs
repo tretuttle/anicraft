@@ -1825,7 +1825,7 @@ fn dimension(ui: &mut Ui, label: &str, value: &mut f32, range: std::ops::RangeIn
 fn dimension_value(ui: &mut Ui, label: &str, value: &mut f32, range: std::ops::RangeInclusive<f32>, suffix: &str, enabled: bool) -> bool {
     with_type(ui, Type::Data, |ui| {
         let field = egui::DragValue::new(value).range(range).clamp_existing_to_range(false).suffix(suffix).max_decimals(1);
-        let field = if enabled { field } else { field.custom_formatter(|_, _| "—".to_owned()).suffix("") };
+        let field = if enabled { field } else { field.custom_formatter(|_, _| "-".to_owned()).suffix("") };
         ui.add_enabled(enabled, field).named(label).changed()
     })
 }

@@ -28,7 +28,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Keep Area",
             "",
             None,
-            "{keep_area: bool, layer?, frame?}: squash and stretch that keeps the object's area (ADR 0115). The span's tween (classic, shape or motion) moves scale X and Y geometrically between keys instead of in straight lines, so keys of one area keep it on every frame; on a motion tween a scale axis without keys of its own follows the other inversely. Off by default",
+            "{keep_area: bool, layer?, frame?}: squash and stretch that keeps the object's area. The span's tween (classic, shape or motion) moves scale X and Y geometrically between keys instead of in straight lines, so keys of one area keep it on every frame; on a motion tween a scale axis without keys of its own follows the other inversely. Off by default",
             true,
             set_keep_area,
         ),

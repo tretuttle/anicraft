@@ -64,7 +64,7 @@ impl Refusal {
             Refusal::TooLarge => tr!("The file is larger than {size} KB, so it is not a theme.", size = MAX_BYTES / 1024),
             Refusal::NotJson(e) => tr!("The file is not valid JSON: {e}", e = e),
             Refusal::NotATheme => tr!("The file has no \"anicraft_theme\" number, so it is not a theme.").into(),
-            Refusal::Newer(v) => tr!("The theme is in format {theirs}; this AniCraft reads format {ours}. Update AniCraft to use it.", theirs = v, ours = FORMAT),
+            Refusal::Newer(v) => tr!("The theme is in format {theirs}; this trents ads reads format {ours}. Update trents ads to use it.", theirs = v, ours = FORMAT),
             Refusal::UnknownKey(k) => tr!("\"{key}\" is not part of a theme file.", key = k),
             Refusal::BadText(k) => tr!("\"{key}\" must be a short line of text, up to {max} characters.", key = k, max = MAX_NAME),
             Refusal::BadBase(b) => tr!("The base \"{base}\" is not one of \"dark\", \"light\" or \"high-contrast\".", base = b),
@@ -92,6 +92,7 @@ pub fn base_name(p: Palette) -> &'static str {
         Palette::Graphite => "dark",
         Palette::Light => "light",
         Palette::HighContrast => "high-contrast",
+        Palette::TrentsAds => "trents-ads",
     }
 }
 
@@ -100,6 +101,7 @@ fn base_named(name: &str) -> Option<Palette> {
         "dark" | "graphite" => Some(Palette::Graphite),
         "light" => Some(Palette::Light),
         "high-contrast" => Some(Palette::HighContrast),
+        "trents-ads" => Some(Palette::TrentsAds),
         _ => None,
     }
 }
@@ -271,7 +273,7 @@ mod tests {
     use super::*;
     use crate::theme::{GRAPHITE, HIGH_CONTRAST, LIGHT, T};
 
-    const BUILT_IN: [(Palette, Tokens); 3] = [(Palette::Graphite, GRAPHITE), (Palette::Light, LIGHT), (Palette::HighContrast, HIGH_CONTRAST)];
+    const BUILT_IN: [(Palette, Tokens); 4] = [(Palette::TrentsAds, crate::theme::TRENTS_ADS), (Palette::Graphite, GRAPHITE), (Palette::Light, LIGHT), (Palette::HighContrast, HIGH_CONTRAST)];
 
     fn theme(body: &str) -> Result<UserTheme, Refusal> {
         parse(&format!(r#"{{"anicraft_theme": 1, {body}}}"#))
@@ -385,9 +387,11 @@ mod tests {
             h
         }
         assert_eq!([sum(&GRAPHITE), sum(&LIGHT), sum(&HIGH_CONTRAST)], [18055272439377304835, 17569161940681386332, 4288341231507623258]);
-        // The roles this ADR added draw nothing new in them: no icon fill, a flat accent bar.
+        // The roles this ADR added draw nothing new in AniCraft's three: no icon fill, a flat
+        // accent bar. (The trents ads bars run from coral to amber.)
         for (palette, tokens) in BUILT_IN {
-            assert_eq!((tokens.icon_accent.a(), tokens.accent_end), (0, tokens.accent), "{palette:?}");
+            assert_eq!(tokens.icon_accent.a(), 0, "{palette:?}");
+            assert_eq!(tokens.accent_end == tokens.accent, palette != Palette::TrentsAds, "{palette:?}");
             assert_eq!(*palette.tokens(), tokens);
         }
         // A user's theme, applied and taken off again, leaves them as they were.
@@ -449,9 +453,9 @@ mod tests {
     /// The sample theme in the user guide is one AniCraft uses, with its two-tone icons and its
     /// gradient accent bars, and nothing about it is noted as low in contrast.
     #[test]
-    fn the_guides_sample_theme_is_a_good_theme() {
+    fn the_documented_sample_theme_is_a_good_theme() {
         // (Whatever line endings the checkout gave the chapter.)
-        let chapter = include_str!("../docs/guide/preferences-shortcuts-accessibility.md").replace("\r\n", "\n");
+        let chapter = include_str!("../docs/themes.md").replace("\r\n", "\n");
         let sample = chapter.split("```json\n").nth(1).and_then(|s| s.split("```").next()).expect("the chapter has a sample theme");
         let t = parse(sample).unwrap_or_else(|e| panic!("{}", e.message()));
         assert_eq!((t.name.as_deref(), t.base, t.notes.len()), (Some("Ember"), Palette::Graphite, 0), "{:?}", t.notes);

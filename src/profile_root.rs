@@ -27,7 +27,7 @@ pub const FOLDER_ONLY_ENTRIES: &[&str] = &["Recovery", "Logs", "plugins", "Templ
 pub fn app_profile_spec() -> craft_nightly::AppProfileSpec {
     craft_nightly::AppProfileSpec {
         app_id: "anicraft",
-        display_name: "AniCraft",
+        display_name: "trents ads",
         stable_dir_names: STABLE_DIR_NAMES,
         stable_package_id: crate::platform::APP_ID,
         nightly_package_id: crate::platform::APP_ID_NIGHTLY_PACKAGE,
@@ -137,7 +137,7 @@ mod tests {
     fn app_profile_spec_matches_anicraft_contract() {
         let spec = app_profile_spec();
         assert_eq!(spec.app_id, "anicraft");
-        assert_eq!(spec.display_name, "AniCraft");
+        assert_eq!(spec.display_name, "trents ads");
         assert_eq!(spec.stable_dir_names, STABLE_DIR_NAMES);
         assert_eq!(spec.stable_package_id, crate::platform::APP_ID);
         assert_eq!(spec.nightly_package_id, crate::platform::APP_ID_NIGHTLY_PACKAGE);

@@ -2393,7 +2393,7 @@ fn opening_an_xfl_folder_imports_it_untitled() {
     // Text comes across as an editable text block when this computer has fonts (ADR 0014),
     // with the missing family named.
     if !anicraft_text::Fonts::get().families().is_empty() {
-        assert!(v["report"].as_str().unwrap().contains("Fonts not on this computer"), "{v}");
+        assert!(v["report"].as_str().unwrap().contains("Fonts not available"), "{v}");
         assert_eq!(v["missing_fonts"], json!(["No Such Family At All"]));
         let text = s.doc.timeline(s.scene).layers[0].keyframes[0].elements.iter().find(|e| matches!(e.kind, ElementKind::Text(_))).cloned().expect("a text element");
         assert_eq!(text.name, "title");
@@ -2407,7 +2407,7 @@ fn opening_an_xfl_folder_imports_it_untitled() {
         run(&mut back, "file.open", json!({"path": file.display().to_string()}));
         let ElementKind::Text(t) = &back.doc.timeline(0).layers[0].keyframes[0].elements.iter().find(|e| e.id == text.id).unwrap().kind else { panic!("text") };
         assert_eq!((t.text.as_str(), t.size, t.bold), ("Hello again", 20.0, true));
-        assert_eq!(t.kind(), anicraft_doc::TextKind::Dynamic, "a dynamic field stays one (ADR 0066)");
+        assert_eq!(t.kind(), anicraft_doc::TextKind::Dynamic, "a dynamic field stays one");
         assert_eq!((t.box_width, t.field.as_ref().map(|f| f.lines)), (200.0, Some(anicraft_doc::LineType::Single)));
     }
     std::fs::remove_dir_all(&dir).ok();
@@ -2650,7 +2650,7 @@ fn imported_svg_text_is_editable_text() {
     let v = run(&mut s, "file.import", json!({"path": svg.display().to_string()}));
     assert_eq!((v["texts"].as_u64(), v["elements"].as_u64(), v["layers"].as_u64()), (Some(1), Some(2), Some(1)));
     assert_eq!(v["missing_fonts"], json!(["Zz Not Installed"]));
-    assert!(v["report"].as_str().unwrap().contains("Fonts not on this computer"));
+    assert!(v["report"].as_str().unwrap().contains("Fonts not available"));
     let text = s.visible_elements().into_iter().find(|e| matches!(e.kind, anicraft_doc::ElementKind::Text(_))).unwrap();
     run(&mut s, "element.select", json!({"ids": [text.id.0]}));
     run(&mut s, "text.edit", json!({"text": "Longer title"}));

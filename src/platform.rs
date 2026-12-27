@@ -583,7 +583,7 @@ pub fn open_user_guide() -> Result<(), String> {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::web::open_page("guide/index.html")
+        crate::web::open_guide("index.html")
     }
 }
 
@@ -605,13 +605,13 @@ pub fn open_user_guide_at(page: &str) -> Result<(), String> {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::web::open_page(&format!("guide/{page}"))
+        crate::web::open_guide(page)
     }
 }
 
 /// Where settings are kept, for Preferences (in the interface language).
 pub fn settings_place() -> String {
-    if WEB {
+    if shown_in_browser() {
         return tr!("this browser's storage for this site").into();
     }
     config_dir().map_or_else(|| tr!("memory only").to_string(), |d| d.display().to_string())
@@ -695,20 +695,54 @@ pub fn save_thumbnail(key: &str, png: &[u8]) -> Result<(), String> {
     }
 }
 
-/// Why this build can't run `cmd`, if it can't: a web page can't start ffmpeg or keep files in
-/// a folder of the computer (ADR 0036). The desktop app runs everything.
+/// The system the interface is laid out for: this one, or the browser when the guide's pictures
+/// are taken with the desktop build (`ANICRAFT_SHOW_AS_WEB`, scripts/guide-shots.sh).
+pub fn shown_os() -> Os {
+    static AS_WEB: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *AS_WEB.get_or_init(|| std::env::var_os("ANICRAFT_SHOW_AS_WEB").is_some()) { Os::Web } else { OS }
+}
+
+/// Whether the interface shows what a browser offers.
+pub fn shown_in_browser() -> bool {
+    shown_os() == Os::Web
+}
+
+/// Why this build can't run `cmd`, if it can't.
 pub fn unavailable(cmd: &str) -> Option<&'static str> {
-    if !WEB {
+    unavailable_on(shown_os(), cmd)
+}
+
+/// Whether menus, the palette, the shortcut editor and the guide list `cmd` in this build.
+pub fn offered(cmd: &str) -> bool {
+    unavailable(cmd).is_none()
+}
+
+/// Why `os` can't run `cmd`, if it can't: a web page can't start ffmpeg or keep files in a
+/// folder of the computer, nor open a file again by its path (ADR 0036). Other systems run everything.
+pub fn unavailable_on(os: Os, cmd: &str) -> Option<&'static str> {
+    if os != Os::Web {
         return None;
     }
     match cmd {
-        "file.export_video" => Some(tr_noop!("Video export runs ffmpeg, which a web browser can't start: use the desktop app, or export an animated GIF or a PNG sequence")),
-        "file.import_video" | "file.video_info" | "layer.set_video" => Some(tr_noop!("Importing video runs ffmpeg, which a web browser can't start: use the desktop app, or import the frames as PNG images")),
-        "plugin.install" | "plugin.remove" | "plugin.reload" => Some(tr_noop!("Plug-ins are installed into a folder on your computer: use the desktop app")),
-        "desktop.integrate" | "desktop.remove" | "desktop.status" => Some(tr_noop!("The applications menu belongs to an AppImage on Linux: use the desktop app")),
-        "file.save_as_template" => Some(tr_noop!("Your templates are kept in a folder on your computer: use the desktop app (the built-in templates work here)")),
+        "file.export_video" => Some(tr_noop!("Video isn't available here: export an animated GIF or a PNG sequence")),
+        "file.import_video" | "file.video_info" | "layer.set_video" => Some(tr_noop!("Video isn't available here: import the frames as PNG images")),
+        "file.open_recent" | "file.recent_list" => Some(tr_noop!("Recent files aren't available here: choose File › Open")),
+        _ if cmd.starts_with("prefs.recent_") => Some(tr_noop!("Recent files aren't available here: choose File › Open")),
+        "file.save_as_template" | "file.delete_template" => Some(tr_noop!("Templates of your own aren't available here: save the document and open it again")),
+        "file.export_plugin" => Some(tr_noop!("Plug-ins aren't available here")),
+        _ if cmd.starts_with("plugin.") => Some(tr_noop!("Plug-ins aren't available here")),
+        _ if cmd.starts_with("macro.") => Some(tr_noop!("Saved commands aren't available here")),
+        _ if cmd.starts_with("desktop.") => Some(tr_noop!("The applications menu isn't available here")),
         _ => None,
     }
+}
+
+/// Keys a browser keeps for its own windows and tabs: a page never sees them.
+const BROWSER_KEYS: [&str; 4] = ["Ctrl+N", "Ctrl+W", "Ctrl+PageDown", "Ctrl+PageUp"];
+
+/// Whether pressing `chord` reaches the studio on `os`.
+pub fn key_arrives_on(os: Os, chord: &str) -> bool {
+    os != Os::Web || !BROWSER_KEYS.contains(&chord)
 }
 
 /// Where the user's templates live (ADR 0065): `Templates` in the settings folder, one folder
@@ -826,7 +860,7 @@ pub fn app_id() -> &'static str {
 /// translated (the channel is said in text, never only in the art).
 pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     match identity {
-        LaunchIdentity::Stable => tr_noop!("AniCraft"),
+        LaunchIdentity::Stable => tr_noop!("trents ads"),
         LaunchIdentity::NightlyV1 => tr_noop!("AniCraft Nightly"),
     }
 }
@@ -868,8 +902,8 @@ pub fn secondary_window(b: egui::ViewportBuilder) -> egui::ViewportBuilder {
     b
 }
 
-/// The window, Dock, taskbar and app-switcher icon (`assets/app-icon/`, see its README). macOS gets
-/// the tile on Apple's grid (with its transparent margin); elsewhere the full-bleed tile.
+/// The window, Dock, taskbar and app-switcher icon: the trents ads mark (`assets/brand/`), with
+/// AniCraft's own tiles kept for its Nightly channel (`assets/app-icon/`, see its README).
 #[cfg(not(target_arch = "wasm32"))]
 fn app_icon() -> egui::IconData {
     eframe::icon_data::from_png_bytes(icon_png(identity(), OS == Os::Mac)).unwrap_or_default()
@@ -882,8 +916,8 @@ fn icon_png(identity: LaunchIdentity, macos: bool) -> &'static [u8] {
     match (identity, macos) {
         (LaunchIdentity::NightlyV1, true) => include_bytes!("../assets/app-icon/anicraft-nightly-1024.png"),
         (LaunchIdentity::NightlyV1, false) => include_bytes!("../assets/app-icon/anicraft-nightly.png"),
-        (LaunchIdentity::Stable, true) => include_bytes!("../assets/app-icon/anicraft-macos-512.png"),
-        (LaunchIdentity::Stable, false) => include_bytes!("../assets/app-icon/hicolor/256x256/apps/ai.storyteller.anicraft.png"),
+        (LaunchIdentity::Stable, true) => include_bytes!("../assets/brand/trents-ads-icon-512.png"),
+        (LaunchIdentity::Stable, false) => include_bytes!("../assets/brand/trents-ads-icon-256.png"),
     }
 }
 
@@ -919,8 +953,7 @@ impl Inside {
     /// when the user chose it.
     pub fn note(self) -> Option<&'static str> {
         match self {
-            Inside::Chosen => None,
-            Inside::WebPage => Some(tr_noop!("Inside the editor: a web page can't open a window of its own")),
+            Inside::Chosen | Inside::WebPage => None,
             Inside::NoWindows => Some(tr_noop!("Inside the editor: this system can't open another window for it")),
         }
     }
@@ -1138,6 +1171,8 @@ pub fn filters(cmd: &str) -> (&'static str, &'static [&'static str]) {
         "file.export_svg" => (tr_noop!("SVG image"), &["svg"]),
         "file.export_lottie" => (tr_noop!("Lottie animation"), &["json"]),
         "file.export_html" => (tr_noop!("Web page"), &["html", "htm"]),
+        "file.export_ad_zip" => (tr_noop!("Ad ZIP"), &["zip"]),
+        "file.export_jpeg" => (tr_noop!("JPEG image"), &["jpg", "jpeg"]),
         "file.import" => (tr_noop!("Drawing, image or sound"), &["svg", "png", "jpg", "jpeg", "bmp", "webp", "gif", "psd", "wav", "wave", "ogg", "oga", "mp3"]),
         "file.import_to_library" => (tr_noop!("Sound, image or drawing"), &["wav", "wave", "ogg", "oga", "mp3", "png", "jpg", "jpeg", "bmp", "webp", "gif", "svg"]),
         "file.export_audio" => (tr_noop!("WAV sound"), &["wav"]),
@@ -1154,7 +1189,7 @@ pub fn filters(cmd: &str) -> (&'static str, &'static [&'static str]) {
         "swatch.export" => (tr_noop!("Swatch file"), &["json"]),
         "swatch.import" => (tr_noop!("Swatch file or GIMP palette"), &["json", "gpl"]),
         "data.import_table" => (tr_noop!("Data table (CSV, TSV or JSON)"), &["csv", "tsv", "tab", "txt", "json"]),
-        _ => (tr_noop!("AniCraft document"), &["anicraft"]),
+        _ => (tr_noop!("trents ads document"), &["anicraft"]),
     }
 }
 
@@ -1462,7 +1497,7 @@ mod profile_tests {
         assert_ne!(APP_ID_NIGHTLY_PACKAGE, APP_ID_NIGHTLY);
         assert!(APP_ID_NIGHTLY_PACKAGE.starts_with(APP_ID));
         // The names differ too, so a window title or About pane always says the channel.
-        assert_eq!(name_for(LaunchIdentity::Stable), "AniCraft");
+        assert_eq!(name_for(LaunchIdentity::Stable), "trents ads");
         assert_eq!(name_for(LaunchIdentity::NightlyV1), "AniCraft Nightly");
         // And the Nightly tiles are different art from stable's.
         assert_ne!(icon_png(LaunchIdentity::NightlyV1, false), icon_png(LaunchIdentity::Stable, false));
@@ -1481,7 +1516,7 @@ mod profile_tests {
         assert_eq!(identity(), LaunchIdentity::Stable);
         assert!(stable_services_allowed());
         assert_eq!(app_id(), APP_ID);
-        assert_eq!(name(), "AniCraft");
+        assert_eq!(name(), "trents ads");
     }
 }
 
@@ -1552,8 +1587,34 @@ mod tests {
     }
 
     #[test]
+    fn a_browser_is_offered_no_command_it_cannot_run() {
+        let missing: Vec<&str> = anicraft_engine::commands().iter().map(|c| c.id).filter(|id| unavailable_on(Os::Web, id).is_some()).collect();
+        for id in ["file.export_video", "file.import_video", "plugin.install", "plugin.list", "macro.run", "file.save_as_template", "file.open_recent", "file.recent_list", "prefs.recent_pin", "prefs.recent_clear"] {
+            assert!(missing.contains(&id), "{id} needs a desktop program or folder");
+        }
+        for id in ["file.open", "file.save", "file.export_ad_zip", "file.export_gif", "file.new_from_template", "file.publish"] {
+            assert!(unavailable_on(Os::Web, id).is_none(), "{id} runs in a browser");
+        }
+        // Everything under Commands needs a folder, so the menu itself goes.
+        assert!(!crate::menus::top_menus_on(Os::Web).contains(&"Commands"));
+        assert_eq!(crate::menus::top_menus_on(Os::Linux), crate::menus::TOP_MENUS);
+        for id in missing {
+            let why = unavailable_on(Os::Web, id).unwrap_or_default().to_lowercase();
+            assert!(!why.contains("desktop app") && !why.contains("ffmpeg"), "{id}: {why}");
+        }
+    }
+
+    #[test]
+    fn a_browser_keeps_its_window_and_tab_keys() {
+        for key in ["Ctrl+N", "Ctrl+W", "Ctrl+PageDown"] {
+            assert!(!key_arrives_on(Os::Web, key) && key_arrives_on(Os::Linux, key), "{key}");
+        }
+        assert!(key_arrives_on(Os::Web, "Ctrl+S") && key_arrives_on(Os::Web, "Ctrl+Alt+W"));
+    }
+
+    #[test]
     fn the_desktop_runs_every_command() {
-        assert!(anicraft_engine::commands().iter().all(|c| unavailable(c.id).is_none()));
+        assert!(anicraft_engine::commands().iter().all(|c| offered(c.id)));
         assert!(reads_file("file.open") && reads_file("file.import") && !reads_file("file.save"));
     }
 
@@ -1608,7 +1669,7 @@ mod tests {
         // A web page never has a second window, whatever egui or the preference say.
         assert_eq!(movie_host_for(Os::Web, false, true), MovieHost::Inside(Inside::WebPage));
         assert!(Inside::Chosen.note().is_none(), "the user's own choice needs no explaining");
-        assert!(Inside::WebPage.note().is_some_and(|n| n.contains("web page")) && Inside::NoWindows.note().is_some());
+        assert!(Inside::WebPage.note().is_none() && Inside::NoWindows.note().is_some());
         // eframe embeds viewports where it can't open windows (the web, a headless context).
         assert!(egui::Context::default().embed_viewports());
     }

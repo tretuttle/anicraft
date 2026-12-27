@@ -55,7 +55,7 @@ pub fn fmt_num(v: f64) -> String {
 }
 
 fn cell_text(v: Option<f64>) -> String {
-    v.map_or_else(|| "–".to_string(), fmt_num)
+    v.map_or_else(|| "-".to_string(), fmt_num)
 }
 
 /// The Library's preview of a table: its first rows.
@@ -538,7 +538,7 @@ mod tests {
         for (v, s) in [(0.0, "0"), (1.0, "1"), (-2.5, "-2.5"), (0.123456, "0.1235"), (1234.5, "1234.5"), (1e12, "1.000e12"), (0.00001, "1.000e-5"), (-0.00001, "-1.000e-5"), (-0.00000001 * 1e3, "-1.000e-5")] {
             assert_eq!(fmt_num(v), s, "{v}");
         }
-        assert_eq!(cell_text(None), "–");
+        assert_eq!(cell_text(None), "-");
     }
 
     #[test]

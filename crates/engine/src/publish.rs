@@ -11,7 +11,8 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::Document;
+use anicraft_doc::ads::{AdSize, Delivery};
+use anicraft_doc::{Document, Stage};
 use anicraft_doc::publish::{FrameRange, MAX_OUTPUT_CHARS, MAX_PUBLISH_SCALE, MAX_TITLE_CHARS, PublishFormat, PublishProfile};
 use serde_json::{Map, Value, json};
 use std::path::{Component, Path, PathBuf};
@@ -34,7 +35,7 @@ pub fn specs() -> Vec<CommandSpec> {
             label: "Publish Settings",
             menu: "",
             shortcut: None,
-            params: "{profile? (a whole profile, as publish.settings_get returns it), format? (html | gif | apng | webp | video | lottie | sprite_sheet | png_sequence | png | svg | audio), enabled?, output? (relative to the document's folder; {name} is the document's name), and that format's options: title, sound, fit (html); from, to, scale, loop (gif); from, to, scale, loop (true, false or how many times it plays; 0: forever), background (apng, webp); from, to, scale, audio (video); from, to, background (lottie); from, to, scale, columns, padding, background (sprite_sheet); from, to, scale, background (png_sequence); frame, scale, background (png); frame (svg); from, to, rate, bits (audio). from/to/frame are movie frames, null for the movie's ends}",
+            params: "{profile? (a whole profile, as publish.settings_get returns it), format? (html | ad_zip | jpeg | gif | apng | webp | video | lottie | sprite_sheet | png_sequence | png | svg | audio), enabled?, output? (relative to the document's folder; {name} is the document's name, {size} the stage's, like 970x250), and that format's options: title, sound, fit (html); title, click, url, sound, stop_seconds, limit_kb, backup (ad_zip); frame, max_kb (jpeg); from, to, scale, loop (gif); from, to, scale, loop (true, false or how many times it plays; 0: forever), background (apng, webp); from, to, scale, audio (video); from, to, background (lottie); from, to, scale, columns, padding, background (sprite_sheet); from, to, scale, background (png_sequence); frame, scale, background (png); frame (svg); from, to, rate, bits (audio). from/to/frame are movie frames, null for the movie's ends}",
             mutates: true,
             run: settings_set,
         },
@@ -101,11 +102,22 @@ pub fn base(path: Option<&Path>) -> std::result::Result<(PathBuf, String), Strin
     }
 }
 
+fn size_word(stage: &Stage) -> String {
+    format!("{}x{}", stage.width, stage.height)
+}
+
+/// `rel` with `tail` at the end of its file name, before the extension.
+fn tagged(rel: &Path, tail: &str) -> PathBuf {
+    let stem = rel.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let ext = rel.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    rel.with_file_name(format!("{stem}_{tail}{ext}"))
+}
+
 /// Output template `template` of format `f`, for a document named `name`: a path inside the
-/// document's folder. `{name}` is the only placeholder; the path may go into folders below
+/// document's folder. `{name}` and `{size}` (the stage's, `970x250`) are the placeholders; the path may go into folders below
 /// but never above or elsewhere (a document opened from someone else can't write anywhere
 /// else on this computer); a file without an extension gets the format's.
-pub fn resolve(f: PublishFormat, template: &str, name: &str) -> std::result::Result<PathBuf, String> {
+pub fn resolve(f: PublishFormat, template: &str, name: &str, stage: &Stage) -> std::result::Result<PathBuf, String> {
     let t = template.trim();
     if t.is_empty() {
         return Err("the output name is empty".into());
@@ -113,9 +125,10 @@ pub fn resolve(f: PublishFormat, template: &str, name: &str) -> std::result::Res
     if t.chars().count() > MAX_OUTPUT_CHARS {
         return Err(format!("the output name is longer than {MAX_OUTPUT_CHARS} characters"));
     }
-    let text = t.replace("{name}", name);
-    if t.replace("{name}", "").contains(['{', '}']) {
-        return Err(format!("“{t}” has a placeholder Publish doesn't know: {{name}} (the document's name) is the only one"));
+    // The name goes in last: one that holds “{size}” stays as it is.
+    let text = t.replace("{size}", &size_word(stage)).replace("{name}", name);
+    if t.replace("{name}", "").replace("{size}", "").contains(['{', '}']) {
+        return Err(format!("“{t}” has a placeholder Publish doesn't know: it knows {{name}} (the document's name) and {{size}} (the stage's)"));
     }
     let mut rel = PathBuf::new();
     for c in Path::new(&text).components() {
@@ -152,6 +165,8 @@ pub struct Step {
     pub params: Value,
     /// The files (or, for the PNG sequence, the folder) it writes.
     pub outputs: Vec<PathBuf>,
+    /// The campaign scene this step exports as a movie of its own (ADR 0147).
+    pub size: Option<usize>,
     /// The scene the export runs in (one-frame formats), and frames it makes (0: not counted).
     pub scene: usize,
     pub frames: u64,
@@ -180,10 +195,24 @@ pub fn plan(doc: &Document, path: Option<&Path>, only: Option<&[PublishFormat]>)
         Some(list) => PublishFormat::ALL.into_iter().filter(|f| list.contains(f)).collect(),
         None => prof.enabled(),
     };
-    let last = doc.frame_count().saturating_sub(1);
+    // A campaign publishes every format once per size.
+    let campaign = doc.is_campaign();
+    let movies: Vec<(Option<usize>, Document)> = if campaign { (0..doc.scenes.len()).map(|i| (Some(i), doc.scene_movie(i))).collect() } else { vec![(None, doc.clone())] };
     let mut steps: Vec<Step> = Vec::new();
-    for f in formats {
-        let rel = resolve(f, prof.target(f).1, &name).map_err(|e| format!("{}: {e}", f.label()))?;
+    for (f, (size, doc)) in formats.iter().flat_map(|f| movies.iter().map(move |m| (*f, m))) {
+        let last = doc.frame_count().saturating_sub(1);
+        let template = prof.target(f).1;
+        let mut rel = resolve(f, template, &name, &doc.stage).map_err(|e| format!("{}: {e}", f.label()))?;
+        if campaign {
+            if !template.contains("{size}") {
+                rel = tagged(&rel, &size_word(&doc.stage));
+            }
+            // Two scenes of one size: two versions of the ad.
+            let twins = movies.iter().take_while(|(i, _)| i != size).filter(|(_, m)| (m.stage.width, m.stage.height) == (doc.stage.width, doc.stage.height)).count();
+            if twins > 0 {
+                rel = tagged(&rel, &(twins + 1).to_string());
+            }
+        }
         let out = dir.join(&rel);
         let path_s = out.display().to_string();
         let mut p = Map::new();
@@ -197,6 +226,24 @@ pub fn plan(doc: &Document, path: Option<&Path>, only: Option<&[PublishFormat]>)
                 p.insert("sound".into(), json!(h.sound));
                 p.insert("fit".into(), json!(h.fit));
                 ("file.export_html", 0, vec![out])
+            }
+            PublishFormat::AdZip => {
+                let a = &prof.ad_zip;
+                for (k, v) in [("title", json!(a.title)), ("click", json!(a.click.key())), ("url", json!(a.url)), ("sound", json!(a.sound)), ("stop_seconds", json!(a.stop_seconds)), ("limit_kb", json!(a.limit_kb)), ("backup", json!(a.backup))] {
+                    p.insert(k.into(), v);
+                }
+                let still = AdSize::of(doc.stage.width, doc.stage.height).is_some_and(|z| z.delivery == Delivery::Still);
+                if still && formats.contains(&PublishFormat::Jpeg) {
+                    skip = Some("a page skin is delivered as a still picture, and Static JPEG makes it".to_string());
+                }
+                ("file.export_ad_zip", 0, vec![out])
+            }
+            PublishFormat::Jpeg => {
+                let (sc, local) = doc.locate(prof.jpeg.frame.unwrap_or(last).min(last));
+                scene = sc;
+                p.insert("frame".into(), json!(local));
+                p.insert("max_kb".into(), json!(prof.jpeg.max_kb));
+                ("file.export_jpeg", 1, vec![out])
             }
             PublishFormat::Gif => {
                 let g = &prof.gif;
@@ -222,7 +269,7 @@ pub fn plan(doc: &Document, path: Option<&Path>, only: Option<&[PublishFormat]>)
                 p.insert("scale".into(), json!(v.scale));
                 p.insert("audio".into(), json!(v.audio));
                 if crate::vfs::in_memory() {
-                    skip = Some("video is made with ffmpeg, which a web browser can't run".to_string());
+                    skip = Some("video isn't available here".to_string());
                 }
                 ("file.export_video", n, vec![out])
             }
@@ -286,7 +333,7 @@ pub fn plan(doc: &Document, path: Option<&Path>, only: Option<&[PublishFormat]>)
         if let Some(other) = steps.iter().find(|s| s.outputs.iter().any(|o| outputs.iter().any(|n| same(o, n)))) {
             return Err(format!("{} and {} would both write {}: give one of them another output name", other.format.label(), f.label(), rel.display()));
         }
-        steps.push(Step { format: f, command, params: Value::Object(p), outputs, scene, frames, skip });
+        steps.push(Step { format: f, command, params: Value::Object(p), outputs, size: *size, scene, frames, skip });
     }
     Ok(steps)
 }
@@ -323,7 +370,7 @@ pub fn formats_param(p: &Value) -> Result<Option<Vec<PublishFormat>>> {
         Some(Value::Array(list)) => list
             .iter()
             .take(64)
-            .map(|v| v.as_str().and_then(PublishFormat::from_key).ok_or_else(|| EngineError::Param(format!("unknown format {v} (html, gif, apng, webp, video, lottie, sprite_sheet, png_sequence, png, svg or audio)"))))
+            .map(|v| v.as_str().and_then(PublishFormat::from_key).ok_or_else(|| EngineError::Param(format!("unknown format {v} (html, ad_zip, jpeg, gif, apng, webp, video, lottie, sprite_sheet, png_sequence, png, svg or audio)"))))
             .collect::<Result<Vec<_>>>()
             .map(Some),
         Some(_) => Err(EngineError::Param("param 'formats' must be a list of format names".into())),
@@ -427,6 +474,8 @@ impl Report {
 /// when Publish started), so the editor keeps working while it runs.
 pub struct Publisher {
     s: Session,
+    /// The whole document: a campaign's steps each run on one size of it.
+    doc: Document,
     steps: Vec<Step>,
     next: usize,
     report: Report,
@@ -435,10 +484,10 @@ pub struct Publisher {
 
 impl Publisher {
     pub fn new(doc: Document, path: Option<PathBuf>, steps: Vec<Step>, control: Arc<Control>) -> Publisher {
-        let mut s = Session::new(doc);
+        let mut s = Session::new(doc.clone());
         s.path = path;
         s.job = Some(control.clone());
-        Publisher { s, steps, next: 0, report: Report::default(), control }
+        Publisher { s, doc, steps, next: 0, report: Report::default(), control }
     }
 
     /// The format running next (or now), if any is left.
@@ -483,6 +532,10 @@ impl Publisher {
                 out.message = format!("could not make the folder {}: {e}", d.display());
                 return out;
             }
+        }
+        if let Some(i) = st.size {
+            self.s.doc = self.doc.scene_movie(i);
+            self.s.drop_caches();
         }
         self.s.scene = st.scene.min(self.s.doc.scenes.len().saturating_sub(1));
         self.s.editing.clear();
@@ -543,7 +596,7 @@ pub fn settings_json(doc: &Document, path: Option<&Path>) -> Value {
         .map(|f| {
             let (on, output) = doc.publish.target(*f);
             let mut o = json!({"format": f.key(), "label": f.label(), "enabled": on, "output": output});
-            match base.as_ref().map_err(Clone::clone).and_then(|(dir, name)| resolve(*f, output, name).map(|r| dir.join(r))) {
+            match base.as_ref().map_err(Clone::clone).and_then(|(dir, name)| resolve(*f, output, name, &doc.scene_stage(0)).map(|r| dir.join(r))) {
                 Ok(at) => {
                     o["path"] = json!(at.display().to_string());
                     o["exists"] = json!(crate::vfs::exists(&at));
@@ -561,6 +614,8 @@ pub fn settings_json(doc: &Document, path: Option<&Path>) -> Value {
 fn option_keys(f: PublishFormat) -> &'static [&'static str] {
     match f {
         PublishFormat::Html => &["title", "sound", "fit"],
+        PublishFormat::AdZip => &["title", "click", "url", "sound", "stop_seconds", "limit_kb", "backup"],
+        PublishFormat::Jpeg => &["frame", "max_kb"],
         PublishFormat::Gif => &["from", "to", "scale", "loop"],
         PublishFormat::Apng | PublishFormat::Webp => &["from", "to", "scale", "loop", "background"],
         PublishFormat::Video => &["from", "to", "scale", "audio"],
@@ -623,7 +678,7 @@ fn apply(prof: &mut PublishProfile, f: PublishFormat, p: &Value) -> Result<()> {
         }
     }
     if let Some(o) = opt_str(p, "output")? {
-        resolve(f, o, "name").map_err(|e| EngineError::Param(format!("{}: {e}", f.label())))?;
+        resolve(f, o, "name", &Stage::default()).map_err(|e| EngineError::Param(format!("{}: {e}", f.label())))?;
         *prof.target_mut(f).1 = o.trim().to_string();
     }
     if let Some(b) = opt_bool(p, "enabled")? {
@@ -640,6 +695,15 @@ fn apply(prof: &mut PublishProfile, f: PublishFormat, p: &Value) -> Result<()> {
             }
             set_bool(&mut h.sound, p, "sound")?;
             set_bool(&mut h.fit, p, "fit")?;
+        }
+        PublishFormat::AdZip => crate::ad::read_options(&mut prof.ad_zip, p)?,
+        PublishFormat::Jpeg => {
+            if let Some(fr) = opt_end(p, "frame")? {
+                prof.jpeg.frame = fr;
+            }
+            if let Some(k) = opt_u32(p, "max_kb")? {
+                prof.jpeg.max_kb = k.min(anicraft_doc::publish::MAX_LIMIT_KB);
+            }
         }
         PublishFormat::Gif => {
             let g = &mut prof.gif;
@@ -732,7 +796,7 @@ fn settings_set(s: &mut Session, p: &Value) -> Result<Value> {
     };
     match opt_str(p, "format")? {
         Some(k) => {
-            let f = PublishFormat::from_key(k).ok_or_else(|| EngineError::Param(format!("unknown format '{k}' (html, gif, apng, webp, video, lottie, sprite_sheet, png_sequence, png, svg or audio)")))?;
+            let f = PublishFormat::from_key(k).ok_or_else(|| EngineError::Param(format!("unknown format '{k}' (html, ad_zip, jpeg, gif, apng, webp, video, lottie, sprite_sheet, png_sequence, png, svg or audio)")))?;
             apply(&mut prof, f, p)?;
         }
         None if p.get("profile").is_none_or(Value::is_null) && p.as_object().is_some_and(|o| o.keys().any(|k| k != "confirm" && k != "profile")) => {
@@ -749,6 +813,18 @@ fn settings_set(s: &mut Session, p: &Value) -> Result<Value> {
 /// Writes `files` (path, bytes) as one uncompressed ZIP archive, per PKWARE's APPNOTE (what the browser downloads
 /// when Publish writes more than one file). Paths keep their folders, with `/` between them.
 pub fn zip(files: &[(PathBuf, Vec<u8>)]) -> std::result::Result<Vec<u8>, String> {
+    archive(files, false)
+}
+
+/// [`zip`] with each file deflated when that makes it smaller: what an ad server weighs.
+pub fn zip_deflated(files: &[(PathBuf, Vec<u8>)]) -> std::result::Result<Vec<u8>, String> {
+    archive(files, true)
+}
+
+/// The deflate level ads are packed at (the smallest the packer makes).
+const DEFLATE_LEVEL: u8 = 10;
+
+fn archive(files: &[(PathBuf, Vec<u8>)], deflate: bool) -> std::result::Result<Vec<u8>, String> {
     let mut out: Vec<u8> = Vec::new();
     let mut central: Vec<u8> = Vec::new();
     let n = u16::try_from(files.len()).map_err(|_| "too many files for one archive".to_string())?;
@@ -760,24 +836,28 @@ pub fn zip(files: &[(PathBuf, Vec<u8>)]) -> std::result::Result<Vec<u8>, String>
         let size = u32::try_from(data.len()).map_err(|_| format!("{name} is too large for a ZIP archive (4 GB)"))?;
         let offset = u32::try_from(out.len()).map_err(|_| "the archive is too large (4 GB)".to_string())?;
         let crc = anicraft_xfl::zip::crc32(data);
-        // Local file header: version 2.0, UTF-8 names (bit 11), stored.
+        let packed = deflate.then(|| miniz_oxide::deflate::compress_to_vec(data, DEFLATE_LEVEL)).filter(|p| p.len() < data.len());
+        let method = if packed.is_some() { 8 } else { 0 };
+        let body = packed.as_deref().unwrap_or(data);
+        let stored = body.len() as u32;
+        // Local file header: version 2.0, UTF-8 names (bit 11), stored or deflated.
         le32(&mut out, 0x0403_4b50);
-        for x in [20u16, 0x0800, 0, 0, 0x21] {
+        for x in [20u16, 0x0800, method, 0, 0x21] {
             le16(&mut out, x);
         }
-        for x in [crc, size, size] {
+        for x in [crc, stored, size] {
             le32(&mut out, x);
         }
         le16(&mut out, name_len);
         le16(&mut out, 0);
         out.extend_from_slice(name.as_bytes());
-        out.extend_from_slice(data);
+        out.extend_from_slice(body);
         // Its central directory entry.
         le32(&mut central, 0x0201_4b50);
-        for x in [20u16, 20, 0x0800, 0, 0, 0x21] {
+        for x in [20u16, 20, 0x0800, method, 0, 0x21] {
             le16(&mut central, x);
         }
-        for x in [crc, size, size] {
+        for x in [crc, stored, size] {
             le32(&mut central, x);
         }
         for x in [name_len, 0, 0, 0, 0] {

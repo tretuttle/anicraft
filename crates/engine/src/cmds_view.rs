@@ -7,6 +7,7 @@ use crate::params::*;
 use crate::snap::{Accuracy, ViewAids};
 use crate::{CommandSpec, EngineError, Result, Session};
 use anicraft_doc::aids::{GRID_MAX, GRID_MIN};
+use anicraft_doc::ads::CarbonGuide;
 use anicraft_doc::{Guide, GuideAxis, MAX_GUIDES};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -43,13 +44,18 @@ pub fn specs() -> Vec<CommandSpec> {
         c("view.guide_move", "Move Guide", "", None, "{index, at} moves this scene's guide `index` (as view.aids lists them) to `at`; refused while guides are locked", true, guide_move),
         c("view.guide_delete", "Delete Guide", "", None, "{index} removes this scene's guide `index`; refused while guides are locked", true, guide_delete),
         c("view.guides_clear", "Clear Guides", "View/Guides", None, "{} removes every guide from this scene (undoable)", true, guides_clear),
+        c("view.carbon_header", "Carbon Page Header", CARBON_MENU, None, CARBON_PARAMS, true, |s, p| carbon(s, p, CarbonGuide::Header)),
+        c("view.carbon_column", "Carbon Content Column (1064 px)", CARBON_MENU, None, CARBON_PARAMS, true, |s, p| carbon(s, p, CarbonGuide::Column)),
+        c("view.carbon_rail_1280", "Carbon Safe Rails at 1280 (105 px)", CARBON_MENU, None, CARBON_PARAMS, true, |s, p| carbon(s, p, CarbonGuide::Rail1280)),
+        c("view.carbon_rail_1440", "Carbon Safe Rails at 1440 (185 px)", CARBON_MENU, None, CARBON_PARAMS, true, |s, p| carbon(s, p, CarbonGuide::Rail1440)),
+        c("view.carbon_rail_1600", "Carbon Safe Rails at 1600 (265 px)", CARBON_MENU, None, CARBON_PARAMS, true, |s, p| carbon(s, p, CarbonGuide::Rail1600)),
         c("view.snap_pixels", "Snap to Pixels", "View/Snapping", None, "{on?: bool} (default: toggle) points being drawn, dragged or moved go to whole stage pixels where nothing else snaps them", false, |s, p| toggle(s, p, |a| &mut a.snap_pixels)),
         c(
             "view.select_touching",
             "Marquee Takes Touched Objects",
             "",
             None,
-            "{on?: bool} (default: toggle) the marquee takes the objects it only touches (on, as AniCraft starts) or only the objects wholly inside it; kept with the preferences",
+            "{on?: bool} (default: toggle) the marquee takes the objects it only touches (on, as trents ads starts) or only the objects wholly inside it; kept with the preferences",
             false,
             |s, p| toggle(s, p, |a| &mut a.select_touching),
         ),
@@ -145,6 +151,32 @@ fn guides_mut(s: &mut Session) -> Result<&mut Vec<Guide>> {
     let i = s.scene;
     let scene = s.doc.scenes.get_mut(i).ok_or_else(|| EngineError::State("no scene is open".into()))?;
     Ok(&mut Arc::make_mut(scene).guides)
+}
+
+const CARBON_MENU: &str = "View/Takeover Guides";
+const CARBON_PARAMS: &str = "{on?: bool} (default: toggle) this set of the Carbon takeover page's lines among the scene's guides (a 1920 × 1442 skin)";
+
+/// Shows or hides one set of the takeover page's guides on a skin.
+fn carbon(s: &mut Session, p: &Value, set: CarbonGuide) -> Result<Value> {
+    if !takeover_skin(s) {
+        return Err(EngineError::State("the takeover guides are for a 1920 × 1442 skin".into()));
+    }
+    let on = opt_bool(p, "on")?.unwrap_or(!set.shown(s.guides()));
+    if on != set.shown(s.guides()) {
+        if on && s.guides().len() + set.lines().len() > MAX_GUIDES {
+            return Err(EngineError::State(format!("a scene has at most {MAX_GUIDES} guides")));
+        }
+        set.set(guides_mut(s)?, on);
+    }
+    // Lines just asked for are lines to see.
+    s.aids.show_guides |= on;
+    Ok(json!({"set": set.key(), "on": on, "guides": guides_json(s)}))
+}
+
+/// Whether the scene being edited is a takeover page's skin.
+pub fn takeover_skin(s: &Session) -> bool {
+    let stage = s.stage();
+    CarbonGuide::fits(stage.width, stage.height)
 }
 
 fn position(p: &Value) -> Result<f32> {

@@ -266,7 +266,7 @@ impl StrokeKind {
             StrokeKind::Dashed { dash, gap } => (Dash::dashed(dash, gap), None),
             StrokeKind::Dotted { spacing } => (Dash::dotted(spacing), None),
             StrokeKind::Ragged | StrokeKind::Stipple | StrokeKind::Hatched => (None, Some("ragged, stipple and hatched strokes (drawn solid)")),
-            StrokeKind::Unknown => (None, Some("stroke styles not decoded yet (drawn solid)")),
+            StrokeKind::Unknown => (None, Some("stroke styles not decoded (drawn solid)")),
         }
     }
 }

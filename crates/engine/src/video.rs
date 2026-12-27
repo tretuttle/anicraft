@@ -62,7 +62,7 @@ pub fn program(given: Option<&str>) -> OsString {
 
 /// ffmpeg isn't there (or can't run): what to do about it.
 fn not_started(e: &std::io::Error) -> EngineError {
-    EngineError::State(format!("AniCraft reads video with ffmpeg, which could not be started ({e}). Install it from ffmpeg.org, or point ANICRAFT_FFMPEG at it."))
+    EngineError::State(format!("trents ads reads video with ffmpeg, which could not be started ({e}). Install it from ffmpeg.org, or point ANICRAFT_FFMPEG at it."))
 }
 
 /// Starts `cmd`, retrying a few times while the system says the program file is busy
@@ -83,7 +83,7 @@ pub(crate) fn spawn(cmd: &mut std::process::Command) -> std::io::Result<std::pro
 
 /// A web page can't start programs (ADR 0036).
 fn no_programs() -> EngineError {
-    EngineError::State("importing video runs ffmpeg, which can't run in a web browser: use the desktop app, or import the frames as PNG images".into())
+    EngineError::State("video isn't available here: import the frames as PNG images".into())
 }
 
 /// `program` as a command that opens no console window of its own (Windows shows one for
@@ -751,7 +751,7 @@ impl Cache {
     pub fn lookup(&self, v: &VideoRef, frame: u32, fps: f32, ask: bool) -> Lookup {
         let Some((key, at)) = Key::of(v, frame, fps) else { return Lookup::Outside };
         if crate::vfs::in_memory() {
-            return Lookup::Failed("a web browser can't run ffmpeg, so reference videos show in the desktop app only".into());
+            return Lookup::Failed("reference videos aren't available here".into());
         }
         // A video a document links to outside the automation roots is not shown to an agent
         // (ADR 0124); the decoding thread has no policy of its own, so it is asked here.

@@ -5,8 +5,9 @@
 //! * **Files.** The browser's file picker brings a file in; its bytes go to the engine's
 //!   in-memory store (`engine::vfs`) and the command runs on it. What a save or an export
 //!   writes there leaves as a download.
-//! * **Settings and crash-recovery copies** (ADR 0015) live in the browser's local storage for
-//!   this site. Each tab holds a Web Lock named after its session for as long as it is open,
+//! * **Settings** live in the browser's local storage for this site, **crash-recovery copies**
+//!   (ADR 0015) in its IndexedDB (`web_store`, ADR 0149). Each tab holds a Web Lock named after
+//!   its session for as long as it is open,
 //!   so the copies offered at start are those of tabs that closed or crashed, never those of a
 //!   tab still open (the same rule as the desktop's lock files).
 //! * **Leaving the page** with unsaved work asks first, as closing the window does.
@@ -16,7 +17,7 @@
 
 use crate::platform::Picked;
 use anicraft_engine::doc::Document;
-use anicraft_engine::recovery::{Entry, Outcome, RecoveryMeta, WriteStats};
+use anicraft_engine::recovery::{Entry, Outcome, RecoveryMeta};
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -25,8 +26,6 @@ use wasm_bindgen::prelude::*;
 
 /// Where the preferences are kept.
 pub const PREFS_KEY: &str = "anicraft.prefs";
-/// Recovery copies: `<prefix><session>.doc` (the document) and `.meta` (its description).
-const RECOVERY_PREFIX: &str = "anicraft.recovery.";
 /// Each open tab's Web Lock: this prefix and its session id.
 const LOCK_PREFIX: &str = "anicraft-session-";
 /// The page's canvas and loading message (packaging/web/index.html).
@@ -75,7 +74,7 @@ pub fn start() {
                 web_sys::console::error_1(&JsValue::from_str(&e));
                 if let Some(el) = element(LOADING_ID) {
                     // i18n-exempt: the page's own loading text, before the interface (and its language) starts
-                    el.set_text_content(Some(&format!("AniCraft could not start in this browser: {e}")));
+                    el.set_text_content(Some(&format!("The studio could not start in this browser: {e}")));
                 }
             }
         }
@@ -84,7 +83,7 @@ pub fn start() {
 
 async fn run() -> Result<(), String> {
     // i18n-exempt: for the console and the page's loading text, before the interface starts
-    let canvas = element(CANVAS_ID).ok_or("the page has no canvas for AniCraft")?.dyn_into::<web_sys::HtmlCanvasElement>().map_err(|_| "the AniCraft element is not a canvas")?;
+    let canvas = element(CANVAS_ID).ok_or("the page has no canvas for trents ads")?.dyn_into::<web_sys::HtmlCanvasElement>().map_err(|_| "the trents ads element is not a canvas")?;
     // Text needs a face to lay out with, and a page can't see the computer's fonts.
     anicraft_engine::text::Fonts::register(fonts());
     let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
@@ -126,7 +125,7 @@ fn element(id: &str) -> Option<web_sys::Element> {
     document()?.get_element_by_id(id)
 }
 
-fn repaint() {
+pub fn repaint() {
     CTX.with(|c| {
         if let Some(ctx) = c.borrow().as_ref() {
             ctx.request_repaint();
@@ -363,45 +362,27 @@ pub fn storage_set(key: &str, value: &str) -> Result<(), String> {
     s.set_item(key, value).map_err(|_| tr!("the browser's storage for this site is full (documents with large images or sounds may not fit)").to_string())
 }
 
-fn storage_remove(key: &str) {
-    if let Some(s) = storage() {
-        let _ = s.remove_item(key);
-    }
-}
-
-fn storage_keys() -> Vec<String> {
-    let Some(s) = storage() else { return Vec::new() };
-    let n = s.length().unwrap_or(0).min(100_000);
-    (0..n).filter_map(|i| s.key(i).ok().flatten()).collect()
-}
-
 // ----- crash recovery (ADR 0015 in a browser) ---------------------------------------------------
 
-fn doc_key(id: &str) -> String {
-    format!("{RECOVERY_PREFIX}{id}.doc")
-}
-
-fn meta_key(id: &str) -> String {
-    format!("{RECOVERY_PREFIX}{id}.meta")
-}
-
-/// This tab's autosave: the same calls as the desktop's `Autosaver`, writing to browser storage.
-/// Storage is synchronous, so a copy is written when it is asked for (serializing a typical
-/// document takes milliseconds; the outcome comes back on the next poll, as on the desktop).
+/// This tab's autosave: the same calls as the desktop's `Autosaver`, writing to the
+/// browser's database. The document is serialized when a copy is asked for (a typical one takes
+/// milliseconds); how the write went comes back on a later poll, as on the desktop.
 pub struct BrowserSaver {
     id: String,
     next_tag: u64,
-    done: RefCell<Vec<Outcome>>,
+    done: crate::web_store::Done,
 }
 
 impl BrowserSaver {
     pub fn start() -> Result<BrowserSaver, String> {
-        storage().ok_or(tr!("this browser keeps no storage for the site (private browsing?)"))?;
+        if !crate::web_store::available() {
+            return Err(tr!("this browser keeps no storage for the site (private browsing?)").to_string());
+        }
         let millis = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
         let id = format!("web-{millis:x}-{:08x}", (js_sys::Math::random() * f64::from(u32::MAX)) as u32);
         hold_lock(&id);
         refresh_live();
-        Ok(BrowserSaver { id, next_tag: 0, done: RefCell::new(Vec::new()) })
+        Ok(BrowserSaver { id, next_tag: 0, done: Default::default() })
     }
 
     pub fn id(&self) -> &str {
@@ -413,26 +394,20 @@ impl BrowserSaver {
         let tag = self.next_tag;
         let meta = RecoveryMeta::describe(&self.id, &doc, original);
         let t = web_time::Instant::now();
-        let outcome = match anicraft_engine::format::to_json(&doc) {
+        match anicraft_engine::format::to_json(&doc) {
             Ok(json) => {
                 let serialize_ms = t.elapsed().as_secs_f64() * 1000.0;
-                let t = web_time::Instant::now();
-                // The description last: a description always has its whole document.
-                let meta_json = serde_json::to_string(&meta).unwrap_or_default();
-                match storage_set(&doc_key(&self.id), &json).and_then(|()| storage_set(&meta_key(&self.id), &meta_json)) {
-                    Ok(()) => Outcome::Written { tag, stats: WriteStats { bytes: json.len() as u64, serialize_ms, write_ms: t.elapsed().as_secs_f64() * 1000.0 } },
-                    Err(error) => Outcome::Failed { tag, error },
-                }
+                let meta = serde_json::to_string(&meta).unwrap_or_default();
+                crate::web_store::write(&self.id, json, meta, tag, serialize_ms, self.done.clone());
             }
-            Err(e) => Outcome::Failed { tag, error: e.to_string() },
-        };
-        self.done.borrow_mut().push(outcome);
+            Err(e) => self.done.borrow_mut().push(Outcome::Failed { tag, error: e.to_string() }),
+        }
         tag
     }
 
     pub fn clear(&mut self) -> u64 {
         self.next_tag += 1;
-        discard(&self.id);
+        crate::web_store::remove(&self.id);
         self.done.borrow_mut().push(Outcome::Cleared { tag: self.next_tag });
         self.next_tag
     }
@@ -470,10 +445,11 @@ fn hold_lock(id: &str) {
     }
 }
 
-/// Asks the browser which sessions' tabs are open; the answer arrives asynchronously. Without
+/// Asks the browser for the copies it keeps and which sessions' tabs are open; the answer arrives asynchronously. Without
 /// Web Locks every other session counts as closed (its copy is offered; restoring is a copy).
 pub fn refresh_live() {
     LIVE.with(|l| *l.borrow_mut() = None);
+    crate::web_store::list();
     let query = locks().and_then(|locks| method(&locks, "query").and_then(|q| q.call0(&locks).ok())).and_then(|p| p.dyn_into::<js_sys::Promise>().ok());
     let Some(query) = query else {
         LIVE.with(|l| *l.borrow_mut() = Some(Vec::new()));
@@ -498,37 +474,23 @@ pub fn refresh_live() {
 }
 
 /// Copies left by tabs that closed or crashed, newest first, not `own`; `None` until the
-/// browser has said which tabs are open.
+/// browser has said which copies it has and which tabs are open.
 pub fn scan(own: Option<&str>) -> Option<Vec<Entry>> {
     let live = LIVE.with(|l| l.borrow().clone())?;
-    let mut found: Vec<Entry> = storage_keys()
-        .iter()
-        .filter_map(|k| k.strip_prefix(RECOVERY_PREFIX)?.strip_suffix(".meta"))
-        .filter(|id| anicraft_engine::recovery::valid_id(id) && Some(*id) != own && !live.iter().any(|l| l == id))
-        .filter_map(|id| {
-            let meta = serde_json::from_str::<RecoveryMeta>(&storage_get(&meta_key(id))?).ok()?;
-            let bytes = storage_get(&doc_key(id))?.len() as u64;
-            Some(Entry { session: id.to_string(), document: PathBuf::new(), meta, bytes })
-        })
-        .collect();
+    let mut found = crate::web_store::listed()?;
+    found.retain(|e| Some(e.session.as_str()) != own && !live.contains(&e.session));
     found.sort_by_key(|e| std::cmp::Reverse(e.meta.saved_at));
     Some(found)
 }
 
-/// The document and description of session `id`'s copy.
-pub fn load(id: &str) -> Option<(String, RecoveryMeta)> {
-    let meta = serde_json::from_str::<RecoveryMeta>(&storage_get(&meta_key(id))?).ok()?;
-    Some((storage_get(&doc_key(id))?, meta))
-}
-
-/// Removes session `id`'s copy.
-pub fn discard(id: &str) {
-    storage_remove(&meta_key(id));
-    storage_remove(&doc_key(id));
-}
-
-/// Opens a page served beside the editor (the user guide) in a new tab.
-pub fn open_page(url: &str) -> Result<(), String> {
+/// Opens a page of the user guide in a new tab. The page the editor runs in says where the guide's
+/// index is (`<link rel="help" href="…">`), so a site can serve the editor and the guide from
+/// different folders.
+pub fn open_guide(page: &str) -> Result<(), String> {
     let window = web_sys::window().ok_or_else(|| tr!("this page has no window").to_string())?;
+    let index = window.document().and_then(|d| d.query_selector("link[rel=help]").ok().flatten()).and_then(|l| l.get_attribute("href")).unwrap_or_else(|| "guide/index.html".into()); // i18n-exempt: an address
+    let folder = index.rsplit_once('/').map_or("", |(folder, _)| folder);
+    let url = if folder.is_empty() { page.to_owned() } else { format!("{folder}/{page}") };
+    let url = url.as_str();
     window.open_with_url_and_target(url, "_blank").map(|_| ()).map_err(|_| tr!("the browser didn't open {url}", url = url).to_string())
 }

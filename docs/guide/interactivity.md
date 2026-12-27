@@ -15,7 +15,7 @@ On a Mac, read **⌘** wherever this chapter says **Ctrl** (so **Ctrl+Enter** is
   field.
 * **Test Movie** plays it all live, in its own window.
 
-Interactivity runs in Test Movie and in the HTML canvas export. Every other export (video, GIF,
+Interactivity runs in Test Movie and in the HTML canvas export. Every other export (GIF,
 PNG and so on) shows the timeline as you authored it, playing straight through.
 
 ## Naming instances
@@ -107,7 +107,7 @@ Down frame to hear it as the pointer goes over or presses (see
 ## Test Movie
 
 Choose **Control › Test Movie** (**Ctrl+Enter**, **⌘↩** on macOS). The movie plays from the
-first frame at its frame rate, with buttons, actions, scripts and sound, in a window of its own
+first frame at its frame rate, with buttons, actions, scripts and sound, in a floating window
 sized to the stage.
 
 ![Test Movie playing an interactive menu, with the Output panel below](images/test-movie.png)
@@ -121,15 +121,10 @@ sized to the stage.
 * The keyboard goes to the movie when the window opens or when you click the movie, and the bar
   says so when the movie listens for keys. Shortcuts with **Ctrl** or **Alt** still reach the
   editor.
-* **Esc** or **Ctrl+W** closes the window.
+* **Esc** closes the window.
 
 Test Movie plays a copy of your document made when it opened. Your stage, playhead and undo
-history stay as they were, and **Restart** picks up your latest changes. The window opens where
-you left it last time (on Wayland, the desktop decides where it goes).
-
-To keep Test Movie inside the editor instead, turn off **Preferences › Test Movie › Play Test
-Movie in a window of its own**. In the web version, and wherever the system can't open another
-window, it floats inside the editor and says why.
+history stay as they were, and **Restart** picks up your latest changes.
 
 ## Frame scripts in ActionScript 3.0
 
@@ -195,7 +190,7 @@ function onTick(e:Event):void {
 
 `Math.random()` gives new numbers each time you start Test Movie.
 
-### What doesn't run yet
+### What doesn't run
 
 * `switch`, `for in` and `for each`, arrays, objects and `new`, string methods, bitwise
   operators, `try`/`throw`, closures and functions inside functions.
@@ -222,13 +217,7 @@ only that script, with a line in Output; what it did before stays done and the m
 scripts as Test Movie, keyboard included, and plays button sounds. Input text fields become real
 text boxes in the browser. See [Exporting and Publish](exporting-and-publish.md).
 
-## Frame-script plug-ins
-
-A keyframe's **Type** can also be **Plug-in**: a sandboxed plug-in runs each time the playhead
-enters the keyframe, reads where the movie is and sends actions back. It can't change your
-document. See [Plug-ins](plugins.md).
-
-## Not yet
+## Limits
 
 * Full-screen Test Movie, zooming in its window, and remembering its size.
 * Masks taken into account when testing what the pointer is over.

@@ -280,7 +280,7 @@ fn finish(app: &mut App) {
     let name = app.s.plugins.get(&d.id).map_or_else(String::new, |p| p.manifest().name.clone());
     app.s.end_gesture();
     app.plugin_dialog = None;
-    app.status_ok(tr!("{name} — {undo} to undo", name = name, undo = app.undo_key()));
+    app.status_ok(tr!("{name}. {undo} to undo", name = name, undo = app.undo_key()));
 }
 
 /// Commands › Manage Plug-ins: what's installed, where it came from, and the folder.
@@ -356,7 +356,7 @@ fn manager(app: &mut App, ctx: &egui::Context) {
                 action = Some(("show", f.display().to_string()));
             }
         });
-        ui.label(text(Type::Caption, tr!("Plug-ins run sandboxed: they can change the open document through AniCraft's commands, never your files. An export format only reads the frames; AniCraft writes its file.")));
+        ui.label(text(Type::Caption, tr!("Plug-ins run sandboxed: they can change the open document through trents ads' commands, never your files. An export format only reads the frames; trents ads writes its file.")));
     });
     a11y::name_title_bar(&shown, title);
     app.show_plugins = open;
@@ -386,8 +386,8 @@ pub fn status(app: &mut App, id: &str, v: &Value) {
             // The plug-in's name and its last log line are its own text, shown as written.
             let name = v["name"].as_str().unwrap_or(tr!("Plug-in"));
             let msg = match v["log"].as_array().and_then(|l| l.last()).and_then(Value::as_str) {
-                Some(m) => tr!("{name}: {message} — {undo} to undo", name = name, message = m, undo = app.undo_key()),
-                None => tr!("{name} — {undo} to undo", name = name, undo = app.undo_key()),
+                Some(m) => tr!("{name}: {message}. {undo} to undo", name = name, message = m, undo = app.undo_key()),
+                None => tr!("{name}. {undo} to undo", name = name, undo = app.undo_key()),
             };
             app.status_ok(msg);
         }
@@ -395,9 +395,9 @@ pub fn status(app: &mut App, id: &str, v: &Value) {
             let i = &v["installed"];
             let (name, version) = (i["name"].as_str().unwrap_or(""), i["version"].as_str().unwrap_or(""));
             if v["replaced"].is_null() {
-                app.status_ok(tr!("Installed {name} {version} — find it in Commands › Plug-ins", name = name, version = version));
+                app.status_ok(tr!("Installed {name} {version}: find it in Commands › Plug-ins", name = name, version = version));
             } else {
-                app.status_ok(tr!("Updated {name} {version} — find it in Commands › Plug-ins", name = name, version = version));
+                app.status_ok(tr!("Updated {name} {version}: find it in Commands › Plug-ins", name = name, version = version));
             }
         }
         "plugin.remove" => match v["name"].as_str() {

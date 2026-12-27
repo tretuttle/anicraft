@@ -351,6 +351,8 @@ pub const PATH_PARAMS: &[(&str, &[(&str, Access)])] = &[
     ("file.export_webp", &[("path", Write)]),
     ("file.export_lottie", &[("path", Write)]),
     ("file.export_html", &[("path", Write)]),
+    ("file.export_ad_zip", &[("path", Write)]),
+    ("file.export_jpeg", &[("path", Write)]),
     ("file.export_plugin", &[("path", Write)]),
     ("file.export_audio", &[("path", Write)]),
     ("file.recovery_list", &[("dir", Read)]),

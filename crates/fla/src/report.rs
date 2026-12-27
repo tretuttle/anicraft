@@ -8,7 +8,7 @@ use std::fmt;
 pub enum ImportError {
     #[error(transparent)]
     Container(#[from] crate::cfb::Error),
-    #[error("this .fla is from an unsupported Flash version: AniCraft reads the Flash 8–CS4 era")]
+    #[error("this .fla is from an unsupported Flash version: trents ads reads the Flash 8 to CS4 era")]
     UnsupportedVersion,
     #[error("this legacy Flash document is damaged: {0}")]
     BadStructure(&'static str),
@@ -59,7 +59,7 @@ impl Report {
         };
         if !self.missing_fonts.is_empty() {
             let names: Vec<&str> = self.missing_fonts.iter().map(String::as_str).collect();
-            let fonts = format!("Fonts not on this computer: {}", names.join(", "));
+            let fonts = format!("Fonts not available: {}", names.join(", "));
             if out.is_empty() {
                 out = fonts;
             } else {

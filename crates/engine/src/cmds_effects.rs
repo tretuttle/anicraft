@@ -22,14 +22,14 @@ pub fn specs() -> Vec<CommandSpec> {
         c(
             "layer.set_effects",
             "Layer Effects",
-            "{layer? | layers?: [ids] (default: every layer selected in the layer list), the colour effect as element.set_color_effect takes it (style?, alpha?, brightness?, tint?, tint_amount?, red_multiplier? … alpha_offset?), blend?: normal|layer|darken|multiply|lighten|screen|overlay|hardlight|add|subtract|difference|invert|alpha|erase, filters?: [..] (as element.set_filters takes them; [] removes them), clear?: true (no effects, before anything else given is set)} a colour effect, a blend mode and filters for everything the layer draws, on every frame, in the movie and every export (ADR 0141). Values not given are kept. Only layers that draw artwork take effects: folders, the camera, mask and guide layers are skipped → {layers: [changed], skipped: [ids], effects: the first one's}",
+            "{layer? | layers?: [ids] (default: every layer selected in the layer list), the colour effect as element.set_color_effect takes it (style?, alpha?, brightness?, tint?, tint_amount?, red_multiplier? … alpha_offset?), blend?: normal|layer|darken|multiply|lighten|screen|overlay|hardlight|add|subtract|difference|invert|alpha|erase, filters?: [..] (as element.set_filters takes them; [] removes them), clear?: true (no effects, before anything else given is set)} a colour effect, a blend mode and filters for everything the layer draws, on every frame, in the movie and every export. Values not given are kept. Only layers that draw artwork take effects: folders, the camera, mask and guide layers are skipped → {layers: [changed], skipped: [ids], effects: the first one's}",
             true,
             (|s, p| set(s, p, Scope::Layer)) as crate::RunFn,
         ),
         c(
             "timeline.set_frame_effects",
             "Frame Effects",
-            "{layer? | layers?: [ids] (default: every layer selected in the layer list), frame? (default: the playhead), and the values layer.set_effects takes} the same three for the span of the keyframe at the frame, inside the layer's own (ADR 0141): a classic or shape tween carries the colour effect and the filters to the next keyframe's. Layers with no keyframe there are skipped → {layers, skipped, frame: the keyframe's first frame, effects}",
+            "{layer? | layers?: [ids] (default: every layer selected in the layer list), frame? (default: the playhead), and the values layer.set_effects takes} the same three for the span of the keyframe at the frame, inside the layer's own: a classic or shape tween carries the colour effect and the filters to the next keyframe's. Layers with no keyframe there are skipped → {layers, skipped, frame: the keyframe's first frame, effects}",
             true,
             |s, p| set(s, p, Scope::Frame),
         ),

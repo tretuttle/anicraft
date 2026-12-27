@@ -79,6 +79,7 @@ pub const THUMB_H: u32 = 135;
 /// The document's first frame as a small PNG that fits [`THUMB_W`] × [`THUMB_H`] (the start
 /// screen's picture of a recent file), rendered by the CPU oracle.
 pub fn thumbnail_png(doc: &anicraft_doc::Document) -> Result<Vec<u8>> {
+    let doc = &if doc.is_campaign() { doc.scene_movie(0) } else { doc.clone() };
     let (w, h) = (doc.stage.width.max(1) as f32, doc.stage.height.max(1) as f32);
     let scale = (THUMB_W as f32 / w).min(THUMB_H as f32 / h).min(1.0);
     crate::cmds_file::render_png(doc, 0, scale)

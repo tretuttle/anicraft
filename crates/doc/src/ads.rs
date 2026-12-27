@@ -1,0 +1,225 @@
+//! Ad sizes, what each may weigh, and the lines of the Carbon takeover page (ADR 0147).
+//!
+//! The numbers are the trents ads takeover specification's: the start screen's presets, the ad
+//! ZIP's weight limits, the static JPEG budgets and the takeover guides all read this one table.
+
+use crate::{Document, Guide, GuideAxis, Layer, LayerId, Scene, StageSize};
+use std::sync::Arc;
+
+/// How a size is delivered: an animated HTML5 package, or one still JPEG (a page skin).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Delivery {
+    Html5,
+    Still,
+}
+
+/// A standard ad size.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AdSize {
+    /// The English name (translated where it is drawn).
+    pub name: &'static str,
+    pub width: u32,
+    pub height: u32,
+    pub delivery: Delivery,
+    /// Most an ad of this size may weigh, in KB (1024 bytes).
+    pub limit_kb: u32,
+    /// What its static JPEG is made to fit, in KB.
+    pub still_kb: u32,
+}
+
+const fn ad(name: &'static str, width: u32, height: u32, delivery: Delivery, limit_kb: u32, still_kb: u32) -> AdSize {
+    AdSize { name, width, height, delivery, limit_kb, still_kb }
+}
+
+/// Every size, in the order they are offered.
+pub const AD_SIZES: [AdSize; 7] = [
+    ad("Billboard", 970, 250, Delivery::Html5, 200, 95),
+    ad("Medium Rectangle", 300, 250, Delivery::Html5, 150, 150),
+    ad("Leaderboard", 728, 90, Delivery::Html5, 150, 150),
+    ad("Mobile Leaderboard 2x", 640, 100, Delivery::Html5, 150, 150),
+    ad("Mobile Leaderboard 1x", 320, 50, Delivery::Html5, 150, 45),
+    ad("Wide Skyscraper", 160, 600, Delivery::Html5, 150, 150),
+    ad("Carbon Takeover Skin", 1920, 1442, Delivery::Still, 1000, 480),
+];
+
+/// The sizes one takeover campaign holds, in scene order: every piece the station page shows.
+pub const TAKEOVER_SIZES: [(u32, u32); 6] = [(1920, 1442), (970, 250), (728, 90), (300, 250), (640, 100), (320, 50)];
+
+/// The weights an ad may be held to, in KB, besides its size's own.
+pub const WEIGHT_LIMITS_KB: [u32; 3] = [150, 200, 1000];
+
+impl AdSize {
+    pub fn of(width: u32, height: u32) -> Option<&'static AdSize> {
+        AD_SIZES.iter().find(|a| (a.width, a.height) == (width, height))
+    }
+}
+
+/// Most an ad of `width` × `height` may weigh, in KB: 150 for a size with no rule of its own.
+pub fn limit_kb(width: u32, height: u32) -> u32 {
+    AdSize::of(width, height).map_or(WEIGHT_LIMITS_KB[0], |a| a.limit_kb)
+}
+
+/// What the static JPEG of `width` × `height` is made to fit, in KB.
+pub fn still_kb(width: u32, height: u32) -> u32 {
+    AdSize::of(width, height).map_or(150, |a| a.still_kb)
+}
+
+/// A new document with one empty scene per size, all sharing one library.
+pub fn campaign(sizes: &[(u32, u32)], fps: f32) -> Document {
+    let mut doc = Document::default();
+    doc.stage.fps = fps;
+    doc.scenes.clear();
+    for (width, height) in sizes {
+        let mut scene = Scene::new(AdSize::of(*width, *height).map_or_else(|| format!("{width}×{height}"), |a| a.name.to_string()));
+        scene.size = Some(StageSize { width: *width, height: *height });
+        let id = LayerId(doc.alloc_id());
+        scene.timeline.layers.push(Arc::new(Layer::new(id, "Layer 1")));
+        doc.scenes.push(Arc::new(scene));
+    }
+    if let Some((width, height)) = sizes.first() {
+        doc.stage.width = *width;
+        doc.stage.height = *height;
+    }
+    // A campaign is trafficked, not put on a page of its own.
+    let publish = Arc::make_mut(&mut doc.publish);
+    publish.html.enabled = false;
+    publish.ad_zip.enabled = true;
+    publish.jpeg.enabled = true;
+    doc.sanitize();
+    doc
+}
+
+// ----- the Carbon takeover page --------------------------------------------------------------
+
+/// The skin starts this far below the top of the page.
+const SKIN_TOP: f32 = 80.0;
+/// The page's sticky header ends here, from the top of the page.
+const HEADER_BOTTOM: f32 = 192.0;
+/// The skin's centre line, and the content column that covers its middle.
+const SKIN_CENTRE: f32 = 960.0;
+const COLUMN_WIDTH: f32 = 1064.0;
+/// The safe rails end here on the inside (the column plus a small margin).
+const RAIL_INNER: f32 = 425.0;
+
+/// One set of takeover lines, shown or hidden together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CarbonGuide {
+    /// The bottom of the page header: nothing above it is seen on the skin.
+    Header,
+    /// The page's 1064 px content column.
+    Column,
+    /// The rails a 1280, 1440 or 1600 px wide window shows: 105, 185 and 265 px a side.
+    Rail1280,
+    Rail1440,
+    Rail1600,
+}
+
+impl CarbonGuide {
+    pub const ALL: [CarbonGuide; 5] = [CarbonGuide::Header, CarbonGuide::Column, CarbonGuide::Rail1280, CarbonGuide::Rail1440, CarbonGuide::Rail1600];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            CarbonGuide::Header => "header",
+            CarbonGuide::Column => "column",
+            CarbonGuide::Rail1280 => "rail_1280",
+            CarbonGuide::Rail1440 => "rail_1440",
+            CarbonGuide::Rail1600 => "rail_1600",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Option<CarbonGuide> {
+        CarbonGuide::ALL.into_iter().find(|g| g.key() == key)
+    }
+
+    /// Whether a stage of this size is the skin the lines are for.
+    pub fn fits(width: u32, height: u32) -> bool {
+        AdSize::of(width, height).is_some_and(|a| a.delivery == Delivery::Still)
+    }
+
+    /// The window width a rail set belongs to.
+    fn window(self) -> Option<f32> {
+        match self {
+            CarbonGuide::Rail1280 => Some(1280.0),
+            CarbonGuide::Rail1440 => Some(1440.0),
+            CarbonGuide::Rail1600 => Some(1600.0),
+            CarbonGuide::Header | CarbonGuide::Column => None,
+        }
+    }
+
+    /// The set's guides, in skin pixels.
+    pub fn lines(self) -> Vec<Guide> {
+        let pair = |half: f32| vec![Guide { axis: GuideAxis::Vertical, at: SKIN_CENTRE - half }, Guide { axis: GuideAxis::Vertical, at: SKIN_CENTRE + half }];
+        match self.window() {
+            Some(w) => {
+                let mut v = pair(w / 2.0);
+                v.extend(pair(SKIN_CENTRE - RAIL_INNER));
+                v
+            }
+            None if self == CarbonGuide::Header => vec![Guide { axis: GuideAxis::Horizontal, at: HEADER_BOTTOM - SKIN_TOP }],
+            None => pair(COLUMN_WIDTH / 2.0),
+        }
+    }
+
+    /// Whether every line of the set is among `guides`.
+    pub fn shown(self, guides: &[Guide]) -> bool {
+        self.lines().iter().all(|l| guides.contains(l))
+    }
+
+    /// Shows or hides the set. Lines another shown set shares, and the artist's own, stay.
+    pub fn set(self, guides: &mut Vec<Guide>, on: bool) {
+        let others: Vec<Guide> = CarbonGuide::ALL.into_iter().filter(|g| *g != self && g.shown(guides)).flat_map(CarbonGuide::lines).collect();
+        for l in self.lines() {
+            if on && !guides.contains(&l) {
+                guides.push(l);
+            } else if !on && !others.contains(&l) {
+                guides.retain(|g| *g != l);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn xs(g: CarbonGuide) -> Vec<f32> {
+        let mut v: Vec<f32> = g.lines().iter().map(|l| l.at).collect();
+        v.sort_by(f32::total_cmp);
+        v
+    }
+
+    /// The takeover page as the specification gives it, in skin pixels.
+    #[test]
+    fn carbon_lines_are_the_takeover_specifications() {
+        assert_eq!(CarbonGuide::Header.lines(), vec![Guide { axis: GuideAxis::Horizontal, at: 112.0 }]);
+        assert_eq!(xs(CarbonGuide::Column), [428.0, 1492.0]);
+        assert_eq!(xs(CarbonGuide::Rail1280), [320.0, 425.0, 1495.0, 1600.0], "105 px rails");
+        assert_eq!(xs(CarbonGuide::Rail1440), [240.0, 425.0, 1495.0, 1680.0], "185 px rails");
+        assert_eq!(xs(CarbonGuide::Rail1600), [160.0, 425.0, 1495.0, 1760.0], "265 px rails");
+    }
+
+    #[test]
+    fn hiding_one_rail_keeps_shared_and_drawn_lines() {
+        let own = Guide { axis: GuideAxis::Vertical, at: 700.0 };
+        let mut g = vec![own];
+        CarbonGuide::Rail1280.set(&mut g, true);
+        CarbonGuide::Rail1440.set(&mut g, true);
+        assert_eq!(g.len(), 7, "the inner pair is shared: {g:?}");
+        CarbonGuide::Rail1280.set(&mut g, false);
+        assert!(!CarbonGuide::Rail1280.shown(&g) && CarbonGuide::Rail1440.shown(&g));
+        CarbonGuide::Rail1440.set(&mut g, false);
+        assert_eq!(g, [own]);
+    }
+
+    #[test]
+    fn a_takeover_holds_every_piece_with_its_own_size() {
+        let doc = campaign(&TAKEOVER_SIZES, 30.0);
+        assert!(doc.is_campaign());
+        let sizes: Vec<_> = (0..doc.scenes.len()).map(|i| doc.scene_stage(i)).map(|s| (s.width, s.height)).collect();
+        assert_eq!(sizes, TAKEOVER_SIZES);
+        assert!(doc.scenes.iter().all(|s| AD_SIZES.iter().any(|a| a.name == s.name)));
+        let billboard = doc.scene_movie(1);
+        assert!(!billboard.is_campaign());
+        assert_eq!((billboard.stage.width, billboard.stage.height, billboard.stage.fps, billboard.scenes.len()), (970, 250, 30.0, 1));
+    }
+}

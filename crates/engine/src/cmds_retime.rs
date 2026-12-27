@@ -187,7 +187,7 @@ fn join_pair(a: &Keyframe, b: &Keyframe) -> Result<Keyframe> {
     if others(a, ia) != others(b, ib) {
         return Err(EngineError::State(format!("the span at frame {shown} holds other artwork than the tween before it: Join Motion joins spans that differ only in the tweened object")));
     }
-    let m = ma.join(ta, a.duration, mb, tb).ok_or_else(|| EngineError::State("Join Motion can't join tweens with motion paths yet (unless one was split from the other): remove a path first".into()))?;
+    let m = ma.join(ta, a.duration, mb, tb).ok_or_else(|| EngineError::State("Join Motion can't join tweens with motion paths (unless one was split from the other): remove a path first".into()))?;
     let mut k = a.clone();
     k.duration = a.duration.saturating_add(b.duration);
     k.motion = Some(m);

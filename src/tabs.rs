@@ -255,7 +255,7 @@ pub fn window_title(app: &App) -> String {
         Some(t) => t.name,
         None => tr!("Untitled").to_string(),
     };
-    format!("AniCraft — {name}{}", if app.s.is_dirty() { " •" } else { "" }) // i18n-exempt: the product name and the document's
+    format!("trents ads · {name}{}", if app.s.is_dirty() { " •" } else { "" }) // i18n-exempt: the product name and the document's
 }
 
 /// Whether any open document has unsaved changes.
@@ -919,7 +919,7 @@ pub(crate) fn bar(app: &mut App, ui: &mut egui::Ui) -> Vec<Act> {
             }
             let place = match (&t.path, &t.imported) {
                 (Some(path), _) => path.display().to_string(),
-                (None, Some(from)) => tr!("Imported from {path}. Saving makes a new AniCraft document; the original is never changed.", path = from.display().to_string()),
+                (None, Some(from)) => tr!("Imported from {path}. Saving makes a new trents ads document; the original is never changed.", path = from.display().to_string()),
                 (None, None) => tr!("Not saved yet").to_string(),
             };
             let tip = if cut { format!("{}\n{place}", t.name) } else { place };
@@ -942,9 +942,12 @@ pub(crate) fn bar(app: &mut App, ui: &mut egui::Ui) -> Vec<Act> {
                 if item(ui, true, tr!("Close All")) {
                     acts.push(Act::close_group(&tabs, None));
                 }
-                ui.separator();
+                if !platform::shown_in_browser() {
+                    ui.separator();
+                }
                 // Only a file that is somewhere can be shown there.
-                if item(ui, t.path.is_some() && !platform::WEB, platform::reveal_label())
+                if !platform::shown_in_browser()
+                    && item(ui, t.path.is_some(), platform::reveal_label())
                     && let Some(path) = &t.path
                 {
                     acts.push(Act::Reveal(path.clone()));

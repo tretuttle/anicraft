@@ -47,7 +47,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Sound Settings",
             "",
             None,
-            "{layer?, frame?, sound?: id | null (null takes the sound off), sync?, repeat?, loop?, in_sec? (the in point: seconds into the sound where each play starts; null = its start), out_sec? (the out point: seconds into the sound where each play ends, after the in point; null = its end), effect?: none|left_channel|right_channel|fade_left_to_right|fade_right_to_left|fade_in|fade_out|custom (presets shape over the time the sound is heard; custom starts from the effect before), envelope?: [{at (seconds from where the sound is first heard), left (0–1), right (0–1)}…] (1–16 points; makes the effect custom)}",
+            "{layer?, frame?, sound?: id | null (null takes the sound off), sync?, repeat?, loop?, in_sec? (the in point: seconds into the sound where each play starts; null = its start), out_sec? (the out point: seconds into the sound where each play ends, after the in point; null = its end), effect?: none|left_channel|right_channel|fade_left_to_right|fade_right_to_left|fade_in|fade_out|custom (presets shape over the time the sound is heard; custom starts from the effect before), envelope?: [{at (seconds from where the sound is first heard), left (0 to 1), right (0 to 1)}…] (1 to 16 points; makes the effect custom)}",
             true,
             set,
         ),
@@ -61,7 +61,7 @@ pub fn specs() -> Vec<CommandSpec> {
             split,
         ),
         c("layer.toggle_mute", "Mute/Unmute Layer", "", None, "{layer?} (its sounds, and those in the symbols on it, go silent in playback and every export)", true, toggle_mute),
-        c("layer.set_volume", "Layer Volume", "", None, "{volume? (0–1: the layer's sounds and those in the symbols on it), muted?, layer?}", true, set_volume),
+        c("layer.set_volume", "Layer Volume", "", None, "{volume? (0 to 1: the layer's sounds and those in the symbols on it), muted?, layer?}", true, set_volume),
         c("sound.remove", "Remove Sound", "", None, "{layer?, frame?}", true, |s, p| set(s, &with_null_sound(p))),
         c("sound.delete", "Delete Sound", "", None, "{sound} (from the library and every keyframe that uses it)", true, delete),
         c("sound.rename", "Rename Sound", "", None, "{sound, name}", true, rename),
@@ -151,7 +151,7 @@ pub(crate) fn import_to_stage(s: &mut Session, path: &Path) -> Result<Value> {
 /// Custom envelope points from `[{at, left, right}…]` (or `[[at, left, right]…]`): seconds
 /// from the sound's start, volumes `0..=1`.
 fn envelope_param(v: &Value) -> Result<Vec<EnvelopePoint>> {
-    let bad = || EngineError::Param(format!("param 'envelope' must be 1 to {MAX_ENVELOPE_POINTS} points [{{at (seconds, 0–{MAX_ENVELOPE_SECONDS}), left (0–1), right (0–1)}}…]"));
+    let bad = || EngineError::Param(format!("param 'envelope' must be 1 to {MAX_ENVELOPE_POINTS} points [{{at (seconds, 0 to {MAX_ENVELOPE_SECONDS}), left (0 to 1), right (0 to 1)}}…]"));
     let list = v.as_array().filter(|a| (1..=MAX_ENVELOPE_POINTS).contains(&a.len())).ok_or_else(bad)?;
     let mut out = Vec::with_capacity(list.len());
     for item in list {
@@ -460,7 +460,7 @@ fn set_volume(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let muted = opt_bool(p, "muted")?;
     if volume.is_none() && muted.is_none() {
-        return Err(EngineError::Param("pass 'volume' (0–1), 'muted' or both".into()));
+        return Err(EngineError::Param("pass 'volume' (0 to 1), 'muted' or both".into()));
     }
     let layer = s.layer_mut(opt_u64(p, "layer")?.map(anicraft_doc::LayerId))?;
     if layer.kind == LayerKind::Folder {

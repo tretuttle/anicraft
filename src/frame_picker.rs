@@ -506,7 +506,7 @@ pub fn panel(app: &mut App, ui: &mut egui::Ui) {
                 app.frame_picker.from = if app.frame_picker.keys_only { 0 } else { from.saturating_sub(PAGE) };
             }
             if let (Some(a), Some(b)) = (rows.first(), rows.last()) {
-                ui.label(text(Type::Data, tr!("{first}–{last} of {total}", first = a.frame + 1, last = b.frame + 1, total = total)));
+                ui.label(text(Type::Data, tr!("{first} to {last} of {total}", first = a.frame + 1, last = b.frame + 1, total = total)));
             }
             if ui.add_enabled(next.is_some(), egui::Button::new(tr!("Later"))).on_hover_text(tr!("The frames after these")).named(tr!("Later frames")).clicked()
                 && let Some(n) = next

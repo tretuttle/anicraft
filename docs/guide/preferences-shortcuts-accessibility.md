@@ -1,114 +1,39 @@
 # Preferences, shortcuts, accessibility and languages
 
-This chapter shows how to make AniCraft yours: its preferences, your own keyboard shortcuts, the
+This chapter shows how to make trents ads yours: its preferences, your own keyboard shortcuts, the
 command palette, working with the keyboard or a screen reader, and the interface language.
 
 On macOS, press ⌘ where this guide says Ctrl, and ⌥ where it says Alt.
 
 ## Preferences
 
-Open Preferences with **Edit › Preferences…** (**Ctrl+U**) on Windows and Linux. On macOS the
-window is called Settings and lives in the application menu: **AniCraft › Settings…** (**⌘,**,
-and **⌘U** works too).
+Open Preferences with **Edit › Preferences…** (**Ctrl+U**) on Windows and Linux. On macOS
+press **⌘U** or **⌘,**.
 
 There is no OK button. Every change shows at once, and **Esc** closes the window. The line at the
-bottom says which system you are on and where your settings are kept.
+bottom says where your settings are kept.
 
-![The Preferences window with its Appearance, Stage, Timeline, Test Movie, Files and Safety sections](images/preferences.png)
+![The Preferences window with its Appearance and Stage sections](images/preferences.png)
 
 ### Appearance
 
 * **Language**: the language of menus, panels and dialogs. See
   [Interface languages](#interface-languages) below.
-* **Theme**: **Dark (Graphite)** (the default, which still switches to High contrast while
-  your computer asks for more contrast), **Follow system**, **Light** or **High contrast**.
+* **Theme**: **Dark (trents ads)** (the default, which still switches to High contrast while
+  your computer asks for more contrast), **Dark (Graphite)**, **Follow system**, **Light** or **High contrast**.
   Follow system is light or dark as your computer's apps are, and switches to High
   contrast while your computer asks for more contrast; it changes within a few seconds of your
-  system, without a restart. The note under it says what your system is set to right now. A theme
+  system, without a reload. The note under it says what your system is set to right now. A theme
   you pick by hand stays whatever the system says, and every theme applies as soon as you click it.
-  Themes you made or downloaded are listed under these: see [Themes of your own](#themes-of-your-own).
+  * **Dark (trents ads)**: charcoal panels with coral and amber.
   * **Dark (Graphite)**: graphite panels, with colour where it means something.
   * **Light**: light grey panels and near-black text, for bright rooms and for eyes that find dark
     interfaces hard to read. Timeline blocks keep their colours (mint artwork, violet classic
     tweens, amber shape tweens, sky-blue motion tweens) in deeper tones that stand out on light
     grey.
   * **High contrast**: see [High contrast](#high-contrast) below.
-* **Interface font** and **Data font**: the bundled typefaces, or any font installed on your
-  computer. The data font shows numbers, timecode, rulers and shortcuts, so only monospaced
-  families are listed for it. The **Preview** row shows both.
 * **Interface scale**: from 75 % to 200 %, on top of your system's display scaling. The new size
   applies when you let go of the slider.
-
-### Themes of your own
-
-A theme is a small text file that gives colours to the interface's **roles**: the panels, the
-text, the accent, the timeline's blocks and so on. You don't need to rebuild anything: put the
-file in the themes folder and pick it.
-
-1. Open **Preferences › Appearance › Theme** and click **Export Current Theme**. AniCraft writes
-   the look you are using, every colour of it, to `my-theme.json` in the themes folder and lists
-   it under the built-in themes.
-2. Click **Open Themes Folder** and open the file in any text editor. Change some colours, and
-   give it a name.
-3. Click **Reload**. The list is read again, and if your theme is the one in use, the whole
-   interface redraws with the new colours at once.
-
-A theme only needs the colours it changes. This one is complete:
-
-```json
-{
-  "anicraft_theme": 1,
-  "name": "Ember",
-  "author": "Your name",
-  "base": "dark",
-  "colors": {
-    "chrome": "#1a1418",
-    "panel": "#221a20",
-    "panel_alt": "#2a2028",
-    "header": "#352833",
-    "hover": "#453441",
-    "active": "#5a4354",
-    "field": "#150f13",
-    "border": "#44333f",
-    "text": "#f2e9ee",
-    "text_dim": "#c2b1bb",
-    "text_faint": "#a8959f",
-    "icon": "#c9b6c0",
-    "icon_accent": "#d6336c59",
-    "accent": "#d6336c",
-    "accent_end": "#f08c2e",
-    "accent_dim": "#5a1f38",
-    "accent_text": "#ff8fb3"
-  }
-}
-```
-
-* `anicraft_theme` is always `1` for now.
-* `base` is `dark`, `light` or `high-contrast`: the built-in theme yours starts from. Every
-  colour you leave out keeps that theme's value. Use `light` when your text is darker than your
-  panels.
-* `colors` gives each role a colour as `#rrggbb`. An exported theme lists every role there is;
-  the names say what they colour (`panel`, `text`, `accent`, `span` for a timeline span holding
-  artwork, `tween`, `playhead`, `onion_past`…).
-* **`icon_accent`** fills the closed shapes of the icons with a second colour, under their
-  outlines. Add two more digits for how solid it is (`59` is about a third), so the outline stays
-  clear. Leave it out for plain outline icons.
-* **`accent_end`** turns the thin accent bars (beside panel titles, under the active tab) into a
-  gradient from `accent` to this colour. Leave it out for a flat bar.
-
-**A theme that would be hard to read is not used.** AniCraft measures the contrast of each pair
-of colours it draws together. Text needs 4.5:1 against what it sits on, and icons and the focus
-ring need 3:1 (WCAG AA). A theme that falls short stays in the list, greyed out, with a line that
-says which colours to change, for example *"text_dim on panel has a contrast of 2.47:1; it needs
-4.5:1"*. The same happens for a mistyped role name or a colour that isn't written as `#rrggbb`: the
-theme is refused whole, never applied in part. If the theme you are using stops passing after an
-edit, AniCraft shows the built-in theme it is based on until you mend the file and click
-**Reload**.
-
-The themes folder is `themes` in the settings folder shown at the bottom of Preferences (in a
-portable copy, `data/themes` beside the app). To check a file without opening AniCraft, run
-`anicraft --check-theme my-theme.json` in a terminal; to try one for a single session,
-`anicraft --theme my-theme.json`. The browser version has the built-in themes only.
 
 ### Stage
 
@@ -119,11 +44,8 @@ portable copy, `data/themes` beside the app). To check a file without opening An
     scenes can stutter.
   * **Background**: always drawn off to the side. The window never waits, but the picture can
     trail by a frame.
-* **Renderer**: **Graphics card (GPU)**, the default, or **CPU (reference)**. The picture is the
-  same either way. The note below says which graphics card is drawing, or why the CPU took over.
-  Exports always use the CPU renderer.
 
-Both settings are also in **View › Stage Rendering**, so you can switch without opening
+The same setting is in **View › Stage Rendering**, so you can switch without opening
 Preferences.
 
 * **Selection**: **The marquee takes objects it touches** is on to begin with: a box dragged
@@ -131,19 +53,9 @@ Preferences.
   it reaches. Turn it off to select only the objects that are wholly inside the box. Shapes
   drawn without Object Drawing are cut at the box's edges either way.
 
-* **Window graphics**: how the whole window is drawn. **Automatic** (the default) tries the best
-  way for your computer first and the next one if it doesn't work. If the window flickers or
-  goes black, choose another way: **DirectX 12**, **Vulkan** or **OpenGL** on Windows, **Metal**
-  or **OpenGL** on a Mac, **Vulkan** or **OpenGL** on Linux. A change takes effect the next time
-  AniCraft starts. The note below names the start-up log to attach to a bug report.
-
-### Timeline, Test Movie, Files and Safety
+### Timeline, Sound, Files and Safety
 
 * **Timeline › Extra start gap** adds room before frame 1, on top of the room the playhead needs.
-* **Test Movie › Play Test Movie in a window of its own**: on by default. Turn it off to have the
-  movie float inside the editor instead.
-* **Files › File dialogs**: use your system's open and save dialogs. Turn this off on a Linux
-  desktop without a desktop portal, and AniCraft asks for a path instead.
 * **Files › Autosave** keeps a recovery copy of unsaved work. Choose how often (**Every** 30
   seconds to 10 minutes, 1 minute by default) and **Or after** a number of changes (25 by
   default; 0 means by time only). Copies are written in the background, so drawing never waits.
@@ -152,15 +64,11 @@ Preferences.
 
 ### About
 
-**About** shows AniCraft's version, whether this copy is installed or portable (see
-[Portable copies](getting-started.md#portable-copies)), and every folder it keeps things in
-(preferences, autosave, logs, plug-ins, templates and the offline user guide), each with an
-**Open** button. Run from an AppImage on Linux, it also adds AniCraft to your applications menu or
-removes it again.
+**About** shows the version and where preferences and recovery copies are kept.
 
-Preferences also keep your shortcuts, onion skin options, Publish presets, recent files and
+Preferences also keep your shortcuts, onion skin options, Publish presets and
 whether the start screen shows. The start screen has its own checkbox: **Show this screen when
-AniCraft starts**.
+trents ads starts**.
 
 ## Keyboard shortcuts
 
@@ -184,12 +92,12 @@ Each action has a **Reset** button that puts back its default keys (the tooltip 
 are). **Reset all…** at the top puts every shortcut back, after asking.
 
 Changes save as you go. Only the shortcuts you changed are stored, so every action you never
-touched keeps following AniCraft's defaults when they improve in a later version. Menus, tooltips
+touched keeps following trents ads' defaults when they improve in a later version. Menus, tooltips
 and the command palette always show the keys in effect, including yours.
 
 ### When a key is already taken
 
-If the key you press belongs to another action, AniCraft says so, for example "F5 is already used
+If the key you press belongs to another action, trents ads says so, for example "F5 is already used
 by Frame". You can then:
 
 * choose **Use it for** (your action) to move the key over, so the other action loses it, or
@@ -206,7 +114,6 @@ lists them as **fixed** and won't assign them to anything else:
 | **F1** | help for what you are pointing at (see [Using this guide](using-this-guide.md#help-for-what-youre-working-on)) |
 | **Ctrl+Alt+Shift+K** | the shortcut editor |
 | **Ctrl+U**, **Ctrl+,** | Preferences |
-| **Ctrl+Q** | quitting |
 | **Enter** | play and stop |
 | **Esc** | cancelling |
 | **Space** | panning with any tool (hold it and drag) |
@@ -220,12 +127,12 @@ The command palette finds anything by name, so you never have to remember where 
 2. Type part of a name: "keyframe", "onion", "export gif", "pen".
 3. Use **Up** and **Down** to choose, **Enter** to run it and **Esc** to close.
 
-The palette lists every menu command, every tool, view settings and your installed plug-ins, each
-with its current shortcut.
+The palette lists every menu command, every tool and view settings, each with its current
+shortcut.
 
 ## Accessibility
 
-AniCraft aims to work with the keyboard alone, with a screen reader, at large sizes and in high
+trents ads aims to work with the keyboard alone, with a screen reader, at large sizes and in high
 contrast.
 
 ### Moving around with the keyboard
@@ -262,7 +169,7 @@ Elements on locked layers are listed but can't be selected.
 With the timeline focused, **Left** and **Right** move the playhead one frame, and **Up** and
 **Down** move to the layer above or below. **Shift+Up** and **Shift+Down** select one more layer
 (or one fewer), and the status bar says how many are selected. Each move is announced, for example "Frame 12 · Ball ·
-Frames 1–24: keyframe · motion tween". The usual keys work too: **,** and **.** for the previous
+Frames 1 to 24: keyframe · motion tween". The usual keys work too: **,** and **.** for the previous
 and next frame, **Home** and **End**, and **F5**, **F6** and **F7** to insert.
 
 ### The menu bar with the keyboard
@@ -276,15 +183,15 @@ On Windows and Linux:
 4. **Enter** runs the item. **Esc** closes the menu; press it again to leave the menu bar.
 
 You can also open a menu directly: **Alt+F** File, **Alt+E** Edit, **Alt+V** View, **Alt+I**
-Insert, **Alt+M** Modify, **Alt+C** Commands, **Alt+O** Control, **Alt+W** Window and **Alt+H**
+Insert, **Alt+M** Modify, **Alt+C** Control, **Alt+W** Window and **Alt+H**
 Help. If you bind one of these to something else in the shortcut editor, your binding wins.
 
-On macOS the menu bar has no keyboard route yet. Use **⌘K**: the command palette reaches every
+On macOS the menu bar has no keyboard route. Use **⌘K**: the command palette reaches every
 menu command.
 
 ### Screen readers
 
-AniCraft works with the screen reader built into your system: Narrator (or NVDA) on Windows,
+trents ads works with the screen reader built into your system: Narrator (or NVDA) on Windows,
 VoiceOver on macOS and Orca on Linux.
 
 * Every button, toggle, field, slider, menu and list row has a name. Icon buttons are named with
@@ -295,18 +202,14 @@ VoiceOver on macOS and Orca on Linux.
 * While the stage has focus, its elements are read as a list: "ball · Graphic: Ball", "Text:
   Hello", "Rectangle", each with its layer, position and size, and whether it is selected. Give
   instances a name in Properties to hear them by name.
-* The active layer's frames are read as a list of spans, such as "Frames 1–24: keyframe · motion
+* The active layer's frames are read as a list of spans, such as "Frames 1 to 24: keyframe · motion
   tween · label “walk”". Activating one moves the playhead there.
-* The status bar is read aloud after each action ("Deleted layer — Ctrl+Z to undo") without
+* The status bar is read aloud after each action ("Deleted layer. Ctrl+Z to undo") without
   moving your focus.
-
-These names and roles are checked by automated tests on every change. Full sessions with each
-screen reader on real machines are still to be done, so the exact phrasing may differ from reader
-to reader. Tell us what you find (see [Troubleshooting and FAQ](troubleshooting-and-faq.md)).
 
 ### High contrast
 
-With **Theme › Follow system**, AniCraft switches to high contrast within a few seconds when you
+With **Theme › Follow system**, trents ads switches to high contrast within a few seconds when you
 turn on:
 
 * **Windows**: a contrast theme (Settings › Accessibility › Contrast themes).
@@ -322,11 +225,9 @@ contrast** by hand to keep that look whatever the system says.
 ### Larger interface
 
 Set **Preferences › Appearance › Interface scale** up to 200 %. The stage refits, the tools column
-scrolls, and the timeline header scrolls sideways (**Shift** and the mouse wheel). To try a look
-for one session without saving it, start AniCraft from a terminal with
-`anicraft --theme high-contrast --scale 200` (or `--theme light`, `--theme dark`).
+scrolls, and the timeline header scrolls sideways (**Shift** and the mouse wheel).
 
-### Not there yet
+### Limits
 
 * The Motion Editor's graph needs a pointer. Its values and eases can be edited in the property
   list beside it.
@@ -335,23 +236,6 @@ for one session without saving it, start AniCraft from a terminal with
 
 ## Interface languages
 
-Choose a language in **Preferences › Appearance › Language**. It is the first setting in the
-window, so you can find it even when you can't read the current language, and each language is
-listed in its own name. **System language** (the default) follows your computer, or your browser
-in the web version. A change shows at once.
+Choose a language in **Preferences › Appearance › Language**. **System language** (the default) follows your browser.
 
-What is translated: menus, panels, the timeline, Properties, tool options, dialogs, tooltips,
-status messages and the names screen readers announce.
-
-What stays as it is: your documents (layer, symbol and scene names), the file format, and the
-command line and assistant tools described in [Working headless](working-headless.md), so scripts
-behave the same everywhere. Error messages, import reports and the text of confirmations are
-still in English for now.
-
-Today AniCraft's interface is in English only. Translations come from the Craft family's shared
-translation catalogues, which don't have an AniCraft catalogue yet; Preferences says so when your
-build has no other languages. If you would like to translate AniCraft, open an issue on
-[GitHub](https://github.com/storytold/AniCraft/issues).
-
-To start in a language for one run, without saving it, use `anicraft --lang <code>` (for example
-`--lang de`), or `--lang auto` for the system language.
+The interface is in English.

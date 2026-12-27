@@ -55,10 +55,10 @@ pub fn specs() -> Vec<CommandSpec> {
     static DOCS: std::sync::OnceLock<[String; 4]> = std::sync::OnceLock::new();
     let [create_doc, edit_doc, style_doc, paragraph_doc] = DOCS.get_or_init(|| {
         [
-            format!("{{text (may be empty for an input field), type?: static|dynamic|input, x?, y? (top-left; default: centred), width?, {CHAR_KEYS}, {PARA_KEYS}, runs?: [{{chars, …character keys}}] (styles of the text's characters in order; unset keys take the style above), paragraphs?: [{{…paragraph keys}}] (one per line of the text)}} (ADR 0085)"),
+            format!("{{text (may be empty for an input field), type?: static|dynamic|input, x?, y? (top-left; default: centred), width?, {CHAR_KEYS}, {PARA_KEYS}, runs?: [{{chars, …character keys}}] (styles of the text's characters in order; unset keys take the style above), paragraphs?: [{{…paragraph keys}}] (one per line of the text)}}"),
             format!("{{text? (the runs follow the change: typed characters continue the style before them), runs?, paragraphs? (as text.create: replace the styles), width? (px, wraps; null: one line per paragraph), {CHAR_KEYS} (every character), {PARA_KEYS} (every paragraph)}} on the selected text"),
-            format!("{{start?, end? (characters; default: all), {CHAR_KEYS}}} styles those characters of the selected text, splitting and joining its runs (ADR 0085)"),
-            format!("{{start?, end? (characters; default: all), {PARA_KEYS}}} sets the layout of the paragraphs those characters touch in the selected text (ADR 0085)"),
+            format!("{{start?, end? (characters; default: all), {CHAR_KEYS}}} styles those characters of the selected text, splitting and joining its runs"),
+            format!("{{start?, end? (characters; default: all), {PARA_KEYS}}} sets the layout of the paragraphs those characters touch in the selected text"),
         ]
     });
     vec![
@@ -66,20 +66,20 @@ pub fn specs() -> Vec<CommandSpec> {
         c("text.edit", "Edit Text", "", None, edit_doc.as_str(), true, |s, p| s.each_layer(false, |s| edit(s, p))),
         c("text.style", "Text Character Style", "", None, style_doc.as_str(), true, |s, p| s.each_layer(false, |s| style_range(s, p))),
         c("text.paragraph", "Text Paragraph Style", "", None, paragraph_doc.as_str(), true, |s, p| s.each_layer(false, |s| paragraph_range(s, p))),
-        c("text.styles", "Text Styles", "", None, "{start?, end? (characters; default: all)} of the first selected text: its runs, paragraphs, and what those characters share (a mixed value is null) (ADR 0085)", false, styles_of),
+        c("text.styles", "Text Styles", "", None, "{start?, end? (characters; default: all)} of the first selected text: its runs, paragraphs, and what those characters share (a mixed value is null)", false, styles_of),
         c("text.fonts", "Fonts", "", None, "{}", false, fonts),
         c(
             "text.attach_path",
             "Attach Text to Path",
             "Modify/Text",
             None,
-            "{path?: element id of a shape (default: the other selected element, a shape), x?, y? (pick the shape at this stage point instead), offset? (px along the path; default by the text's alignment: its start, middle or end), flip?: bool} sets the selected static text along a copy of the shape's outline (its first contour); the shape stays as it is (ADR 0070)",
+            "{path?: element id of a shape (default: the other selected element, a shape), x?, y? (pick the shape at this stage point instead), offset? (px along the path; default by the text's alignment: its start, middle or end), flip?: bool} sets the selected static text along a copy of the shape's outline (its first contour); the shape stays as it is",
             true,
             attach_path as crate::RunFn,
         ),
-        c("text.path", "Text on Path", "", None, "{offset? (px along the path), flip?: bool (along the path backwards, on its other side), release?: bool (back to lines of text where it starts)} on the selected text on a path (ADR 0070)", true, |s, p| s.each_layer(false, |s| set_path(s, p))),
-        c("text.release_path", "Release Text from Path", "Modify/Text", None, "{} the selected text on a path goes back to lines of text (ADR 0070)", true, |s, _| s.each_layer(false, |s| set_path(s, &json!({"release": true})))),
-        c("text.field", "Text Type", "", None, "{type?: static|dynamic|input, lines?: single|multiline|multiline_no_wrap|password (input only), width?, height? (the field's box, px), selectable?, border?, background?, border_color?, background_color?, max_chars? (input; 0: no limit), variable? (kept, not run), embed?: characters whose glyph outlines the HTML export carries for this field's font, so text a script sets is drawn in it where the font's licence allows (\"\": none; ADR 0107)} on the selected text; dynamic and input fields are named with instance.set_name and scripted in Test Movie and the HTML export (ADR 0066)", true, |s, p| s.each_layer(false, |s| set_field(s, p))),
+        c("text.path", "Text on Path", "", None, "{offset? (px along the path), flip?: bool (along the path backwards, on its other side), release?: bool (back to lines of text where it starts)} on the selected text on a path", true, |s, p| s.each_layer(false, |s| set_path(s, p))),
+        c("text.release_path", "Release Text from Path", "Modify/Text", None, "{} the selected text on a path goes back to lines of text", true, |s, _| s.each_layer(false, |s| set_path(s, &json!({"release": true})))),
+        c("text.field", "Text Type", "", None, "{type?: static|dynamic|input, lines?: single|multiline|multiline_no_wrap|password (input only), width?, height? (the field's box, px), selectable?, border?, background?, border_color?, background_color?, max_chars? (input; 0: no limit), variable? (kept, not run), embed?: characters whose glyph outlines the HTML export carries for this field's font, so text a script sets is drawn in it where the font's licence allows (\"\": none)} on the selected text; dynamic and input fields are named with instance.set_name and scripted in Test Movie and the HTML export", true, |s, p| s.each_layer(false, |s| set_field(s, p))),
     ]
 }
 
@@ -737,8 +737,8 @@ fn create(s: &mut Session, p: &Value) -> Result<Value> {
         let (b, n, _) = lay_out_block(&TextBlock { field: Some(f), box_width: bw, box_height: bh, ..block })?;
         (b, n)
     };
-    let x = opt_f32(p, "x")?.unwrap_or((s.doc.stage.width as f32 - block.box_width) * 0.5);
-    let y = opt_f32(p, "y")?.unwrap_or((s.doc.stage.height as f32 - block.box_height) * 0.5);
+    let x = opt_f32(p, "x")?.unwrap_or((s.stage().width as f32 - block.box_width) * 0.5);
+    let y = opt_f32(p, "y")?.unwrap_or((s.stage().height as f32 - block.box_height) * 0.5);
     let id = ElementId(s.doc.alloc_id());
     let out = json!({"element": id.0, "font": block.font, "width": block.box_width, "height": block.box_height, "runs": block.runs.len().max(1), "note": note});
     remember(s, &block);

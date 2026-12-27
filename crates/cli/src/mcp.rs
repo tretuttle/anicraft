@@ -243,18 +243,18 @@ pub fn call_tool_in<H: Host + ?Sized>(h: &mut H, name: &str, args: &Value, roots
             if frame >= s.frame_count() {
                 return Ok(text_result(&Value::String(format!("frame {frame} is past the end: the scene has {} frames (0 to {})", s.frame_count(), s.frame_count().saturating_sub(1))), true));
             }
-            let stage = s.doc.stage;
+            let stage = s.stage();
             let largest = stage.width.max(stage.height).max(1) as f32;
             let scale = match args.get("scale") {
                 None | Some(Value::Null) => 0.5,
                 Some(v) => v.as_f64().filter(|x| x.is_finite() && *x > 0.0 && *x <= 4.0).ok_or("\"scale\" must be a number above 0, up to 4")? as f32,
             };
             let scale = scale.min(MAX_PICTURE_EDGE / largest);
-            let movie_frame = s.doc.scene_start(s.scene).saturating_add(frame);
+            let movie = s.doc.scene_movie(s.scene);
             // A frame cut short by its allowance of work is said to be (ADR 0128).
             let cut = anicraft_engine::left_out::LeftOut::default();
-            let dl = cut.evaluate(&s.doc, movie_frame);
-            let png = anicraft_render::render(&dl, &anicraft_render::View::stage(&s.doc, scale)).and_then(|(p, _)| p.encode_png()).map_err(|e| e.to_string())?;
+            let dl = cut.evaluate(&movie, frame);
+            let png = anicraft_render::render(&dl, &anicraft_render::View::stage(&movie, scale)).and_then(|(p, _)| p.encode_png()).map_err(|e| e.to_string())?;
             let mut caption = format!("Frame {frame} of scene {} at {:.0}% ({}×{} stage).", s.scene, scale * 100.0, stage.width, stage.height);
             if cut.any() {
                 caption.push_str(" Not the whole frame: ");

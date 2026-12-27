@@ -75,7 +75,7 @@ fn break_apart_to_layers(s: &mut Session, _: &Value) -> Result<Value> {
         return Err(EngineError::State(format!("'{}' is a mask, a guide or a layer under one: put the instance on an ordinary layer first, so its layers have somewhere to go", layer.name)));
     }
     if sym.timeline.layers.iter().any(|l| l.kind == LayerKind::Armature) {
-        return Err(EngineError::State(format!("“{}” holds an armature, which can't be placed by an instance's transform yet: edit the symbol instead", sym.name)));
+        return Err(EngineError::State(format!("“{}” holds an armature, which can't be placed by an instance's transform: edit the symbol instead", sym.name)));
     }
     if sym.timeline.layers.iter().any(|l| l.rig_parent.is_some()) {
         return Err(EngineError::State(format!("“{}” has layers linked by layer parenting, which the copies can't keep: remove the links, or edit the symbol instead", sym.name)));

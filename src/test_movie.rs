@@ -193,7 +193,7 @@ impl TestMovie {
 pub fn open(app: &mut App) {
     app.playing = false;
     app.sound.stop();
-    let doc = app.s.doc.clone();
+    let doc = app.s.shown_movie();
     let mut runner = ScriptRunner::new(&app.s.plugins);
     // Each run draws its own Math.random() numbers; the player itself stays deterministic.
     let seed = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);
@@ -336,7 +336,7 @@ pub fn viewport_id() -> egui::ViewportId {
 }
 
 fn title(tm: &TestMovie) -> String {
-    tr!("Test Movie — {name}", name = tm.name.as_deref().unwrap_or(tr!("Untitled")))
+    tr!("Test Movie · {name}", name = tm.name.as_deref().unwrap_or(tr!("Untitled")))
 }
 
 /// Test Movie in a window of its own: an immediate viewport, drawn in the editor's frame with
@@ -642,7 +642,7 @@ fn body(tm: &mut TestMovie, plugins: &anicraft_engine::plugins::Registry, out: &
         // time they pass; the Output's first lines say which and why.
         if tm.skipped > 0 {
             let what = trn!("{n} frame script doesn't run", "{n} frame scripts don't run", tm.skipped);
-            ui.label(text(Type::Caption, what).color(T.error)).on_hover_text(tr!("Kept with the document, but outside the ActionScript 3.0 subset AniCraft runs (or on a timeline that doesn't run scripts). The first Output lines say why; the Actions panel shows each problem in place."));
+            ui.label(text(Type::Caption, what).color(T.error)).on_hover_text(tr!("Kept with the document, but outside the ActionScript 3.0 subset trents ads runs (or on a timeline that doesn't run scripts). The first Output lines say why; the Actions panel shows each problem in place."));
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.add_enabled(n > 0, egui::Button::new(tr!("Clear"))).clicked() {

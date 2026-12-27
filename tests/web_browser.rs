@@ -351,7 +351,8 @@ fn downloaded(dir: &Path, t: &mut DevTools) -> Vec<(String, Vec<u8>)> {
         t.pump(Duration::from_millis(100));
     }
     assert!(begun.iter().all(|(guid, _)| done.contains(guid)), "a download did not finish: {begun:?}");
-    begun.into_iter().map(|(_, name)| (name.clone(), std::fs::read(dir.join(&name)).unwrap_or_else(|e| panic!("the download {name}: {e}")))).collect()
+    // Each is stored under its own id: two documents may have one name.
+    begun.into_iter().map(|(guid, name)| (name.clone(), std::fs::read(dir.join(&guid)).unwrap_or_else(|e| panic!("the download {name}: {e}")))).collect()
 }
 
 /// Waits until the editor runs on the page (its loading text is gone), and gives it the keyboard.
@@ -381,12 +382,41 @@ fn zip_entries(zip: &[u8]) -> usize {
     zip.windows(4).rposition(|w| w == b"PK\x05\x06").and_then(|at| zip.get(at + 10..at + 12)).map_or(0, |n| usize::from(u16::from_le_bytes([n[0], n[1]])))
 }
 
+/// More than a browser's local storage takes.
+const LARGE: u64 = 6 * 1024 * 1024;
+
+/// The size of the largest recovery copy in the site's database, read as any page could (0: none).
+fn copy_bytes(t: &mut DevTools) -> u64 {
+    t.eval("window.anicraftCopies = null; (async () => { const has = (await indexedDB.databases()).some((d) => d.name === 'anicraft.recovery'); if (!has) return 0; const db = await new Promise((ok, no) => { const r = indexedDB.open('anicraft.recovery'); r.onsuccess = () => ok(r.result); r.onerror = no; }); const all = await new Promise((ok, no) => { const r = db.transaction('docs').objectStore('docs').getAll(); r.onsuccess = () => ok(r.result); r.onerror = no; }); db.close(); return Math.max(0, ...all.map((d) => d.byteLength)); })().then((n) => (window.anicraftCopies = n), () => (window.anicraftCopies = -1)); true");
+    for _ in 0..100 {
+        if let Some(n) = t.eval("window.anicraftCopies").as_u64() {
+            return n;
+        }
+        t.pump(Duration::from_millis(50));
+    }
+    panic!("the site's database did not answer");
+}
+
+/// Waits (up to 30 s) for a recovery copy of at least `bytes`; returns the largest one's size.
+fn wait_for_copy(t: &mut DevTools, bytes: u64) -> u64 {
+    let until = Instant::now() + Duration::from_secs(30);
+    loop {
+        let n = copy_bytes(t);
+        if n >= bytes || Instant::now() >= until {
+            return n;
+        }
+        // The pointer moving keeps frames coming, as an artist at work does.
+        t.call("Input.dispatchMouseEvent", json!({"type": "mouseMoved", "x": 700, "y": 300}));
+        t.pump(Duration::from_millis(300));
+    }
+}
+
 #[test]
 #[ignore = "needs the built web/ folder and Chrome, Chromium or Edge: run scripts/web-check.sh"]
 fn an_artist_can_work_in_a_real_browser() {
     let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let web = std::env::var_os("ANICRAFT_WEB_DIR").map_or_else(|| repo.join("web"), PathBuf::from);
-    for f in ["index.html", "anicraft.js", "anicraft_bg.wasm"] {
+    for f in ["index.html", "studio.js", "anicraft.js", "anicraft_bg.wasm"] {
         assert!(web.join(f).is_file(), "{} is missing: build the web editor first (scripts/build-web.sh)", web.join(f).display());
     }
     let dir = std::env::temp_dir().join(format!("anicraft-web-check-{}", std::process::id()));
@@ -397,7 +427,7 @@ fn an_artist_can_work_in_a_real_browser() {
     let (_browser, ws) = launch(&dir);
     let mut t = DevTools::connect(&ws);
     let target = t.call("Target.createTarget", json!({"url": "about:blank"}))["targetId"].clone();
-    t.call("Browser.setDownloadBehavior", json!({"behavior": "allow", "downloadPath": got.display().to_string(), "eventsEnabled": true}));
+    t.call("Browser.setDownloadBehavior", json!({"behavior": "allowAndName", "downloadPath": got.display().to_string(), "eventsEnabled": true}));
     let session = t.call("Target.attachToTarget", json!({"targetId": target, "flatten": true}))["sessionId"].as_str().expect("a session").to_string();
     t.session = Some(session);
     for domain in ["Page.enable", "Runtime.enable", "DOM.enable"] {
@@ -416,15 +446,31 @@ fn an_artist_can_work_in_a_real_browser() {
     let (name, saved) = &first[0];
     let sample: Value = serde_json::from_slice(saved).expect("the saved document is the .anicraft JSON");
 
-    // Preferences are kept in the site's storage (#56): the saved file is now a recent one.
-    let prefs = t.eval("localStorage.getItem('anicraft.prefs')");
-    assert!(prefs.as_str().is_some_and(|p| p.contains(name.as_str())), "the preferences in the site's storage list the saved file as recent: {prefs}");
+    // Preferences are kept in the site's storage (#56): the brush size is remembered. A file
+    // can't be opened again by its name, so none is listed as recent.
+    let prefs = "localStorage.getItem('anicraft.prefs') || ''";
+    let before = t.eval(prefs);
+    t.key("b", "KeyB", 66, false, Some("b"));
+    t.key("]", "BracketRight", 221, false, Some("]"));
+    let until = Instant::now() + Duration::from_secs(10);
+    while t.eval(prefs) == before && Instant::now() < until {
+        t.pump(Duration::from_millis(100));
+    }
+    let after = t.eval(prefs);
+    assert!(after != before, "the site's storage keeps the preferences: {after}");
+    assert!(!after.as_str().unwrap_or_default().contains(name.as_str()), "no recent file is kept: {after}");
+    t.key("v", "KeyV", 86, false, Some("v"));
 
     // Open (#55): another document that happens to have the open one's name, as a backup in
     // another folder does. It opens; saving it downloads it, not the first one again.
     let other = dir.join("other").join(name);
     std::fs::create_dir_all(other.parent().expect("its folder")).expect("a folder");
-    std::fs::copy(repo.join("crates/engine/tests/fixtures/armature-v3-shape.anicraft"), &other).expect("the fixture document");
+    // The sample with a stage of another size: its active layer takes an import. Edited as text,
+    // because the format reads its paths before the document that refers to them.
+    let text = std::str::from_utf8(saved).expect("the saved document is text");
+    let width = |w: u32| format!("\"width\": {w}");
+    assert_eq!(text.matches(&width(1280)).count(), 1, "only the stage is 1280 wide");
+    std::fs::write(&other, text.replacen(&width(1280), &width(641), 1)).expect("the other document");
     t.ctrl('o');
     t.choose(&other);
     t.ctrl('s');
@@ -473,17 +519,34 @@ fn an_artist_can_work_in_a_real_browser() {
     t.pump(Duration::from_millis(1000));
     started(&mut t);
     assert_eq!(t.eval("window.anicraftCheck ?? null"), Value::Null, "the page was reloaded");
-    let recovery = "Object.keys(localStorage).filter((k) => k.startsWith('anicraft.recovery.')).length";
-    assert_eq!(t.eval(recovery), json!(0), "nothing to recover before an edit");
+    assert_eq!(copy_bytes(&mut t), 0, "nothing to recover before an edit");
     t.key("F5", "F5", 116, false, None);
-    let until = Instant::now() + Duration::from_secs(20);
-    while t.eval(recovery) == json!(0) && Instant::now() < until {
-        // The pointer moving keeps frames coming, as an artist at work does.
-        t.call("Input.dispatchMouseEvent", json!({"type": "mouseMoved", "x": 700, "y": 300}));
-        t.pump(Duration::from_millis(300));
-    }
-    assert_ne!(t.eval(recovery), json!(0), "the reloaded editor read autosave-every-edit from its preferences and kept a recovery copy");
+    let small = wait_for_copy(&mut t, 1);
+    assert!(small > 0, "the reloaded editor read autosave-every-edit from its preferences and kept a recovery copy");
     assert_eq!(t.eval("JSON.parse(localStorage.getItem('anicraft.prefs')).autosave_edits"), json!(1), "and the preference is still what was set");
+
+    // A document far over local storage's 5 MB is kept too, and is whole after a reload
+    // (ADR 0149): a picture of noise, which nothing can compress.
+    let noise = dir.join("noise.png");
+    let mut x = 1u32;
+    let rgba: Vec<u8> = (0..1600 * 1300)
+        .flat_map(|_| {
+            x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let b = x.to_be_bytes();
+            [b[0], b[1], b[2] ^ b[0], 255]
+        })
+        .collect();
+    std::fs::write(&noise, anicraft_render::encode_png(1600, 1300, &rgba).expect("a picture")).expect("written");
+    t.ctrl('r');
+    t.choose(&noise);
+    let large = wait_for_copy(&mut t, LARGE);
+    assert!(large >= LARGE, "a copy of {large} bytes was kept");
+    t.call("Page.reload", json!({}));
+    assert!(t.event("Page.javascriptDialogOpening", Duration::from_secs(10)).is_some(), "leaving with unsaved work asks first");
+    t.call("Page.handleJavaScriptDialog", json!({"accept": true}));
+    t.pump(Duration::from_millis(1000));
+    started(&mut t);
+    assert_eq!(copy_bytes(&mut t), large, "the copy is whole after the reload");
 
     // Nothing went wrong on the way that the page reported.
     t.pump(Duration::from_millis(300));

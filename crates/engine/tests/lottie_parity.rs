@@ -210,7 +210,7 @@ fn the_xfl_corpus_plays_as_evaluated() {
             let v: Value = serde_json::from_str(&out.json).unwrap();
             assert_eq!(v["assets"].as_array().unwrap().len(), 2, "deduplicated checker and sunset assets");
             assert_eq!(v["layers"].as_array().unwrap().iter().filter(|l| l["ty"] == 2).count(), 3, "three placed bitmaps");
-            assert_eq!(out.report.get("bitmap fills (not exported yet)"), Some(&2), "{:?}", out.report);
+            assert_eq!(out.report.get("bitmap fills (not exported)"), Some(&2), "{:?}", out.report);
         } else if case == "video" {
             // The video still is a placed bitmap and exports cleanly with no bitmap report line.
             let out = to_lottie_keyed(&doc, case, 0, doc.frame_count().saturating_sub(1), false, LottieKeys::Eased);

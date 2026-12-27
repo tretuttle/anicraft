@@ -147,7 +147,7 @@ impl std::fmt::Display for AudioError {
         match self {
             AudioError::UnknownFormat => f.write_str("not a WAV, Ogg Vorbis or MP3 sound"),
             AudioError::Unreadable => f.write_str("a damaged or unsupported sound file"),
-            AudioError::Unsupported(what) => write!(f, "sounds with {what} are not supported yet"),
+            AudioError::Unsupported(what) => write!(f, "sounds with {what} are not supported"),
             AudioError::TooLong => write!(f, "the sound is too long (the limit is {} samples, about 12 minutes of stereo)", MAX_SAMPLES),
             AudioError::Empty => f.write_str("the file holds no audio"),
         }

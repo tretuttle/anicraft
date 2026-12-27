@@ -380,7 +380,7 @@ fn bounded_wait(timeout: std::time::Duration, wait: impl FnOnce() -> std::io::Re
             std::sync::mpsc::RecvTimeoutError::Timeout => std::io::ErrorKind::TimedOut,
             std::sync::mpsc::RecvTimeoutError::Disconnected => std::io::ErrorKind::BrokenPipe,
         };
-        std::io::Error::new(kind, format!("graphics recovery handoff: {error}. Reopen AniCraft to recover your work.")) // i18n-exempt: startup diagnostic
+        std::io::Error::new(kind, format!("graphics recovery handoff: {error}. Reopen trents ads to recover your work.")) // i18n-exempt: startup diagnostic
     })?
 }
 
@@ -454,6 +454,7 @@ fn replacement_command(
             Palette::Graphite => "graphite",
             Palette::HighContrast => "high-contrast",
             Palette::Light => "light",
+            Palette::TrentsAds => "trents-ads",
         };
         args.extend(["--theme".into(), name.into()]);
     }
@@ -606,11 +607,11 @@ pub fn give_up(why: &str) {
     line(&format!("no way to open the window worked; last: {why}"));
     let log = log_path().map_or_else(String::new, |p| p.display().to_string());
     let text = if log.is_empty() {
-        tr!("AniCraft couldn't open its window with this computer's graphics driver ({why}). Updating the graphics driver usually helps.", why = why).to_string()
+        tr!("trents ads couldn't open its window with this computer's graphics driver ({why}). Updating the graphics driver usually helps.", why = why).to_string()
     } else {
-        tr!("AniCraft couldn't open its window with this computer's graphics driver ({why}). Updating the graphics driver usually helps. If it doesn't, please attach this file to a bug report: {log}", why = why, log = log).to_string()
+        tr!("trents ads couldn't open its window with this computer's graphics driver ({why}). Updating the graphics driver usually helps. If it doesn't, please attach this file to a bug report: {log}", why = why, log = log).to_string()
     };
-    let _ = rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title(tr!("AniCraft couldn't start")).set_description(text).set_buttons(rfd::MessageButtons::Ok).show();
+    let _ = rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title(tr!("trents ads couldn't start")).set_description(text).set_buttons(rfd::MessageButtons::Ok).show();
 }
 
 #[cfg(test)]

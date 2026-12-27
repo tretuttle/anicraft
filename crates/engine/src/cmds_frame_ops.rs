@@ -43,7 +43,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Convert to Frame-by-Frame Animation",
             "Modify/Timeline",
             None,
-            "{layer? | layers?: [..], frame?, count?, every?: 1–100 (a keyframe on every frame, every 2nd, every 3rd …; default 1)} → {spans, keyframes}: each classic, shape or motion tween (and each tweened armature pose) on the frames becomes keyframes holding what its frames showed; a tween the range touches is converted whole",
+            "{layer? | layers?: [..], frame?, count?, every?: 1 to 100 (a keyframe on every frame, every 2nd, every 3rd …; default 1)} → {spans, keyframes}: each classic, shape or motion tween (and each tweened armature pose) on the frames becomes keyframes holding what its frames showed; a tween the range touches is converted whole",
             true,
             convert_to_frame_by_frame,
         ),

@@ -140,7 +140,7 @@ fn accept(app: &mut App) {
             app.library.sel = vec![LibraryEntry::Item(item)];
         }
         let created = v["name"].as_str().unwrap_or("");
-        app.status_ok(tr!("Created symbol “{name}” — {undo} to undo", name = created, undo = app.undo_key()));
+        app.status_ok(tr!("Created symbol “{name}”. {undo} to undo", name = created, undo = app.undo_key()));
     } else if let Some(d) = app.new_symbol.as_mut() {
         d.error = app.status.as_ref().map(|s| s.text.clone());
     }

@@ -67,7 +67,7 @@ impl WindowBackend {
     /// The choice's name and what it is for, as Preferences lists it (English keys).
     pub fn describe(self) -> (&'static str, &'static str) {
         match self {
-            WindowBackend::Auto => (tr_noop!("Automatic"), tr_noop!("AniCraft tries the best way for this computer first, and the next one if a way doesn't work.")),
+            WindowBackend::Auto => (tr_noop!("Automatic"), tr_noop!("trents ads tries the best way for this computer first, and the next one if a way doesn't work.")),
             WindowBackend::Vulkan => (tr_noop!("Vulkan"), tr_noop!("Try this if the window flickers or goes black with another choice.")),
             WindowBackend::Dx12 => (tr_noop!("DirectX 12"), tr_noop!("Windows' own graphics: try this if the window flickers or goes black with another choice.")),
             WindowBackend::Metal => (tr_noop!("Metal"), tr_noop!("The Mac's own graphics.")),
@@ -138,8 +138,8 @@ pub struct Prefs {
     pub language: String,
     pub ui_font: FontChoice,
     pub data_font: FontChoice,
-    /// Dark (Graphite), Light (ADR 0077) or high contrast (ADR 0022), when chosen by hand. A
-    /// palette this build doesn't know (a newer build's) reads as Graphite, keeping the rest.
+    /// The palette, when chosen by hand. One this build doesn't know (a newer build's) reads as
+    /// the default, keeping the rest.
     #[serde(deserialize_with = "lenient_palette")]
     pub theme: crate::theme::Palette,
     /// A theme of your own, chosen by hand (ADR 0117): its file's name in the themes folder,
@@ -148,7 +148,7 @@ pub struct Prefs {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme_file: Option<String>,
     /// Follow the system (ADR 0064, ADR 0077): high contrast while the system asks for more
-    /// contrast, otherwise light or dark as its apps are. `None` (never chosen): Dark (Graphite),
+    /// contrast, otherwise light or dark as its apps are. `None` (never chosen): the default,
     /// still switching to high contrast when the system asks for more contrast, as creative tools
     /// open dark whatever the system's light/dark setting (the lead's call on #266).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -293,7 +293,7 @@ impl Default for Prefs {
             language: crate::i18n::AUTO.to_string(),
             ui_font: FontChoice::Bundled,
             data_font: FontChoice::Bundled,
-            theme: crate::theme::Palette::Graphite,
+            theme: crate::theme::Palette::default(),
             theme_file: None,
             theme_follows_system: None,
             ui_scale: 1.0,
@@ -398,18 +398,18 @@ impl Prefs {
         self.theme_follows_system.unwrap_or(false)
     }
 
-    /// Never chose a look: Dark (Graphite), with high contrast when the system asks for it.
+    /// Never chose a look: the house palette, with high contrast when the system asks for it.
     fn default_look(&self) -> bool {
-        self.theme_follows_system.is_none() && self.theme == crate::theme::Palette::Graphite && self.theme_file.is_none()
+        self.theme_follows_system.is_none() && self.theme == crate::theme::Palette::default() && self.theme_file.is_none()
     }
 
     /// The palette to draw with, given what the system says (each part `None` where it doesn't
     /// say, or hasn't yet). More contrast wins over light or dark; a system that says nothing gets
-    /// Graphite.
+    /// the house palette.
     pub fn palette(&self, system: crate::platform::SystemLook) -> crate::theme::Palette {
         use crate::theme::Palette;
         if self.default_look() {
-            return if system.high_contrast == Some(true) { Palette::HighContrast } else { Palette::Graphite };
+            return if system.high_contrast == Some(true) { Palette::HighContrast } else { Palette::default() };
         }
         if !self.follows_system() {
             return self.theme;
@@ -417,7 +417,7 @@ impl Prefs {
         match (system.high_contrast, system.dark) {
             (Some(true), _) => Palette::HighContrast,
             (_, Some(false)) => Palette::Light,
-            _ => Palette::Graphite,
+            _ => Palette::default(),
         }
     }
 
@@ -579,14 +579,14 @@ mod tests {
         let look = |high_contrast, dark| SystemLook { high_contrast, dark };
         // New installs, and files that kept the default: dark, but high contrast when the system
         // asks for more contrast; a light system doesn't turn the editor light (#266).
-        for p in [Prefs::default(), Prefs::from_json(r#"{"theme": "Graphite"}"#)] {
+        for p in [Prefs::default(), Prefs::from_json(r#"{"theme": "TrentsAds"}"#)] {
             assert!(!p.follows_system());
             assert_eq!(p.palette(look(Some(true), None)), Palette::HighContrast);
             assert_eq!(p.palette(look(Some(true), Some(false))), Palette::HighContrast, "more contrast wins over light");
-            assert_eq!(p.palette(look(Some(false), None)), Palette::Graphite);
-            assert_eq!(p.palette(look(Some(false), Some(false))), Palette::Graphite, "a light system: still dark by default");
-            assert_eq!(p.palette(look(None, Some(true))), Palette::Graphite);
-            assert_eq!(p.palette(SystemLook::default()), Palette::Graphite, "a system that doesn't say: graphite");
+            assert_eq!(p.palette(look(Some(false), None)), Palette::default());
+            assert_eq!(p.palette(look(Some(false), Some(false))), Palette::default(), "a light system: still dark by default");
+            assert_eq!(p.palette(look(None, Some(true))), Palette::default());
+            assert_eq!(p.palette(SystemLook::default()), Palette::default(), "a system that doesn't say: the house look");
         }
         // Follow system, chosen: light or dark as the system is (ADR 0077).
         let follow = Prefs { theme_follows_system: Some(true), ..Prefs::default() };
@@ -614,13 +614,13 @@ mod tests {
         assert_eq!(Prefs::from_json(r#"{"theme_file": "../../etc/passwd"}"#).theme_file, None);
         assert_eq!(Prefs::from_json(r#"{"theme_file": "", "ui_scale": 1.5}"#).ui_scale, 1.5);
         let chosen = Prefs::from_json(r#"{"theme_file": "plum"}"#);
-        assert_eq!((chosen.user_theme(), chosen.palette(look(Some(true), None))), (Some("plum"), Palette::Graphite), "a theme chosen by hand is not overridden");
+        assert_eq!((chosen.user_theme(), chosen.palette(look(Some(true), None))), (Some("plum"), Palette::default()), "a theme chosen by hand is not overridden");
         // A palette this build doesn't know (a newer file) falls back to the defaults, not a crash.
         let newer = Prefs::from_json(r#"{"theme": "Sepia", "ui_scale": 1.5}"#);
-        assert_eq!((newer.theme, newer.ui_scale), (Palette::Graphite, 1.5), "the other preferences stay");
-        // Graphite chosen by hand stays graphite; the choice survives a round trip.
+        assert_eq!((newer.theme, newer.ui_scale), (Palette::default(), 1.5), "the other preferences stay");
+        // The house look chosen by hand stays; the choice survives a round trip.
         let manual = Prefs { theme_follows_system: Some(false), ..Prefs::default() };
-        assert_eq!(manual.palette(look(Some(true), Some(false))), Palette::Graphite);
+        assert_eq!(manual.palette(look(Some(true), Some(false))), Palette::default());
         let back = Prefs::from_json(&serde_json::to_string(&manual).unwrap_or_default());
         assert_eq!(back.theme_follows_system, Some(false));
         assert!(!serde_json::to_string(&Prefs::default()).unwrap_or_default().contains("theme_follows_system"), "nothing new written until chosen");

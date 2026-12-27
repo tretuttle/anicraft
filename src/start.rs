@@ -9,6 +9,7 @@ use crate::a11y::{self, Named};
 use crate::app::App;
 use crate::icons::{self, Icon};
 use crate::theme::{T, TARGET, Type, color, font, text};
+use anicraft_engine::doc::ads::{AD_SIZES, AdSize, TAKEOVER_SIZES};
 use egui::{Align2, Rect, Sense, Stroke, StrokeKind, Vec2, Role, pos2, vec2};
 use serde_json::json;
 
@@ -19,7 +20,7 @@ pub struct Preset {
     pub height: u32,
 }
 
-/// The sizes artists start from most: video in HD and Full HD, square and vertical social posts.
+/// The video sizes artists start from most: video in HD and Full HD, square and vertical social posts.
 pub const PRESETS: [Preset; 4] = [
     Preset { name: tr_noop!("HD video"), width: 1280, height: 720 },
     Preset { name: tr_noop!("Full HD video"), width: 1920, height: 1080 },
@@ -51,6 +52,12 @@ pub fn new_params(width: u32, height: u32, fps: f32) -> serde_json::Value {
     json!({"width": width, "height": height, "fps": fps})
 }
 
+/// `file.new`'s params for an ad of these sizes, one scene each (ADR 0147). An ad of one size is
+/// a campaign too: it publishes ad files, and more sizes can join it.
+pub fn ad_params(sizes: &[(u32, u32)], fps: f32) -> serde_json::Value {
+    json!({"sizes": sizes, "fps": fps})
+}
+
 /// Shows the start screen (File › Start Screen, and at launch).
 pub fn open(app: &mut App) {
     if crate::array_panel::blocked(app) {
@@ -79,12 +86,18 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 ui.set_width(width - 48.0);
                 header(app, ui, &ctx);
                 ui.add_space(20.0);
-                ui.columns(2, |cols| {
-                    if let [left, right] = cols {
-                        new_column(app, left);
-                        open_column(app, right, &ctx);
-                    }
-                });
+                if narrow(ui) {
+                    new_column(app, ui);
+                    ui.add_space(20.0);
+                    open_column(app, ui, &ctx);
+                } else {
+                    ui.columns(2, |cols| {
+                        if let [left, right] = cols {
+                            new_column(app, left);
+                            open_column(app, right, &ctx);
+                        }
+                    });
+                }
                 ui.add_space(20.0);
                 let head = crate::templates::section(app, ui, &ctx);
                 if let Some(st) = app.start.as_mut().filter(|s| s.show_templates) {
@@ -99,30 +112,43 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     });
 }
 
+/// Whether the screen is too narrow for two columns, as on a phone: everything then goes in one.
+fn narrow(ui: &egui::Ui) -> bool {
+    ui.available_width() < 640.0
+}
+
+/// The button that leaves the start screen.
+fn back(app: &mut App, ui: &mut egui::Ui) {
+    let back = ui.add(egui::Button::new(tr!("Back to the document")).shortcut_text(text(Type::Key, "Esc"))); // i18n-exempt: a key name
+    if back.on_hover_text(tr!("The document that is open stays as it is")).clicked() {
+        app.start = None;
+    }
+}
+
 fn header(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
+    let narrow = narrow(ui);
     ui.horizontal(|ui| {
         ui.add(egui::Image::new((crate::app::app_mark(ctx).id(), vec2(44.0, 44.0))));
         ui.add_space(8.0);
         ui.vertical(|ui| {
             ui.label(text(Type::Title, crate::platform::name()));
-            if crate::platform::stable_services_allowed() {
-                ui.label(text(Type::Caption, tr!("Version {version} · {stage}", version = env!("ANICRAFT_BUILT_VERSION"), stage = crate::i18n::t(crate::app::RELEASE_STAGE))));
-            } else {
-                ui.label(text(Type::Caption, tr!("Version {version}", version = env!("ANICRAFT_BUILT_VERSION"))));
-            }
+            ui.label(text(Type::Caption, tr!("Animated banners and takeovers")));
         });
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let back = ui.add(egui::Button::new(tr!("Back to the document")).shortcut_text(text(Type::Key, "Esc"))); // i18n-exempt: a key name
-            if back.on_hover_text(tr!("The document that is open stays as it is")).clicked() {
-                app.start = None;
-            }
-        });
+        if !narrow {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| back(app, ui));
+        }
     });
+    if narrow {
+        ui.add_space(12.0);
+        back(app, ui);
+    }
 }
+
+const TILE_W: f32 = 122.0;
 
 /// A preset tile: the stage's shape drawn to scale, its name and size.
 fn tile(ui: &mut egui::Ui, name: &str, w: u32, h: u32) -> egui::Response {
-    let size = vec2(118.0, 112.0);
+    let size = vec2(TILE_W, 112.0);
     let (r, resp) = ui.allocate_exact_size(size, Sense::click());
     let size_text = format!("{w} × {h}");
     a11y::control(ui, &resp, Role::Button, &tr!("New {name}, {size}", name = name, size = size_text), None);
@@ -130,13 +156,16 @@ fn tile(ui: &mut egui::Ui, name: &str, w: u32, h: u32) -> egui::Response {
     let hot = resp.hovered() || resp.has_focus();
     p.rect_filled(r, T.rc(), if hot { T.hover } else { T.panel_alt });
     p.rect_stroke(r, T.rc(), Stroke::new(1.0, if hot { T.accent } else { T.border }), StrokeKind::Inside);
-    // The stage's aspect, in a 64-point box.
-    let box_ = Rect::from_center_size(pos2(r.center().x, r.top() + 38.0), vec2(64.0, 52.0));
+    // The stage's aspect, in a 64 by 36 point box.
+    let box_ = Rect::from_center_size(pos2(r.center().x, r.top() + 32.0), vec2(64.0, 36.0));
     let aspect = w.max(1) as f32 / h.max(1) as f32;
     let shape = if aspect >= box_.width() / box_.height() { vec2(box_.width(), box_.width() / aspect) } else { vec2(box_.height() * aspect, box_.height()) };
     p.rect_filled(Rect::from_center_size(box_.center(), shape), crate::theme::SQUARE, T.text_faint);
-    p.text(pos2(r.center().x, r.bottom() - 34.0), Align2::CENTER_CENTER, name, font(Type::Label), color(Type::Body));
-    p.text(pos2(r.center().x, r.bottom() - 16.0), Align2::CENTER_CENTER, size_text, font(Type::DataSmall), T.text_dim);
+    let mut job = egui::text::LayoutJob::simple(name.to_owned(), font(Type::Label), color(Type::Body), TILE_W - 12.0);
+    job.halign = egui::Align::Center;
+    let label = p.layout_job(job);
+    p.galley(pos2(r.center().x, r.bottom() - 41.0 - label.rect.height() / 2.0), label, color(Type::Body));
+    p.text(pos2(r.center().x, r.bottom() - 15.0), Align2::CENTER_CENTER, size_text, font(Type::DataSmall), T.text_dim);
     a11y::focus_ring(ui, &resp);
     resp
 }
@@ -145,6 +174,24 @@ fn new_column(app: &mut App, ui: &mut egui::Ui) {
     ui.label(text(Type::Heading, tr!("Create new")));
     ui.add_space(6.0);
     let fps = app.start.as_ref().map_or(24.0, |s| s.fps);
+    ui.label(text(Type::Label, tr!("Ads")));
+    ui.add_space(4.0);
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
+        for AdSize { name, width, height, .. } in &AD_SIZES {
+            if tile(ui, crate::i18n::t(name), *width, *height).clicked() {
+                app.request("file.new", ad_params(&[(*width, *height)], fps));
+            }
+        }
+    });
+    ui.add_space(8.0);
+    let campaign = egui::Button::new(trn!("Full takeover ({n} size)", "Full takeover ({n} sizes)", TAKEOVER_SIZES.len())).min_size(vec2(0.0, TARGET));
+    if ui.add(campaign).on_hover_text(tr!("The skin, billboard, leaderboard, rectangle and both mobile sizes in one document, sharing one library")).clicked() {
+        app.request("file.new", ad_params(&TAKEOVER_SIZES, fps));
+    }
+    ui.add_space(12.0);
+    ui.label(text(Type::Label, tr!("Video and social")));
+    ui.add_space(4.0);
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
         for p in &PRESETS {
@@ -158,7 +205,7 @@ fn new_column(app: &mut App, ui: &mut egui::Ui) {
     let Some(st) = app.start.as_mut() else { return };
     let max = anicraft_engine::doc::MAX_STAGE_EDGE;
     let mut create = false;
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.add(egui::DragValue::new(&mut st.width).range(1..=max).suffix(" px")).named(tr!("Custom width")); // i18n-exempt: a unit
         ui.label(text(Type::Data, "×")); // i18n-exempt: a symbol
         ui.add(egui::DragValue::new(&mut st.height).range(1..=max).suffix(" px")).named(tr!("Custom height")); // i18n-exempt: a unit
@@ -186,7 +233,7 @@ fn open_column(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(text(Type::Heading, tr!("Open")));
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        if ui.add(egui::Button::new(tr!("Open…")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("An AniCraft document, or an Animate .fla or .xfl")).clicked() {
+        if ui.add(egui::Button::new(tr!("Open…")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A trents ads document, or an Animate .fla")).clicked() {
             app.invoke("file.open");
         }
         if ui.add(egui::Button::new(tr!("Sample animation")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A short animation to look at and take apart")).clicked() {
@@ -194,6 +241,9 @@ fn open_column(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         }
     });
     ui.label(text(Type::Caption, tr!("Or drop a document anywhere on this window.")));
+    if !crate::platform::offered("file.open_recent") {
+        return;
+    }
     ui.add_space(14.0);
     ui.label(text(Type::Heading, tr!("Recent")));
     ui.add_space(6.0);
@@ -262,19 +312,25 @@ fn card(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context, i: usize, e: &ani
 }
 
 fn footer(app: &mut App, ui: &mut egui::Ui) {
+    let narrow = narrow(ui);
     ui.separator();
     ui.horizontal(|ui| {
         let mut on = app.prefs.start_screen;
-        if crate::theme::checkbox(ui, &mut on, tr!("Show this screen when AniCraft starts")).changed() {
+        if crate::theme::checkbox(ui, &mut on, tr!("Show this screen when trents ads starts")).changed() {
             let mut p = app.prefs.clone();
             p.start_screen = on;
             let ctx = ui.ctx().clone();
             app.set_prefs(&ctx, p);
         }
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(text(Type::Caption, tr!("File › Start Screen brings it back")));
-        });
+        if !narrow {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.label(text(Type::Caption, tr!("File › Start Screen brings it back")));
+            });
+        }
     });
+    if narrow {
+        ui.label(text(Type::Caption, tr!("File › Start Screen brings it back")));
+    }
 }
 
 #[cfg(test)]
@@ -300,6 +356,16 @@ mod tests {
                 assert!(app.start.is_none(), "New dismisses the start screen");
             }
         }
+        for a in &AD_SIZES {
+            crate::start::open(&mut app);
+            app.request("file.new", ad_params(&[(a.width, a.height)], 30.0));
+            let st = app.s.stage();
+            assert_eq!((st.width, st.height, st.fps), (a.width, a.height, 30.0), "{}", a.name);
+            assert!(app.start.is_none() && app.s.doc.publish.ad_zip.enabled, "{} publishes ad files", a.name);
+        }
+        crate::start::open(&mut app);
+        app.request("file.new", ad_params(&TAKEOVER_SIZES, 30.0));
+        assert_eq!(app.s.doc.scenes.len(), TAKEOVER_SIZES.len());
         let names: Vec<(u32, u32)> = PRESETS.iter().map(|p| (p.width, p.height)).collect();
         for want in [(1280, 720), (1920, 1080), (1080, 1080)] {
             assert!(names.contains(&want), "{want:?} is a preset");
@@ -319,7 +385,7 @@ mod tests {
         app.run("draw.rect", json!({"x": 0, "y": 0, "w": 10, "h": 10}));
         crate::start::open(&mut app);
         app.request("file.new", new_params(1920, 1080, 24.0));
-        assert!(app.confirm.is_none(), "nothing to ask: the work stays open in its tab (ADR 0112)");
+        assert!(app.confirm.is_none(), "nothing to ask: the work stays open in its tab");
         assert_eq!(app.tabs.len(), 2);
         assert!(app.start.is_none());
         assert!(crate::tabs::activate(&mut app, 0));

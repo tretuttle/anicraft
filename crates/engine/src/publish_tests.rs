@@ -29,7 +29,7 @@ fn saved(name: &str) -> (Session, PathBuf) {
 
 #[test]
 fn templates_resolve_inside_the_documents_folder() {
-    let r = |f, t: &str| resolve(f, t, "walk");
+    let r = |f, t: &str| resolve(f, t, "walk", &Stage::default());
     assert_eq!(r(PublishFormat::Html, "{name}.html").unwrap(), PathBuf::from("walk.html"));
     assert_eq!(r(PublishFormat::Gif, "web/{name}-small.gif").unwrap(), Path::new("web").join("walk-small.gif"));
     assert_eq!(r(PublishFormat::Gif, "./{name}").unwrap(), PathBuf::from("walk.gif"), "a missing extension is the format's");
@@ -273,7 +273,7 @@ fn in_a_browser_every_file_comes_back_and_several_make_one_zip() {
         let v = run(&mut s, "file.publish", json!({}));
         let video = v["formats"].as_array().unwrap().iter().find(|f| f["format"] == "video").unwrap().clone();
         assert_eq!(video["status"], "skipped");
-        assert!(video["message"].as_str().unwrap().contains("web browser"));
+        assert!(video["message"].as_str().unwrap().contains("isn't available here"));
         let files = vfs::take_written();
         let names: Vec<String> = files.iter().map(|(p, _)| p.to_string_lossy().replace('\\', "/")).collect();
         assert_eq!(names, ["Untitled.gif", "Untitled.html", "img/Untitled.svg"]);

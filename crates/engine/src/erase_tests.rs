@@ -274,7 +274,7 @@ fn a_variable_width_stroke_split_by_the_eraser_keeps_its_profile_per_piece() {
     let source = anicraft_doc::ProfilePreset::TaperBoth.profile().unwrap();
     run(&mut s, "draw.line", json!({"x0": 100, "y0": 100, "x1": 300, "y1": 100, "stroke": BLACK, "stroke_width": 12}));
     run(&mut s, "edit.deselect", json!({}));
-    assert_eq!(profiled(&s).len(), 1, "a variable-width line is raw (ADR 0093)");
+    assert_eq!(profiled(&s).len(), 1, "a variable-width line is raw");
     let r = run(&mut s, "draw.erase", json!({"points": stroke(150.0, 60.0, 150.0, 140.0), "size": 20}));
     assert_eq!(r["erased"], true);
     let pieces = profiled(&s);

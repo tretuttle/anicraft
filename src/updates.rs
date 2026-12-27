@@ -4,7 +4,7 @@ use craft_update::{App, Http, Paths, Platform, Release, Stop, self_update};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 // i18n-exempt: stable release identity, not interface text.
-pub const APP: App = App::new("anicraft", "AniCraft", "Animation", "storytold/anicraft");
+pub const APP: App = App::new("anicraft", "trents ads", "Animation", "storytold/anicraft");
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// A pinned, nightly, or unknown launcher choice must never be replaced by a stable update.
@@ -201,7 +201,7 @@ impl Updates {
                 .default_width(440.0)
                 .max_width((ctx.content_rect().width() - 32.0).max(160.0))
                 .show(ctx, |ui| {
-                    ui.label(tr!("AniCraft {version}", version = VERSION));
+                    ui.label(tr!("trents ads {version}", version = VERSION));
                     ui.label(&self.message);
                     if !safe_to_install && self.release.is_some() {
                         ui.label(tr!("Save your work and stop running tasks before installing an update."));
@@ -444,7 +444,7 @@ mod tests {
         te.text = "Uncommitted stage text".into();
         te.focus = false;
         app.text_edit = Some(te);
-        assert!(!app.s.is_dirty(), "the edit has not reached Session yet");
+        assert!(!app.s.is_dirty(), "the edit has not reached Session");
         assert!(!safe_to_install(&app), "restarting would discard the text buffer");
         app.text_edit = None;
         app.pen = Some(crate::pathtools::PenPath { knots: vec![[anicraft_engine::geom::Vec2::ZERO; 3]], ..Default::default() });

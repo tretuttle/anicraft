@@ -3,7 +3,7 @@
 use crate::left_out::LeftOut;
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session, format};
-use anicraft_doc::{Document, MAX_STAGE_EDGE, Stage, sample};
+use anicraft_doc::{Document, MAX_SCENES, MAX_STAGE_EDGE, Stage, sample};
 use anicraft_render::{View, render};
 use rayon::prelude::*;
 use serde_json::{Value, json};
@@ -12,8 +12,8 @@ use std::sync::Arc;
 
 pub fn specs() -> Vec<CommandSpec> {
     let mut v = vec![
-        CommandSpec { id: "file.new", label: "New", menu: "File", shortcut: Some("Ctrl+N"), params: "{width?, height?, fps?}", mutates: false, run: new_doc },
-        CommandSpec { id: "file.new_sample", label: "New from Sample", menu: "File", shortcut: None, params: "{which?: demo (default) | interactive (a menu with a Play button, for Test Movie) | arm (three parented layers, ADR 0113)}", mutates: false, run: new_sample },
+        CommandSpec { id: "file.new", label: "New", menu: "File", shortcut: Some("Ctrl+N"), params: "{width?, height?, fps?, sizes? ([[width, height], …]: a campaign, one scene per size)}", mutates: false, run: new_doc },
+        CommandSpec { id: "file.new_sample", label: "New from Sample", menu: "File", shortcut: None, params: "{which?: demo (default) | interactive (a menu with a Play button, for Test Movie) | arm (three parented layers)}", mutates: false, run: new_sample },
         CommandSpec { id: "file.open", label: "Open…", menu: "File", shortcut: Some("Ctrl+O"), params: "{path (.anicraft; an Animate .fla, .xfl or XFL folder; a Lottie .json or dotLottie .lottie animation, opened as a new unsaved document → {report, left_out, layers, motion_tweens}), unsaved? (opens it as unsaved work: a restored copy), untitled? (with no file name, so Save asks for one)}", mutates: false, run: open },
         CommandSpec { id: "file.save", label: "Save", menu: "File", shortcut: Some("Ctrl+S"), params: "{path?, confirm?}", mutates: false, run: save },
         CommandSpec {
@@ -163,8 +163,31 @@ fn fps(p: &Value, default: f32) -> Result<f32> {
     }
 }
 
+/// The sizes `file.new` makes a campaign of, when it is given some.
+fn sizes_param(p: &Value) -> Result<Vec<(u32, u32)>> {
+    let bad = || EngineError::Param(format!("param 'sizes' must be a list of 1 to {MAX_SCENES} [width, height] pairs, each edge 1 to {MAX_STAGE_EDGE}"));
+    let edge = |v: &Value| v.as_u64().and_then(|v| u32::try_from(v).ok()).filter(|v| (1..=MAX_STAGE_EDGE).contains(v));
+    match p.get("sizes") {
+        None | Some(Value::Null) => Ok(Vec::new()),
+        Some(Value::Array(list)) if (1..=MAX_SCENES).contains(&list.len()) => list
+            .iter()
+            .map(|v| match v.as_array().map(Vec::as_slice) {
+                Some([w, h]) => edge(w).zip(edge(h)).ok_or_else(bad),
+                _ => Err(bad()),
+            })
+            .collect(),
+        Some(_) => Err(bad()),
+    }
+}
+
 fn new_doc(s: &mut Session, p: &Value) -> Result<Value> {
     let d = Stage::default();
+    let sizes = sizes_param(p)?;
+    if !sizes.is_empty() {
+        let rate = fps(p, d.fps)?;
+        s.replace_document(anicraft_doc::ads::campaign(&sizes, rate), None);
+        return Ok(s.info());
+    }
     let mut doc = Document::default();
     doc.stage.width = stage_edge(p, "width", d.width)?;
     doc.stage.height = stage_edge(p, "height", d.height)?;
@@ -449,7 +472,7 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
     let (width, height, mut layers, bitmap, report_summary, skipped, missing_fonts) = if ext.as_deref() == Some("svg") {
         let drawing = anicraft_svg::import(&bytes).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
         if drawing.is_empty() {
-            return Err(EngineError::State(format!("{} has no shapes AniCraft can import yet. {}", path.display(), drawing.report.summary())));
+            return Err(EngineError::State(format!("{} has no shapes trents ads can import. {}", path.display(), drawing.report.summary())));
         }
         let summary = drawing.report.summary();
         let (w, h, rpt) = (drawing.width, drawing.height, drawing.report);
@@ -468,14 +491,14 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
     } else {
         let drawing = import_image(s, &path, bytes)?;
         if drawing.is_empty() {
-            return Err(EngineError::State(format!("{} has no shapes AniCraft can import yet. {}", path.display(), drawing.report.summary())));
+            return Err(EngineError::State(format!("{} has no shapes trents ads can import. {}", path.display(), drawing.report.summary())));
         }
         let summary = drawing.report.summary();
         let (w, h, rpt) = (drawing.width, drawing.height, drawing.report);
         let mapped: Vec<StageLayer> = drawing.layers.into_iter().map(|l| StageLayer { name: None, visible: true, mask: l.mask, elements: l.elements }).collect();
         (w, h, mapped, s.doc.bitmaps.last().map(|b| b.id.0), summary, rpt.skipped, rpt.missing_fonts)
     };
-    let mut stage = s.doc.stage;
+    let mut stage = s.stage();
     let (default_x, default_y) = if match_stage {
         stage.width = svg_stage_edge(width)?;
         stage.height = svg_stage_edge(height)?;
@@ -627,7 +650,7 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
         (lid, ids, made, Some(fid.0))
     };
     if match_stage {
-        s.doc.stage = stage;
+        resize_stage(s, stage.width, stage.height);
     }
     s.select_only(ids.iter().copied());
     Ok(json!({
@@ -672,7 +695,7 @@ pub(crate) fn read_svg(path: &std::path::Path) -> Result<anicraft_svg::SvgImport
     }
     let drawing = anicraft_svg::import(&crate::vfs::read(path)?).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
     if drawing.is_empty() {
-        return Err(EngineError::State(format!("{} has no shapes AniCraft can import yet. {}", path.display(), drawing.report.summary())));
+        return Err(EngineError::State(format!("{} has no shapes trents ads can import. {}", path.display(), drawing.report.summary())));
     }
     Ok(drawing)
 }
@@ -886,7 +909,7 @@ fn export_video(s: &mut Session, p: &Value) -> Result<Value> {
     let path = PathBuf::from(str_req(p, "path")?);
     if crate::vfs::in_memory() {
         // ffmpeg writes the file itself, and a web browser can't start it (ADR 0036).
-        return Err(EngineError::State("video export runs ffmpeg, which can't run in a web browser: export an animated GIF, a PNG sequence or an HTML page instead".into()));
+        return Err(EngineError::State("video isn't available here: export an animated GIF, a PNG sequence or an HTML page instead".into()));
     }
     // ffmpeg writes the file, not `vfs`: the automation roots are asked here (ADR 0124).
     let path = crate::access::for_program(&path, crate::access::Access::Write)?;
@@ -943,7 +966,7 @@ fn export_video(s: &mut Session, p: &Value) -> Result<Value> {
         .stderr(std::process::Stdio::piped());
     let mut child = crate::video::spawn(&mut command).map_err(|e| {
         EngineError::State(format!(
-            "AniCraft makes video with ffmpeg, which could not be started ({e}). Install it from ffmpeg.org, or point ANICRAFT_FFMPEG at it."
+            "trents ads makes video with ffmpeg, which could not be started ({e}). Install it from ffmpeg.org, or point ANICRAFT_FFMPEG at it."
         ))
     })?;
     // Read ffmpeg's messages as they come, so a full pipe never stalls it.
@@ -1108,7 +1131,7 @@ fn export_lottie(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(EngineError::Param("'to' must not be before 'from'".into()));
     }
     let background = opt_bool(p, "background")?.unwrap_or(false);
-    let name: String = path.file_stem().map_or_else(|| "AniCraft".into(), |n| n.to_string_lossy().chars().take(128).collect());
+    let name: String = path.file_stem().map_or_else(|| "trents ads".into(), |n| n.to_string_lossy().chars().take(128).collect());
     let out = anicraft_render::lottie::to_lottie(&s.doc, &name, from, to, background);
     crate::vfs::write(&path, out.json.as_bytes())?;
     let summary = if out.report.is_empty() {
@@ -1123,7 +1146,7 @@ fn export_lottie(s: &mut Session, p: &Value) -> Result<Value> {
 /// (see `anicraft_render::html`, ADR 0028).
 fn export_html(s: &mut Session, p: &Value) -> Result<Value> {
     let path = PathBuf::from(str_req(p, "path")?);
-    let stem: String = path.file_stem().map_or_else(|| "AniCraft movie".into(), |n| n.to_string_lossy().chars().take(128).collect());
+    let stem: String = path.file_stem().map_or_else(|| "trents ads movie".into(), |n| n.to_string_lossy().chars().take(128).collect());
     let title = match opt_str(p, "title")? {
         Some(t) if t.chars().count() > 256 => return Err(EngineError::Param("param 'title' is at most 256 characters".into())),
         Some(t) if !t.trim().is_empty() => t.to_string(),
@@ -1212,14 +1235,23 @@ fn export_gif(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 fn set_stage(s: &mut Session, p: &Value) -> Result<Value> {
-    let cur = s.doc.stage;
-    s.doc.stage.width = stage_edge(p, "width", cur.width)?;
-    s.doc.stage.height = stage_edge(p, "height", cur.height)?;
+    let cur = s.stage();
+    resize_stage(s, stage_edge(p, "width", cur.width)?, stage_edge(p, "height", cur.height)?);
     s.doc.stage.fps = fps(p, cur.fps)?;
     if let Some(c) = opt_color(p, "background")? {
         s.doc.stage.background = c;
     }
-    Ok(json!({"width": s.doc.stage.width, "height": s.doc.stage.height, "fps": s.doc.stage.fps, "background": s.doc.stage.background.to_hex()}))
+    let stage = s.stage();
+    Ok(json!({"width": stage.width, "height": stage.height, "fps": stage.fps, "background": stage.background.to_hex()}))
+}
+
+/// The stage's new size: the current scene's in a campaign, else the document's.
+fn resize_stage(s: &mut Session, width: u32, height: u32) {
+    let campaign = s.doc.is_campaign();
+    match s.doc.scenes.get_mut(s.scene).filter(|_| campaign) {
+        Some(scene) => Arc::make_mut(scene).size = Some(anicraft_doc::StageSize { width, height }),
+        None => (s.doc.stage.width, s.doc.stage.height) = (width, height),
+    }
 }
 
 #[cfg(test)]

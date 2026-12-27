@@ -42,6 +42,14 @@ pub const PLAYER_JS: &str = include_str!("html/player.js");
 pub const CANVAS_JS: &str = include_str!("html/canvas.js");
 /// Filters and the blend modes canvas 2D lacks, per pixel (ADR 0072).
 pub const FILTERS_JS: &str = include_str!("html/filters.js");
+/// The code as a page carries it: an ad has a weight limit, and its readers have no use for our notes.
+static CODE: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| [PLAYER_JS, FILTERS_JS, CANVAS_JS].map(without_notes).concat());
+
+/// A script without its comment lines, blank lines and indentation. The three files keep to line
+/// comments on lines of their own, and to strings that end on the line they start on.
+fn without_notes(js: &str) -> String {
+    js.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("//")).flat_map(|l| [l, "\n"]).collect()
+}
 /// Version of the embedded data (`"v"`), raised when the player must change to read it.
 pub const FORMAT_VERSION: u32 = 2;
 /// Largest page written.
@@ -64,8 +72,30 @@ pub struct HtmlOptions {
 
 impl Default for HtmlOptions {
     fn default() -> Self {
-        HtmlOptions { title: "AniCraft movie".into(), sound: true, fit: true, fonts: Vec::new() }
+        HtmlOptions { title: "trents ads movie".into(), sound: true, fit: true, fonts: Vec::new() }
     }
+}
+
+/// How a click on an ad leaves it (ADR 0148): the code its ad server looks for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ClickWrapper {
+    /// Google Ad Manager and most other servers: a global `clickTag` they fill in.
+    #[default]
+    ClickTag,
+    /// Google Ads: `exitapi.js` knows the address, the ad only calls it.
+    ExitApi,
+    /// Campaign Manager's Studio: a named exit through `Enabler.js`.
+    Enabler,
+}
+
+/// The ad wrapper of a page (ADR 0148).
+#[derive(Clone, Debug, Default)]
+pub struct AdOptions {
+    pub click: ClickWrapper,
+    /// Where a click goes: an http(s) address, or empty when the ad server supplies it.
+    pub url: String,
+    /// The page stops for good after this many frame steps; 0: it plays on.
+    pub stop_after: u32,
 }
 
 /// The em size [`EmbeddedFace`] outlines and advances are given at.
@@ -109,6 +139,8 @@ pub struct Movie {
     pub json: Value,
     /// The exported paths, by index (the shapes' own paths; the JSON holds them rounded).
     pub paths: Vec<Arc<Path>>,
+    /// Files the data names, beside the page (an ad's images and sounds).
+    pub assets: Vec<(String, Vec<u8>)>,
     /// What couldn't be carried across exactly, by kind, with how many elements (or
     /// keyframes) it touched.
     pub report: BTreeMap<String, usize>,
@@ -446,6 +478,8 @@ struct Bake<'a> {
     image_ix: HashMap<u64, usize>,
     sounds: Vec<Value>,
     sound_ix: HashMap<u64, usize>,
+    /// The images' and sounds' own files, when they go beside the page instead of inside it.
+    assets: Option<Vec<(String, Vec<u8>)>>,
     notes: BTreeMap<&'static str, BTreeSet<u64>>,
 }
 
@@ -512,7 +546,16 @@ impl<'a> Bake<'a> {
                     let n = self.images.len();
                     let i = *self.image_ix.entry(b.id.0).or_insert(n);
                     if i == n {
-                        self.images.push(format!("data:image/png;base64,{}", base64_encode(&b.png)));
+                        let src = match &mut self.assets {
+                            Some(files) => {
+                                let (ext, bytes) = web_image(b);
+                                let name = format!("image_{}.{ext}", i + 1);
+                                files.push((name.clone(), bytes));
+                                name
+                            }
+                            None => format!("data:image/png;base64,{}", base64_encode(&b.png)),
+                        };
+                        self.images.push(src);
                     }
                     let mut o = json!({"b": i, "rep": repeat});
                     if !b.smoothing {
@@ -801,12 +844,19 @@ impl<'a> Bake<'a> {
         let n = self.sounds.len();
         let i = *self.sound_ix.entry(s.id.0).or_insert(n);
         if i == n {
-            let mime = match s.format {
-                SoundFormat::Wav => "audio/wav",
-                SoundFormat::Ogg => "audio/ogg",
-                SoundFormat::Mp3 => "audio/mpeg",
+            let (mime, ext) = match s.format {
+                SoundFormat::Wav => ("audio/wav", "wav"),
+                SoundFormat::Ogg => ("audio/ogg", "ogg"),
+                SoundFormat::Mp3 => ("audio/mpeg", "mp3"),
             };
-            self.sounds.push(json!({"name": s.name, "mime": mime, "data": base64_encode(&s.data)}));
+            self.sounds.push(match &mut self.assets {
+                Some(files) => {
+                    let name = format!("sound_{}.{ext}", i + 1);
+                    files.push((name.clone(), s.data.to_vec()));
+                    json!({"name": s.name, "mime": mime, "src": name})
+                }
+                None => json!({"name": s.name, "mime": mime, "data": base64_encode(&s.data)}),
+            });
         }
         Some(i)
     }
@@ -1054,6 +1104,11 @@ fn used_symbols(doc: &Document) -> Vec<SymbolId> {
 /// The movie's data: the stage, tables (paths, paints, images, sounds), symbols, scenes, and
 /// every used timeline's baked frames (scenes' first, then symbols' in `symbols` order).
 pub fn movie(doc: &Document, opts: &HtmlOptions) -> Movie {
+    movie_in(doc, opts, false)
+}
+
+/// [`movie`], with images and sounds as files beside the page (`beside`) or inside its data.
+fn movie_in(doc: &Document, opts: &HtmlOptions, beside: bool) -> Movie {
     let used = used_symbols(doc);
     let mut b = Bake {
         doc,
@@ -1072,6 +1127,7 @@ pub fn movie(doc: &Document, opts: &HtmlOptions) -> Movie {
         image_ix: HashMap::new(),
         sounds: Vec::new(),
         sound_ix: HashMap::new(),
+        assets: beside.then(Vec::new),
         notes: BTreeMap::new(),
     };
     let scenes = doc.scenes.len();
@@ -1144,10 +1200,10 @@ pub fn movie(doc: &Document, opts: &HtmlOptions) -> Movie {
         images: json["images"].as_array().map_or(0, Vec::len),
         sounds: json["sounds"].as_array().map_or(0, Vec::len),
         data_bytes: 0,
-        code_bytes: PLAYER_JS.len() + FILTERS_JS.len() + CANVAS_JS.len(),
+        code_bytes: CODE.len(),
     };
     let report = b.notes.into_iter().map(|(k, v)| (k.to_string(), v.len())).collect();
-    Movie { json, paths: b.paths, report, stats }
+    Movie { json, paths: b.paths, report, stats, assets: b.assets.unwrap_or_default() }
 }
 
 /// Text for HTML content and attributes.
@@ -1161,35 +1217,108 @@ fn escape_html(s: &str) -> String {
     }
 }
 
+/// The start of a page: its head up to the style, `meta` lines included.
+fn head(title: &str, meta: &str, style: &str, scripts: &str) -> String {
+    format!(
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n{meta}<meta name=\"generator\" content=\"AniCraft {}\">\n<title>{title}</title>\n<style>{style}</style>\n{scripts}</head>\n<body>\n",
+        env!("CARGO_PKG_VERSION")
+    )
+}
+
+/// The rest of a page: the canvas, `over` it, the movie's data and the player.
+fn body(html: &mut String, doc: &Document, title: &str, over: &str, m: &mut Movie) {
+    // In a <script> element only `</script` and `<!--` could end or confuse it; every `<` in
+    // the JSON is inside a string, where `\u003c` reads the same.
+    let data = m.json.to_string().replace('<', "\\u003c");
+    m.stats.data_bytes = data.len();
+    let (w, h) = (doc.stage.width.max(1), doc.stage.height.max(1));
+    html.reserve(data.len() + m.stats.code_bytes + 1024);
+    html.push_str(&format!("<canvas id=\"anicraft-stage\" width=\"{w}\" height=\"{h}\" role=\"img\" aria-label=\"{title}\"></canvas>\n{over}"));
+    html.push_str("<script type=\"application/json\" id=\"anicraft-movie\">");
+    html.push_str(&data);
+    html.push_str("</script>\n<script>\n");
+    html.push_str(&CODE);
+    html.push_str("</script>\n</body>\n</html>\n");
+}
+
 /// The movie as one web page: the data, the player and the page code inline, images and
 /// sounds embedded, so the file plays from a disk, a server or an e-mail attachment alike.
 pub fn to_html(doc: &Document, opts: &HtmlOptions) -> Result<HtmlExport, String> {
     let mut m = movie(doc, opts);
-    // In a <script> element only `</script` and `<!--` could end or confuse it; every `<` in
-    // the JSON is inside a string, where `<` reads the same.
-    let data = m.json.to_string().replace('<', "\\u003c");
     let title = escape_html(&opts.title);
     let bg = doc.stage.background.to_hex();
-    let (w, h) = (doc.stage.width.max(1), doc.stage.height.max(1));
-    let mut html = String::with_capacity(data.len() + PLAYER_JS.len() + FILTERS_JS.len() + CANVAS_JS.len() + 1024);
-    html.push_str("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
-    html.push_str(&format!("<meta name=\"generator\" content=\"AniCraft {}\">\n<title>{title}</title>\n", env!("CARGO_PKG_VERSION")));
-    html.push_str(&format!("<style>html,body{{margin:0;height:100%;background:{bg}}}body{{display:flex;align-items:center;justify-content:center;overflow:hidden}}canvas{{display:block;touch-action:none;user-select:none}}</style>\n</head>\n<body>\n"));
-    html.push_str(&format!("<canvas id=\"anicraft-stage\" width=\"{w}\" height=\"{h}\" role=\"img\" aria-label=\"{title}\"></canvas>\n"));
-    html.push_str("<script type=\"application/json\" id=\"anicraft-movie\">");
-    html.push_str(&data);
-    html.push_str("</script>\n<script>\n");
-    html.push_str(PLAYER_JS);
-    html.push('\n');
-    html.push_str(FILTERS_JS);
-    html.push('\n');
-    html.push_str(CANVAS_JS);
-    html.push_str("</script>\n</body>\n</html>\n");
+    let style = format!("html,body{{margin:0;height:100%;background:{bg}}}body{{display:flex;align-items:center;justify-content:center;overflow:hidden}}canvas{{display:block;touch-action:none;user-select:none}}");
+    let mut html = head(&title, "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n", &style, "");
+    body(&mut html, doc, &title, "", &mut m);
     if html.len() > MAX_HTML_BYTES {
         return Err(format!("the page would be {} MB, more than the {} MB limit", html.len() >> 20, MAX_HTML_BYTES >> 20));
     }
-    m.stats.data_bytes = data.len();
     Ok(HtmlExport { html, report: m.report, stats: m.stats })
+}
+
+/// An HTML5 ad (ADR 0148): its page, and the files the page loads from beside it.
+pub struct AdExport {
+    pub html: String,
+    pub assets: Vec<(String, Vec<u8>)>,
+    pub report: BTreeMap<String, usize>,
+}
+
+/// Quality of the JPEG an opaque image becomes in an ad.
+const AD_JPEG_QUALITY: u8 = 82;
+
+/// An image as an ad carries it: a JPEG when it has no transparency and is smaller that way.
+fn web_image(b: &anicraft_doc::Bitmap) -> (&'static str, Vec<u8>) {
+    use craft_image_codecs::{ChannelLayout, EncodeOptions, Format, Image, encode};
+    let jpeg = b.pixels().filter(|px| px.rgba.as_chunks::<4>().0.iter().all(|p| p[3] == 255)).and_then(|px| {
+        let rgb: Vec<u8> = px.rgba.as_chunks::<4>().0.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
+        let image = Image::from_u8(px.width, px.height, ChannelLayout::Rgb, rgb).ok()?;
+        encode(&image, Format::Jpeg, &EncodeOptions { jpeg_quality: AD_JPEG_QUALITY, jpeg_chroma_subsampling: true, ..Default::default() }).ok()
+    });
+    match jpeg {
+        Some(j) if j.len() < b.png.len() => ("jpg", j),
+        _ => ("png", b.png.to_vec()),
+    }
+}
+
+/// `s` as a JavaScript string literal that can't end the script it is in.
+fn js_string(s: &str) -> String {
+    json!(s).to_string().replace('<', "\\u003c").replace('\u{2028}', "\\u2028").replace('\u{2029}', "\\u2029")
+}
+
+/// What each ad server needs in the head, and what a click runs.
+fn click_code(ad: &AdOptions) -> (String, String) {
+    let url = js_string(&ad.url);
+    match ad.click {
+        ClickWrapper::ClickTag => (format!("<script>var clickTag = {url};</script>\n"), "window.open(window.clickTag, \"_blank\");".into()),
+        ClickWrapper::ExitApi => ("<script src=\"https://tpc.googlesyndication.com/pagead/gadgets/html5/api/exitapi.js\"></script>\n".into(), "ExitApi.exit();".into()),
+        ClickWrapper::Enabler => {
+            let to = if ad.url.is_empty() { String::new() } else { format!(", {url}") };
+            ("<script src=\"https://s0.2mdn.net/ads/studio/Enabler.js\"></script>\n".into(), format!("Enabler.exit(\"Background Exit\"{to});"))
+        }
+    }
+}
+
+/// The movie as an HTML5 ad of the stage's size: `ad.size`, the ad server's click code, a
+/// button over the whole stage that runs it, and images and sounds as files beside the page.
+pub fn to_ad(doc: &Document, opts: &HtmlOptions, ad: &AdOptions) -> Result<AdExport, String> {
+    let mut m = movie_in(doc, &HtmlOptions { fit: false, ..opts.clone() }, true);
+    if ad.stop_after > 0 {
+        m.json["stop"] = json!(ad.stop_after);
+    }
+    let title = escape_html(&opts.title);
+    let (w, h, bg) = (doc.stage.width.max(1), doc.stage.height.max(1), doc.stage.background.to_hex());
+    let style = format!(
+        "html,body{{margin:0}}body{{position:relative;width:{w}px;height:{h}px;overflow:hidden;background:{bg}}}canvas{{display:block}}#ad-click{{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;cursor:pointer;z-index:10}}"
+    );
+    let (scripts, exit) = click_code(ad);
+    let mut html = head(&title, &format!("<meta name=\"ad.size\" content=\"width={w},height={h}\">\n"), &style, &scripts);
+    let over = format!("<button id=\"ad-click\" type=\"button\" aria-label=\"{title}\"></button>\n<script>\ndocument.getElementById(\"ad-click\").addEventListener(\"click\", function () {{\n  {exit}\n}});\n</script>\n");
+    body(&mut html, doc, &title, &over, &mut m);
+    let size = html.len() + m.assets.iter().map(|(_, b)| b.len()).sum::<usize>();
+    if size > MAX_HTML_BYTES {
+        return Err(format!("the ad would be {} MB, more than the {} MB limit", size >> 20, MAX_HTML_BYTES >> 20));
+    }
+    Ok(AdExport { html, assets: m.assets, report: m.report })
 }
 
 #[cfg(test)]

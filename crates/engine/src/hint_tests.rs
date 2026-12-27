@@ -57,7 +57,7 @@ fn a_hint_added_then_placed_on_both_keyframes_steers_the_morph() {
     let v = run(&mut s, "tween.move_hint", json!({"hint": "a", "x": -6, "y": -4}));
     assert_eq!((v["side"].as_str(), v["x"].as_f64(), v["y"].as_f64()), (Some("start"), Some(0.0), Some(0.0)));
     assert_eq!(hints(&mut s, 0)["hints"][0]["start_placed"], true);
-    assert!(!anchor_at(&s, 5, half), "half placed: the morph doesn't use it yet");
+    assert!(!anchor_at(&s, 5, half), "half placed: the morph doesn't use it");
     // On the end keyframe the frame shows the end side.
     let v = run(&mut s, "tween.move_hint", json!({"hint": "a", "frame": 10, "x": 250, "y": 120}));
     assert_eq!(v["side"], "end");

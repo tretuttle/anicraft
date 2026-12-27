@@ -1,34 +1,24 @@
 <!doctype html>
 <!-- The page the web editor runs in (ADR 0036, docs/web.md). scripts/build-web.sh copies it into
-     web/ beside the generated anicraft.js and anicraft_bg.wasm; src/web.rs looks for the two ids
-     below. Colours are the Graphite theme's chrome and dim text (src/theme.rs). -->
+     web/ with studio.css and studio.js, beside the generated anicraft.js and anicraft_bg.wasm;
+     src/web.rs looks for the two ids below. Nothing is inline, so a site can serve it under a
+     strict Content-Security-Policy (it needs script-src 'self' 'wasm-unsafe-eval'). -->
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
-    <title>AniCraft</title>
-    <link rel="icon" href="anicraft.png">
-    <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #131316; }
-      canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-      #anicraft_loading {
-        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-        padding: 2em; text-align: center; color: #b0b0b8; font: 15px/1.5 system-ui, sans-serif;
-      }
-    </style>
+    <meta name="theme-color" content="#0c1013">
+    <meta name="description" content="Make animated HTML5 banner ads and takeover pieces on a timeline, in the browser.">
+    <title>trents ads studio</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="help" href="guide/index.html">
+    <link rel="stylesheet" href="studio.css">
   </head>
   <body>
     <canvas id="anicraft_canvas"></canvas>
-    <div id="anicraft_loading">Loading AniCraft…</div>
-    <noscript>AniCraft needs JavaScript and WebAssembly.</noscript>
-    <script type="module">
-      import init from "./anicraft.js";
-      // init() loads anicraft_bg.wasm and runs the program's main, which starts the editor.
-      init().catch((e) => {
-        console.error(e);
-        document.getElementById("anicraft_loading").textContent = "AniCraft could not start in this browser: " + e;
-      });
-    </script>
+    <div id="anicraft_loading" role="status">Loading the studio…</div>
+    <noscript>The studio needs JavaScript and WebAssembly.</noscript>
+    <script type="module" src="studio.js"></script>
   </body>
 </html>

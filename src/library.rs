@@ -856,7 +856,7 @@ fn properties(app: &mut App, ui: &mut egui::Ui) {
             // The class scripts create it by (ADR 0013 tier 1: kept, not run).
             let (class, base) = linkage.map_or((String::new(), String::new()), |l| (l.class, l.base));
             crate::theme::form_row(ui, crate::theme::FORM_LABEL_DOCK, tr!("Class"), |ui| {
-                if let Some(v) = crate::actions_panel::class_field(ui, "lib_symclass", &class, tr!("Linkage class"), tr!("The class scripts create this symbol by (its linkage). Kept with the document; scripts don't run yet")) {
+                if let Some(v) = crate::actions_panel::class_field(ui, "lib_symclass", &class, tr!("Linkage class"), tr!("The class scripts create this symbol by (its linkage). Kept with the document; scripts don't run")) {
                     let base = if v.is_empty() { String::new() } else { base.clone() };
                     app.run("script.set_class", json!({"symbol": id.0, "class": v, "base": base}));
                 }

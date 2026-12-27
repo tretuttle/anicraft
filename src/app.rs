@@ -5,7 +5,7 @@ use crate::a11y::Named;
 use crate::theme::{self, T};
 use crate::{autosave, dialogs, keymap, menus, motion_editor, panels, pathtools, platform, prefs, stage, timeline};
 use std::collections::HashSet;
-use anicraft_engine::{Session, commands};
+use anicraft_engine::Session;
 use egui::{Key, Modifiers};
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -489,7 +489,6 @@ pub struct App {
     /// Import Again: the table the next Import Data Table replaces.
     pub data_reimport: Option<anicraft_engine::doc::DataId>,
     pub show_about: bool,
-    pub show_files: bool,
     pub show_licenses: bool,
     pub shot: Option<Shot>,
     pub cursor_stage: Option<egui::Pos2>,
@@ -684,6 +683,8 @@ pub struct App {
     pub find: crate::find_panel::FindState,
     /// File › Publish Settings and the publish running or last run (ADR 0060).
     pub publish: crate::publish_panel::PublishState,
+    /// What each ad size weighs, for Publish Settings (ADR 0148).
+    pub ad_weights: crate::ad_weights::AdWeights,
     /// File › Import › Import Video while its window is open (ADR 0116).
     pub video_import: Option<crate::video_import::VideoImport>,
     /// The reference videos' pictures for the stage: decoded on demand, within a memory budget.
@@ -810,7 +811,7 @@ const SYSTEM_LOOK_EVERY: f64 = 4.0;
 
 /// How finished this version is, shown next to the version number (docs/release.md). English:
 /// translated where the interface shows it (`--version` prints it as is).
-pub const RELEASE_STAGE: &str = tr_noop!("early alpha");
+pub const RELEASE_STAGE: &str = "early alpha"; // i18n-exempt: the start-up log and --version
 
 /// View-state keys, as Animate users know them: `(keys, action)`.
 pub const VIEW_SHORTCUTS: &[(&str, &str)] = &[
@@ -957,7 +958,6 @@ impl App {
             audio_keys_last: crate::audio_keys::Settings::default(),
             shape_last: Default::default(),
             show_about: false,
-            show_files: false,
             show_licenses: false,
             shot: shot.map(|path| Shot { path, frames: 0, requested: false, image: None, captured: None, width: None, output_required: false }),
             cursor_stage: None,
@@ -1057,6 +1057,7 @@ impl App {
             output_log: Vec::new(),
             find: Default::default(),
             publish: Default::default(),
+            ad_weights: Default::default(),
             video_import: None,
             video: Default::default(),
             video_failed: None,
@@ -1135,7 +1136,7 @@ impl App {
         app.apply_prefs(ctx);
         crate::brushtool::restore(&mut app);
         app.decode_sounds();
-        app.status_ok(tr!("Welcome to AniCraft. Press Enter to play the sample animation."));
+        app.status_ok(tr!("Welcome to trents ads. Press Enter to play the sample animation."));
         if let Some(e) = recovery_err {
             app.status_err(e);
         }
@@ -1383,7 +1384,7 @@ impl App {
     /// holds now, in the same frame.
     pub fn reload_themes(&mut self, ctx: &egui::Context) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of trents ads has no themes folder"));
             return;
         };
         self.themes = crate::theme_file::Library::scan(&dir);
@@ -1405,7 +1406,7 @@ impl App {
     /// isn't there yet.
     pub fn open_themes_folder(&mut self) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of trents ads has no themes folder"));
             return;
         };
         match std::fs::create_dir_all(&dir).map_err(|e| e.to_string()).and_then(|()| platform::open_folder(&dir)) {
@@ -1418,7 +1419,7 @@ impl App {
     /// written to the themes folder as a file to start a theme from. It is listed at once.
     pub fn export_theme(&mut self, ctx: &egui::Context) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of trents ads has no themes folder"));
             return;
         };
         let base = theme::palette();
@@ -1693,13 +1694,13 @@ impl App {
             .output()
             .is_ok_and(|o| o.status.success());
         if !made {
-            self.status_err(tr!("AniCraft reads video with ffmpeg, which is not on this computer: install it from ffmpeg.org."));
+            self.status_err(tr!("trents ads reads video with ffmpeg, which is not on this computer: install it from ffmpeg.org."));
             return;
         }
         self.perform_here("file.import_video", json!({"path": clip.display().to_string(), "mode": "reference"}));
         // Traced over it, on the layer above: an outline in ink, as a rotoscoper draws.
         self.run("layer.new", json!({"name": "Tracing"}));
-        let stage = self.s.doc.stage;
+        let stage = self.s.stage();
         let (cx, cy) = (stage.width as f32 * 0.5, stage.height as f32 * 0.5);
         let ring: Vec<[f32; 2]> = (0..=72).map(|i| (i as f32 * 5.0).to_radians()).map(|a| [cx + a.cos() * 118.0, cy + a.sin() * 118.0]).collect();
         self.run("draw.freehand", json!({"points": ring, "stroke_width": 4, "stroke": "#ff3d7f"}));
@@ -1848,7 +1849,6 @@ impl App {
             }
             #[cfg(not(target_arch = "wasm32"))]
             Some("updates") => self.updates.request(),
-            Some("files") => self.show_files = true,
             Some("tabs") => crate::tabs::sample(self),
             Some("start") => {
                 // The start screen with sample recent files (one pinned, one missing).
@@ -2008,7 +2008,7 @@ impl App {
             Some("pasteboard") | Some("clipped") => {
                 // Artwork half off the stage (#245); `clipped`: Clip Content Outside the Stage on
                 // (#251). Zoomed out so the pasteboard shows around the stage.
-                let w = self.s.doc.stage.width as f32;
+                let w = self.s.stage().width as f32;
                 self.run("draw.ellipse", json!({"x": -160.0, "y": 40.0, "w": 260.0, "h": 200.0}));
                 self.run("draw.rect", json!({"x": w - 80.0, "y": 260.0, "w": 240.0, "h": 120.0}));
                 self.view.fit = false;
@@ -3971,6 +3971,7 @@ impl App {
         let restored = autosave::restored_session(id, &params);
         let v = self.run(id, params)?;
         if let Some(session) = restored {
+            self.start = None;
             self.view.fit = true;
             self.frame_sel = None;
             self.library_sel = crate::library::first_item(&self.s.doc);
@@ -4006,7 +4007,7 @@ impl App {
                 match v.get("report").and_then(Value::as_str) {
                     // An imported file: say what came across and what didn't, and that saving
                     // makes a new .anicraft document.
-                    Some(r) => self.status_ok(tr!("{report} Save to keep it as an AniCraft document.", report = r)),
+                    Some(r) => self.status_ok(tr!("{report} Save to keep it as a trents ads document.", report = r)),
                     None => match v["template"].as_str() {
                         Some(t) => self.status_ok(tr!("New document from the template “{name}”", name = crate::i18n::t_dyn(t))),
                         None => self.status_ok(if id == "file.open" || id == "file.open_recent" { tr!("Opened") } else { tr!("New document") }),
@@ -4014,6 +4015,7 @@ impl App {
                 }
             }
             "file.recover" => {
+                self.start = None;
                 self.view.fit = true;
                 self.frame_sel = None;
                 self.library_sel = crate::library::first_item(&self.s.doc);
@@ -4070,14 +4072,14 @@ impl App {
                 let (path, secs) = (v["written"].as_str().unwrap_or(""), format!("{:.2}", v["seconds"].as_f64().unwrap_or(0.0)));
                 self.status_ok(if n == 0 { tr!("Exported {path} ({secs} s). No sounds play in that range, so the file is silent.", path = path, secs = secs) } else { tr!("Exported {path} ({secs} s).", path = path, secs = secs) });
             }
-            "sound.delete" => self.status_ok(tr!("Deleted sound — {undo} to undo", undo = self.undo_key())),
+            "sound.delete" => self.status_ok(tr!("Deleted sound. {undo} to undo", undo = self.undo_key())),
             "find.replace" => {
                 let n = v["replaced"].as_u64().unwrap_or(0);
                 let skipped = v["skipped"].as_u64().unwrap_or(0);
                 self.status_ok(if skipped > 0 {
-                    trn!("Replaced {n} place, left {skipped} as it was — {undo} to undo", "Replaced {n} places, left {skipped} as they were — {undo} to undo", n, skipped = skipped, undo = self.undo_key())
+                    trn!("Replaced {n} place, left {skipped} as it was. {undo} to undo", "Replaced {n} places, left {skipped} as they were. {undo} to undo", n, skipped = skipped, undo = self.undo_key())
                 } else {
-                    trn!("Replaced {n} place — {undo} to undo", "Replaced {n} places — {undo} to undo", n, undo = self.undo_key())
+                    trn!("Replaced {n} place. {undo} to undo", "Replaced {n} places. {undo} to undo", n, undo = self.undo_key())
                 });
             }
             "file.import_video" => {
@@ -4107,7 +4109,7 @@ impl App {
                 // Another file (or the same one, back): its pictures are read afresh.
                 self.video.retry();
                 self.video_failed = None;
-                self.status_ok(if v["video"].is_null() { tr!("Removed the reference video — {undo} to undo", undo = self.undo_key()) } else { tr!("The reference video is relinked — {undo} to undo", undo = self.undo_key()) });
+                self.status_ok(if v["video"].is_null() { tr!("Removed the reference video. {undo} to undo", undo = self.undo_key()) } else { tr!("The reference video is relinked. {undo} to undo", undo = self.undo_key()) });
             }
             "file.import" => {
                 if let Some(b) = self.s.doc.bitmaps.last().filter(|b| v["bitmap"].as_u64() == Some(b.id.0)) {
@@ -4142,6 +4144,16 @@ impl App {
                 let done = trn!("Exported {path} ({n} frame, {kb} KB): open it in a web browser.", "Exported {path} ({n} frames, {kb} KB): open it in a web browser.", v["frames"].as_u64().unwrap_or(0), path = v["written"].as_str().unwrap_or(""), kb = kb);
                 self.status_ok(format!("{done}{report}"));
             }
+            "file.export_ad_zip" => {
+                let report = v["report"].as_str().filter(|r| !r.is_empty()).map(|r| format!(" {}", crate::i18n::t_dyn(r))).unwrap_or_default();
+                let kb = v["bytes"].as_u64().unwrap_or(0).div_ceil(1024);
+                let done = tr!("Exported {path} ({kb} KB of {limit} KB).", path = v["written"].as_str().unwrap_or(""), kb = kb, limit = v["limit_kb"].as_u64().unwrap_or(0));
+                self.status_ok(format!("{done}{report}"));
+            }
+            "file.export_jpeg" => {
+                let kb = v["bytes"].as_u64().unwrap_or(0).div_ceil(1024);
+                self.status_ok(tr!("Exported {path} ({kb} KB, quality {quality}).", path = v["written"].as_str().unwrap_or(""), kb = kb, quality = v["quality"].as_u64().unwrap_or(0)));
+            }
             "file.export_apng" | "file.export_webp" => {
                 // Frames identical to the one before are kept once, with a longer delay.
                 let kb = v["bytes"].as_u64().unwrap_or(0).div_ceil(1024);
@@ -4163,14 +4175,14 @@ impl App {
             // Undo labels are the engine's English, translated when a catalog has them.
             "edit.undo" => self.status_ok(tr!("Undid {action}", action = crate::i18n::t_dyn(v["undone"].as_str().unwrap_or("")))),
             "edit.redo" => self.status_ok(tr!("Redid {action}", action = crate::i18n::t_dyn(v["redone"].as_str().unwrap_or("")))),
-            "edit.delete" => self.status_ok(trn!("Deleted {n} element — {undo} to undo", "Deleted {n} elements — {undo} to undo", selected, undo = self.undo_key())),
+            "edit.delete" => self.status_ok(trn!("Deleted {n} element. {undo} to undo", "Deleted {n} elements. {undo} to undo", selected, undo = self.undo_key())),
             "layer.delete" => match v["deleted_layers"].as_array().map(Vec::len) {
-                Some(n) => self.status_ok(trn!("Deleted {n} layer — {undo} to undo", "Deleted {n} layers — {undo} to undo", n, undo = self.undo_key())),
-                None => self.status_ok(tr!("Deleted layer — {undo} to undo", undo = self.undo_key())),
+                Some(n) => self.status_ok(trn!("Deleted {n} layer. {undo} to undo", "Deleted {n} layers. {undo} to undo", n, undo = self.undo_key())),
+                None => self.status_ok(tr!("Deleted layer. {undo} to undo", undo = self.undo_key())),
             },
             "layer.new_folder" => {
                 if let Some(n) = v["wrapped"].as_u64() {
-                    self.status_ok(trn!("Put {n} layer in a new folder — {undo} to undo", "Put {n} layers in a new folder — {undo} to undo", n, undo = self.undo_key()));
+                    self.status_ok(trn!("Put {n} layer in a new folder. {undo} to undo", "Put {n} layers in a new folder. {undo} to undo", n, undo = self.undo_key()));
                 }
             }
             // A new mask is locked, as Animate leaves it (#429): say how to get at its shape.
@@ -4181,7 +4193,7 @@ impl App {
             }
             "scene.delete" => {
                 self.frame_sel = None;
-                self.status_ok(tr!("Deleted scene — {undo} to undo", undo = self.undo_key()));
+                self.status_ok(tr!("Deleted scene. {undo} to undo", undo = self.undo_key()));
             }
             "scene.new" | "scene.duplicate" | "scene.select" | "scene.next" | "scene.prev" => {
                 // Another scene's timeline: frame selections and scroll belong to the old one.
@@ -4194,45 +4206,45 @@ impl App {
             }
             "timeline.clear_keyframe" => {
                 let n = v["cleared"].as_u64().unwrap_or(1);
-                self.status_ok(if n == 1 { tr!("Cleared keyframe — {undo} to undo", undo = self.undo_key()).to_string() } else { trn!("Cleared {n} keyframe — {undo} to undo", "Cleared {n} keyframes — {undo} to undo", n, undo = self.undo_key()) });
+                self.status_ok(if n == 1 { tr!("Cleared keyframe. {undo} to undo", undo = self.undo_key()).to_string() } else { trn!("Cleared {n} keyframe. {undo} to undo", "Cleared {n} keyframes. {undo} to undo", n, undo = self.undo_key()) });
             }
             "timeline.copy_frames" | "timeline.cut_frames" | "timeline.paste_frames" => {
                 let n = v["copied"].as_u64().or_else(|| v["cut"].as_u64()).or_else(|| v["pasted"].as_u64()).unwrap_or(0);
                 self.status_ok(match id {
                     "timeline.copy_frames" => trn!("Copied {n} frame", "Copied {n} frames", n),
-                    "timeline.cut_frames" => trn!("Cut {n} frame — {undo} to undo", "Cut {n} frames — {undo} to undo", n, undo = self.undo_key()),
-                    _ => trn!("Pasted {n} frame — {undo} to undo", "Pasted {n} frames — {undo} to undo", n, undo = self.undo_key()),
+                    "timeline.cut_frames" => trn!("Cut {n} frame. {undo} to undo", "Cut {n} frames. {undo} to undo", n, undo = self.undo_key()),
+                    _ => trn!("Pasted {n} frame. {undo} to undo", "Pasted {n} frames. {undo} to undo", n, undo = self.undo_key()),
                 });
             }
             "timeline.reverse_frames" => {
                 let (from, to) = (v["from"].as_u64().unwrap_or(0) + 1, v["to"].as_u64().unwrap_or(0) + 1);
-                self.status_ok(tr!("Reversed frames {from} to {to} — {undo} to undo", from = from, to = to, undo = self.undo_key()));
+                self.status_ok(tr!("Reversed frames {from} to {to}. {undo} to undo", from = from, to = to, undo = self.undo_key()));
             }
             "timeline.convert_to_frame_by_frame" => {
                 let n = v["keyframes"].as_u64().unwrap_or(0);
-                self.status_ok(trn!("Converted the tween to {n} keyframe — {undo} to undo", "Converted the tween to {n} keyframes — {undo} to undo", n, undo = self.undo_key()));
+                self.status_ok(trn!("Converted the tween to {n} keyframe. {undo} to undo", "Converted the tween to {n} keyframes. {undo} to undo", n, undo = self.undo_key()));
             }
             "modify.distribute_to_keyframes" => {
                 let n = v["keyframes"].as_array().map_or(0, Vec::len) as u64;
-                self.status_ok(trn!("Distributed to {n} keyframe — {undo} to undo", "Distributed to {n} keyframes — {undo} to undo", n, undo = self.undo_key()));
+                self.status_ok(trn!("Distributed to {n} keyframe. {undo} to undo", "Distributed to {n} keyframes. {undo} to undo", n, undo = self.undo_key()));
             }
             "modify.layers_to_symbol" => {
                 let name = v["name"].as_str().unwrap_or_default();
-                self.status_ok(tr!("The layers are now the symbol “{name}” — {undo} to undo", name = name, undo = self.undo_key()));
+                self.status_ok(tr!("The layers are now the symbol “{name}”. {undo} to undo", name = name, undo = self.undo_key()));
             }
             "modify.break_apart_to_layers" => {
                 let n = v["layers"].as_array().map_or(0, Vec::len) as u64;
                 // What layers can't carry is said (the instance's filters, its blend mode, …).
                 let left: Vec<String> = v["left_out"].as_array().map(|a| a.iter().filter_map(|x| x.as_str()).map(|x| crate::i18n::t_dyn(x).to_string()).collect()).unwrap_or_default();
                 if left.is_empty() {
-                    self.status_ok(trn!("The symbol is now {n} layer in a folder — {undo} to undo", "The symbol is now {n} layers in a folder — {undo} to undo", n, undo = self.undo_key()));
+                    self.status_ok(trn!("The symbol is now {n} layer in a folder. {undo} to undo", "The symbol is now {n} layers in a folder. {undo} to undo", n, undo = self.undo_key()));
                 } else {
-                    self.status_err(tr!("The symbol is now layers, without: {what} — {undo} to undo", what = left.join("; "), undo = self.undo_key()));
+                    self.status_err(tr!("The symbol is now layers, without: {what}. {undo} to undo", what = left.join("; "), undo = self.undo_key()));
                 }
             }
             "sound.split" => {
                 let frame = v["second"]["keyframe"].as_u64().unwrap_or(0) + 1;
-                self.status_ok(tr!("Split the sound at frame {frame} — {undo} to undo", frame = frame, undo = self.undo_key()));
+                self.status_ok(tr!("Split the sound at frame {frame}. {undo} to undo", frame = frame, undo = self.undo_key()));
             }
             "plugin.run" | "plugin.install" | "plugin.remove" | "plugin.reload" => crate::plugins_ui::status(self, id, v),
             id if id.starts_with("macro.") => crate::macros_ui::done(self, id, v),
@@ -4249,11 +4261,11 @@ impl App {
                     })
                     .map(crate::panels::symbol_kind_label)
                     .unwrap_or("");
-                self.status_ok(tr!("Converted to {kind} “{name}” and created a motion tween — {undo} to undo", kind = kind, name = name, undo = self.undo_key()));
+                self.status_ok(tr!("Converted to {kind} “{name}” and created a motion tween. {undo} to undo", kind = kind, name = name, undo = self.undo_key()));
             }
             "timeline.remove_frame" => {
                 let n = v["removed"].as_u64().unwrap_or(1);
-                self.status_ok(if n == 1 { tr!("Removed frame — {undo} to undo", undo = self.undo_key()).to_string() } else { trn!("Removed {n} frame — {undo} to undo", "Removed {n} frames — {undo} to undo", n, undo = self.undo_key()) });
+                self.status_ok(if n == 1 { tr!("Removed frame. {undo} to undo", undo = self.undo_key()).to_string() } else { trn!("Removed {n} frame. {undo} to undo", "Removed {n} frames. {undo} to undo", n, undo = self.undo_key()) });
             }
             _ => {}
         }
@@ -4502,6 +4514,8 @@ impl App {
             "file.export_video" => Some((tr_noop!("Export video (.webm or .mp4, made with your ffmpeg)"), "path", "animation.webm".to_string())),
             "file.export_lottie" => Some((tr_noop!("Export Lottie animation (JSON, for web and apps)"), "path", "animation.json".to_string())),
             "file.export_html" => Some((tr_noop!("Export HTML canvas (one web page)"), "path", "movie.html".to_string())),
+            "file.export_ad_zip" => Some((tr_noop!("Export ad ZIP (HTML5, ready to traffic)"), "path", format!("ad_{}x{}.zip", self.s.stage().width, self.s.stage().height))),
+            "file.export_jpeg" => Some((tr_noop!("Export frame as JPEG (made to fit the size's limit)"), "path", format!("ad_{}x{}.jpg", self.s.stage().width, self.s.stage().height))),
             "file.export_audio" => Some((tr_noop!("Export audio (the movie's soundtrack as a WAV)"), "path", "soundtrack.wav".to_string())),
             "file.import_to_library" => Some((tr_noop!("Import to library (WAV, OGG or MP3 sound; PNG, JPEG, BMP, WebP or GIF image)"), "path", "sound.wav".to_string())),
             "file.import" => Some((tr_noop!("Import to stage (SVG, PNG, JPEG, BMP, WebP, GIF or PSD; WAV, OGG or MP3 onto a new layer)"), "path", "drawing.svg".to_string())),
@@ -4594,7 +4608,7 @@ impl App {
         if !self.system_clipboard {
             return false;
         }
-        let own = !self.s.clipboard.is_empty() && platform::clipboard_text().is_some_and(|t| t == tr!("Copied from AniCraft"));
+        let own = !self.s.clipboard.is_empty() && platform::clipboard_text().is_some_and(|t| t == tr!("Copied from trents ads"));
         if own {
             return false;
         }
@@ -4623,14 +4637,14 @@ impl App {
         }
         let c = self.view_center_stage();
         if self.run("file.drop", json!({"paths": [path.display().to_string()], "to": "stage", "x": c.x, "y": c.y})).is_some() {
-            self.status_ok(tr!("Pasted the copied picture ({w} × {h} px) — {undo} to undo", w = image.width, h = image.height, undo = self.undo_key()));
+            self.status_ok(tr!("Pasted the copied picture ({w} × {h} px). {undo} to undo", w = image.width, h = image.height, undo = self.undo_key()));
         }
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_dir(&dir);
     }
 
     pub fn view_center_stage(&self) -> egui::Vec2 {
-        let size = egui::vec2(self.s.doc.stage.width as f32, self.s.doc.stage.height as f32);
+        let size = egui::vec2(self.s.stage().width as f32, self.s.stage().height as f32);
         let zoom = self.view.zoom;
         let divisor = if zoom.is_finite() && zoom > 0.0 { zoom } else { 1e-3 };
         size * 0.5 - self.view.pan / divisor
@@ -4647,7 +4661,7 @@ impl App {
 
     pub fn zoom_about(&mut self, canvas: egui::Rect, screen: egui::Pos2, new_zoom: f32, pixels_per_point: f32) {
         let new_zoom = StageView::clamp_zoom(new_zoom, pixels_per_point);
-        let size = egui::vec2(self.s.doc.stage.width as f32, self.s.doc.stage.height as f32);
+        let size = egui::vec2(self.s.stage().width as f32, self.s.stage().height as f32);
         let origin = canvas.center() + self.view.pan - size * self.view.zoom * 0.5;
         let stage_pt = (screen - origin) / self.view.zoom;
         let new_origin = screen - stage_pt * new_zoom;
@@ -5121,7 +5135,7 @@ impl App {
     fn about_window(&mut self, ctx: &egui::Context) {
         let mut open = self.show_about;
         let nightly = !crate::platform::stable_services_allowed();
-        let title = if nightly { tr!("About AniCraft Nightly") } else { tr!("About AniCraft") };
+        let title = if nightly { tr!("About AniCraft Nightly") } else { tr!("About trents ads") };
         let shown = crate::windows::new(ctx, title).id(egui::Id::unique("about_window")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.add(egui::Image::new((app_mark(ctx).id(), egui::vec2(64.0, 64.0))));
             ui.heading(crate::platform::name());
@@ -5131,70 +5145,27 @@ impl App {
                 ui.label(tr!("Built from commit {commit}", commit = &commit[..12.min(commit.len())]));
                 ui.label(tr!("This preview build is managed by ArtCraft Launcher; its updates come from there."));
             } else {
-                ui.label(tr!("Version {version} · {stage}", version = env!("ANICRAFT_BUILT_VERSION"), stage = crate::i18n::t(RELEASE_STAGE)));
+                ui.label(tr!("Version {version}", version = env!("ANICRAFT_BUILT_VERSION")));
             }
-            ui.label(tr!("Open-source 2D vector animation studio, written in Rust."));
-            ui.label(trn!("{n} engine command — all available headless via anicraft-cli.", "{n} engine commands — all available headless via anicraft-cli.", commands().len()));
+            ui.label(tr!("Animated banners and takeovers, on a timeline."));
+            if !nightly {
+                ui.label(tr!("Includes AniCraft, copyright the ArtCraft Team and the AniCraft contributors."));
+            }
             ui.colored_label(T.text_dim, "MIT OR Apache-2.0"); // i18n-exempt: licence identifiers
             ui.label(theme::text(theme::Type::Caption, tr!("Typefaces: {fonts}", fonts = theme::font_summary())));
         });
         crate::a11y::name_title_bar(&shown, title);
-        self.show_about = open;
-    }
-
-    /// Help › Project Files: where the docs, source and saved files live, with buttons to open them.
-    fn files_window(&mut self, ctx: &egui::Context) {
-        let mut open = self.show_files;
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let entries: [(&str, PathBuf); 12] = [
-            (tr!("Project folder"), root.clone()),
-            (tr!("Requirements & technology"), root.join("docs").join("requirements.md")),
-            (tr!("Architecture philosophy"), root.join("docs").join("architecture.md")),
-            (tr!("Roadmap"), root.join("docs").join("roadmap.md")),
-            (tr!("Performance & budgets"), root.join("docs").join("performance.md")),
-            (tr!("Decision records (ADRs)"), root.join("docs").join("adr")),
-            (tr!("Legal compliance"), root.join("docs").join("legal").join("compliance.md")),
-            ("README", root.join("README.md")),
-            (tr!("Agent / contributor guide"), root.join("AGENTS.md")),
-            (tr!("Engine crates (source)"), root.join("crates")),
-            (tr!("Desktop app (source)"), root.join("src")),
-            (tr!("Screenshots"), root.join("shots")),
-        ];
-        let mut opened: Option<Result<(), String>> = None;
-        let shown = crate::windows::new(ctx, tr!("Project Files")).id(egui::Id::unique("files_window")).open(&mut open).collapsible(false).resizable(false).default_width(620.0).show(ctx, |ui| {
-            ui.label(theme::text(theme::Type::Label, tr!("Where AniCraft's documents and files are on this computer")));
-            ui.add_space(4.0);
-            egui::Grid::new("files").num_columns(3).spacing([10.0, 6.0]).striped(true).show(ui, |ui| {
-                for (label, path) in &entries {
-                    ui.label(theme::text(theme::Type::Body, *label).strong());
-                    ui.label(theme::text(theme::Type::Path, path.display().to_string()).color(if path.exists() { T.text } else { T.text_faint }));
-                    if ui.add_enabled(path.exists(), egui::Button::new(tr!("Open"))).named(&tr!("Open {label}", label = label)).clicked() {
-                        opened = Some(open_in_system(path));
-                    }
-                    ui.end_row();
-                }
-                let doc = self.s.path.as_ref().map_or_else(|| tr!("not saved yet (File › Save)").to_string(), |p| p.display().to_string());
-                ui.label(theme::text(theme::Type::Body, tr!("Current document")).strong());
-                ui.label(theme::text(theme::Type::Path, doc));
-                ui.end_row();
-            });
-            ui.add_space(4.0);
-            ui.label(theme::text(theme::Type::Caption, tr!("Saved documents and exports go where you type in the save box; a plain name lands in the folder AniCraft was started from.")));
-        });
-        crate::a11y::name_title_bar(&shown, tr!("Project Files"));
-        match opened {
-            Some(Err(e)) => self.status_err(e),
-            Some(Ok(())) => self.status_ok(tr!("Opened in your system's file viewer")),
-            None => {}
+        if self.show_about && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)) {
+            open = false;
         }
-        self.show_files = open;
+        self.show_about = open;
     }
 }
 
-/// The app icon (`assets/app-icon/`; the PNG carries its rounded corners) as a texture, decoded on
+/// The trents ads icon (`assets/brand/`) as a texture, decoded on
 /// first use and kept in the context. 128 px stays sharp at 64 pt on a 2× display.
 pub(crate) fn app_mark(ctx: &egui::Context) -> egui::TextureHandle {
-    const PNG: &[u8] = include_bytes!("../assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png");
+    const PNG: &[u8] = include_bytes!("../assets/brand/trents-ads-icon-128.png");
     let id = egui::Id::unique("anicraft-app-mark");
     if let Some(tex) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
         return tex;
@@ -5406,14 +5377,14 @@ impl eframe::App for App {
         }
         #[cfg(not(target_arch = "wasm32"))]
         if stalled_shot {
-            eprintln!("AniCraft screenshot interrupted by a stalled surface. Please retry the command."); // i18n-exempt: console diagnostic
+            eprintln!("trents ads screenshot interrupted by a stalled surface. Please retry the command."); // i18n-exempt: console diagnostic
             std::process::exit(1);
         }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(shot) = &mut self.shot {
             let Some(image) = shot.captured.take() else {
                 if shot.output_required {
-                    eprintln!("AniCraft screenshot failed before a frame arrived. Please retry the command."); // i18n-exempt: console diagnostic
+                    eprintln!("trents ads screenshot failed before a frame arrived. Please retry the command."); // i18n-exempt: console diagnostic
                     std::process::exit(1);
                 }
                 return;
@@ -5699,7 +5670,6 @@ impl App {
         if !self.tabs.quitting() {
             crate::tabs::tick(self, &ctx);
         }
-        self.files_window(&ctx);
 
         // Close a coalesced edit (property drags) once nothing is being dragged or typed.
         // Array, plug-ins and Convert Audio to Keyframes keep their preview open until an
@@ -5728,7 +5698,7 @@ impl App {
         // held, and so the next Ctrl/⌘+V comes through (issue #197). A browser sends that key
         // press whatever its clipboard holds.
         if std::mem::take(&mut self.copied) && !platform::WEB {
-            ctx.copy_text(tr!("Copied from AniCraft").to_string());
+            ctx.copy_text(tr!("Copied from trents ads").to_string());
         }
 
         // An edit late in this frame (after the stage drew) must be shown without waiting for
@@ -5893,12 +5863,12 @@ mod clipboard_key_tests {
         assert_eq!(elements(&app), before, "copying changes nothing");
         // Ctrl+V pastes a copy (whatever text the system clipboard holds).
         let steps = app.s.history().undo_len();
-        frame(&ctx, &mut app, input(ctrl(), vec![Event::Paste("AniCraft artwork".into())]));
+        frame(&ctx, &mut app, input(ctrl(), vec![Event::Paste("trents ads artwork".into())]));
         assert!(elements(&app) > before, "Ctrl+V pasted the artwork");
         assert_eq!(app.s.history().undo_len(), steps + 1, "one undo step");
         // Ctrl+Shift+V is Paste in Place.
         let pasted = elements(&app);
-        frame(&ctx, &mut app, input(ctrl() | Modifiers::SHIFT, vec![Event::Paste("AniCraft artwork".into())]));
+        frame(&ctx, &mut app, input(ctrl() | Modifiers::SHIFT, vec![Event::Paste("trents ads artwork".into())]));
         assert!(elements(&app) > pasted, "Ctrl+Shift+V pasted in place");
         // Ctrl+X cuts what is selected (the pasted copy).
         let now = elements(&app);

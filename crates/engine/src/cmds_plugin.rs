@@ -102,7 +102,7 @@ impl Host for SessionHost<'_> {
 
 /// The compact document view (`{"op":"document"}`).
 fn document_view(s: &Session) -> Value {
-    let st = &s.doc.stage;
+    let st = &s.stage();
     let layers: Vec<Value> = s
         .timeline()
         .layers

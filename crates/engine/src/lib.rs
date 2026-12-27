@@ -6,6 +6,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 pub mod access;
+pub mod ad;
 mod anim;
 pub mod left_out;
 mod cmds_actions;
@@ -63,7 +64,7 @@ pub mod cmds_text;
 pub mod embed;
 pub mod cmds_stagger;
 mod cmds_timeline;
-mod cmds_view;
+pub mod cmds_view;
 mod cmds_width;
 mod cmds_stroke;
 pub mod cmds_shape;
@@ -169,6 +170,7 @@ impl CommandSpec {
 pub fn commands() -> Vec<CommandSpec> {
     let mut v = Vec::new();
     v.extend(cmds_file::specs());
+    v.extend(ad::specs());
     v.extend(plugin_export::specs());
     v.extend(cmds_envelope::specs());
     v.extend(cmds_primitive::specs());
@@ -817,6 +819,28 @@ impl Session {
         self.history.budget_bytes = from.history.budget_bytes;
     }
 
+    /// The stage being edited: the current scene's own size in a campaign (ADR 0147).
+    pub fn stage(&self) -> anicraft_doc::Stage {
+        self.doc.scene_stage(self.scene)
+    }
+
+    /// What an export or Test Movie of the document shows: the whole movie, or in a campaign
+    /// the size being edited.
+    pub fn shown_movie(&self) -> Document {
+        if self.doc.is_campaign() { self.doc.scene_movie(self.scene) } else { self.doc.clone() }
+    }
+
+    /// Runs an export on the size being edited, as a movie of its own.
+    fn export_size(&mut self, run: RunFn, params: &Value) -> Result<Value> {
+        let movie = self.shown_movie();
+        let (doc, scene) = (std::mem::replace(&mut self.doc, movie), std::mem::take(&mut self.scene));
+        self.drop_caches();
+        let result = run(self, params);
+        (self.doc, self.scene) = (doc, scene);
+        self.drop_caches();
+        result
+    }
+
     /// Runs a command by id. Mutating commands are atomic: on error the document is restored.
     pub fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
         if let Some(result) = cmds_stagger::zero_result(id, params) {
@@ -853,7 +877,7 @@ impl Session {
         self.settle_cut(id, params);
         let healed_cut = healed_cut.filter(|_| self.provisional.is_none());
         if !spec.mutates {
-            let r = (spec.run)(self, params);
+            let r = if self.doc.is_campaign() && id.starts_with("file.export_") { self.export_size(spec.run, params) } else { (spec.run)(self, params) };
             self.settle_cut(id, params);
             self.hold_group_frame();
             self.settle_floating();
@@ -1279,15 +1303,16 @@ impl Session {
             return None;
         }
         let tl = self.doc.timeline(self.scene);
-        let cam = tl.camera_at(self.frame, &self.doc.stage)?;
-        cam.layer_view(&self.doc.stage, tl.layer(id)?, self.frame)
+        let stage = self.stage();
+        let cam = tl.camera_at(self.frame, &stage)?;
+        cam.layer_view(&stage, tl.layer(id)?, self.frame)
     }
 
     /// [`Session::hit_test`] through the scene's camera: the topmost element under output
     /// point `p` (the movie's pixels) on a visible, unlocked layer, `slop` in output pixels.
     /// Without a camera that does something this is the stage's hit test.
     pub fn hit_test_camera(&self, p: Vec2, slop: f32) -> Option<(LayerId, ElementId)> {
-        if !self.editing.is_empty() || self.doc.timeline(self.scene).camera_at(self.frame, &self.doc.stage).is_none() {
+        if !self.editing.is_empty() || self.doc.timeline(self.scene).camera_at(self.frame, &self.stage()).is_none() {
             return self.hit_test(p, slop);
         }
         let tl = self.timeline();
@@ -1433,12 +1458,16 @@ impl Session {
         let cut = left_out::LeftOut::default();
         cut.note(&self.display_list());
         let sounds: Vec<Value> = self.doc.sounds.iter().map(|x| json!({"id": x.id.0, "name": x.name, "format": x.format.label(), "rate": x.rate, "channels": x.channels, "seconds": x.seconds()})).collect();
+        let stage = self.stage();
         cut.noted(json!({
-            "stage": {"width": self.doc.stage.width, "height": self.doc.stage.height, "fps": self.doc.stage.fps, "background": self.doc.stage.background.to_hex()},
+            "stage": {"width": stage.width, "height": stage.height, "fps": stage.fps, "background": stage.background.to_hex()},
             "frames": self.frame_count(),
             "frame": self.frame,
             "scene": self.scene,
-            "scenes": self.doc.scenes.iter().map(|s| json!({"name": s.name, "frames": s.timeline.frame_count()})).collect::<Vec<_>>(),
+            "scenes": self.doc.scenes.iter().enumerate().map(|(i, s)| {
+                let z = self.doc.scene_stage(i);
+                json!({"name": s.name, "frames": s.timeline.frame_count(), "width": z.width, "height": z.height})
+            }).collect::<Vec<_>>(),
             "movie_frames": self.doc.frame_count(),
             "layer": self.layer.0,
             // The layers selected in the layer list, the active one among them (ADR 0131).

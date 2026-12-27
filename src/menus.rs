@@ -9,24 +9,32 @@ use anicraft_engine::{CommandSpec, commands};
 // English keys (the registry's menu paths start with them), translated where they are drawn.
 pub(crate) const TOP_MENUS: [&str; 9] = [tr_noop!("File"), tr_noop!("Edit"), tr_noop!("View"), tr_noop!("Insert"), tr_noop!("Modify"), tr_noop!("Commands"), tr_noop!("Control"), tr_noop!("Window"), tr_noop!("Help")];
 
-pub fn bar(app: &mut App, ui: &mut egui::Ui) {
+/// The top menus with something in them on `os`: one whose commands `os` can't run is left out.
+pub(crate) fn top_menus_on(os: Os) -> Vec<&'static str> {
     let cmds = commands();
+    let under = |c: &CommandSpec, top: &str| c.menu.split('/').next() == Some(top);
+    TOP_MENUS.into_iter().filter(|top| !cmds.iter().any(|c| under(c, top)) || cmds.iter().any(|c| under(c, top) && platform::unavailable_on(os, c.id).is_none())).collect()
+}
+
+pub fn bar(app: &mut App, ui: &mut egui::Ui) {
+    let cmds: Vec<CommandSpec> = commands().into_iter().filter(|c| platform::offered(c.id)).collect();
+    let menus = top_menus_on(platform::shown_os());
     let ctx = ui.ctx().clone();
     let labels = top_labels();
     let keys = access_keys(&labels.iter().map(String::as_str).collect::<Vec<_>>());
     app.menu_keys.before(&ctx);
     let underline = app.menu_keys.show_keys;
-    let mut tops = Vec::with_capacity(TOP_MENUS.len());
+    let mut tops = Vec::with_capacity(menus.len());
     // Every title in the bar and where it is, for opening on hover (#455).
-    let mut titles: Vec<(egui::Id, egui::Rect)> = Vec::with_capacity(TOP_MENUS.len() + 1);
+    let mut titles: Vec<(egui::Id, egui::Rect)> = Vec::with_capacity(menus.len() + 1);
     egui::MenuBar::new().ui(ui, |ui| {
         // Keep platform-specific spacing here if the menu row ever shares the title bar again.
         ui.add_space(platform::menu_inset());
         if platform::OS == Os::Mac {
             // The application menu, as every Mac app has (About, Settings, Quit).
-            let r = ui.menu_button(text(Type::Body, "AniCraft").strong(), |ui| {
+            let r = ui.menu_button(text(Type::Body, "trents ads").strong(), |ui| {
                 ui.set_min_width(220.0);
-                if ui_item(ui, tr!("About AniCraft"), "", None) {
+                if ui_item(ui, tr!("About trents ads"), "", None) {
                     app.show_about = true;
                 }
                 ui.separator();
@@ -34,14 +42,14 @@ pub fn bar(app: &mut App, ui: &mut egui::Ui) {
                     app.open_prefs();
                 }
                 ui.separator();
-                if ui_item(ui, tr!("Quit AniCraft"), "Ctrl+Q", None) {
+                if ui_item(ui, tr!("Quit trents ads"), "Ctrl+Q", None) {
                     crate::tabs::quit(app);
                 }
             });
             titles.push((r.response.id, r.response.rect));
         }
         // Windows and Linux: no name before the menus; the window title already shows it.
-        for ((top, label), key) in TOP_MENUS.into_iter().zip(&labels).zip(&keys) {
+        for ((top, label), key) in menus.into_iter().zip(&labels).zip(&keys) {
             let title = if underline { egui::WidgetText::from(crate::theme::access_key_label(label, key.map(|(i, _)| i))) } else { egui::WidgetText::from(label.as_str()) };
             let r = ui.menu_button(title, |ui| {
                 ui.set_min_width(230.0);
@@ -68,7 +76,7 @@ pub fn bar(app: &mut App, ui: &mut egui::Ui) {
 
 /// The top menus' titles in the interface language.
 fn top_labels() -> Vec<String> {
-    TOP_MENUS.iter().map(|t| crate::i18n::t(t).to_string()).collect()
+    top_menus_on(platform::shown_os()).into_iter().map(|t| crate::i18n::t(t).to_string()).collect()
 }
 
 /// The keys that open the top menus with Alt, in the interface language.
@@ -453,6 +461,7 @@ pub(crate) fn enabled(app: &App, id: &str) -> bool {
         return on;
     }
     match id {
+        _ if carbon_guide(id).is_some() => anicraft_engine::cmds_view::takeover_skin(&app.s),
         "file.import" => app.s.active_layer().is_some_and(|layer| !layer.locked && !app.s.timeline().locked_by_folder(layer.id)),
         "edit.undo" => app.s.can_undo(),
         "edit.redo" => app.s.can_redo(),
@@ -517,6 +526,11 @@ fn selected_shape(app: &App, has: impl Fn(&anicraft_engine::doc::Shape) -> bool)
 }
 
 /// Whether a registry command that switches a setting has it on (`None`: not a setting).
+/// The takeover guides a `view.carbon_…` command shows (ADR 0147).
+fn carbon_guide(id: &str) -> Option<anicraft_engine::doc::ads::CarbonGuide> {
+    anicraft_engine::doc::ads::CarbonGuide::from_key(id.strip_prefix("view.carbon_")?)
+}
+
 fn checked(app: &App, id: &str) -> Option<bool> {
     match id {
         "draw.snap_to_objects" => Some(app.s.style.snap_objects),
@@ -530,6 +544,8 @@ fn checked(app: &App, id: &str) -> Option<bool> {
         "view.guides_lock" => Some(app.s.aids.lock_guides),
         "view.guides_snap" => Some(app.s.aids.snap_guides),
         "view.snap_pixels" => Some(app.s.aids.snap_pixels),
+        // The takeover page's lines (ADR 0147), by their set.
+        _ if carbon_guide(id).is_some() => carbon_guide(id).map(|g| g.shown(app.s.guides())),
         _ => None,
     }
 }
@@ -554,9 +570,7 @@ fn labeled_item(app: &mut App, ui: &mut egui::Ui, spec: &CommandSpec, label: Str
         None => label,
     };
     let button = egui::Button::new(label).shortcut_text(text(Type::Key, platform::shortcut_label(app.keymap.primary(spec.id).unwrap_or(""))));
-    // What this build can't do stays in its usual place, dimmed, saying why (the web build).
-    let missing = platform::unavailable(spec.id);
-    let r = ui.add_enabled(enabled(app, spec.id) && missing.is_none(), button);
+    let r = ui.add_enabled(enabled(app, spec.id), button);
     // A setting is a check item to a screen reader too: its name without the tick drawn for
     // the eye, and whether it is on (every toggling command, not one of them).
     if let Some(on) = on {
@@ -570,10 +584,6 @@ fn labeled_item(app: &mut App, ui: &mut egui::Ui, spec: &CommandSpec, label: Str
             }
         });
     }
-    let r = match missing {
-        Some(why) => r.on_disabled_hover_text(crate::i18n::t(why)),
-        None => r,
-    };
     if r.clicked() {
         pressed(ui);
         app.invoke(spec.id);
@@ -636,7 +646,9 @@ fn registry_items(app: &mut App, ui: &mut egui::Ui, top: &str, cmds: &[CommandSp
         item(app, ui, spec);
         if spec.id == "file.open" {
             // Below Open, as in Animate: the recent files, and the start screen (ADR 0059).
-            ui.menu_button(tr!("Open Recent"), |ui| crate::recent::menu(app, ui));
+            if platform::offered("file.open_recent") {
+                ui.menu_button(tr!("Open Recent"), |ui| crate::recent::menu(app, ui));
+            }
             if ui_item(ui, tr!("Start Screen"), "", None) {
                 crate::start::open(app);
             }
@@ -873,17 +885,12 @@ pub(crate) fn menu_contents(app: &mut App, ui: &mut egui::Ui, top: &str, cmds: &
                 app.palette = Some(crate::dialogs::Palette::default());
             }
             ui.separator();
-            // (The web build has no folders to show.)
-            if !platform::WEB && ui_item(ui, tr!("Project Files & Docs…"), "", None) {
-                app.show_files = true;
-            }
             if ui_item(ui, tr!("Licenses & Notices"), "", None) {
                 app.show_licenses = true;
             }
-            if ui_item(ui, tr!("About AniCraft"), "", None) {
+            if ui_item(ui, tr!("About trents ads"), "", None) {
                 app.show_about = true;
             }
-            ui.label(text(Type::Caption, trn!("{n} command is scriptable with anicraft-cli", "{n} commands are scriptable with anicraft-cli", cmds.len())));
         }
         _ => {}
     }

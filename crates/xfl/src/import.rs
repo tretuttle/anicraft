@@ -68,10 +68,10 @@ pub enum XflError {
 fn ani_zip_error(error: &crate::zip::ZipError) -> String {
     match error {
         crate::zip::ZipError::UnsupportedArchive(feature) => {
-            format!("the archive uses a zip feature AniCraft can't read ({feature})")
+            format!("the archive uses a zip feature trents ads can't read ({feature})")
         }
         crate::zip::ZipError::Unsupported(name, feature) => {
-            format!("'{name}' uses a zip feature AniCraft can't read ({feature})")
+            format!("'{name}' uses a zip feature trents ads can't read ({feature})")
         }
         other => other.to_string(),
     }
@@ -131,7 +131,7 @@ impl Report {
     }
     /// One line for a status bar: "Imported. Runs in Test Movie: 2 frame scripts in
     /// ActionScript 3.0. Kept, not run: 1 frame scripts in ActionScript 3.0. Not yet supported:
-    /// 2 sounds. Fonts not on this computer, drawn in Inter: Futura, Gotham."
+    /// 2 sounds. Fonts not available, drawn in Inter: Futura, Gotham."
     pub fn summary(&self) -> String {
         let list = |m: &BTreeMap<String, usize>| m.iter().map(|(k, n)| format!("{n} {k}")).collect::<Vec<String>>().join(", ");
         let mut kept = String::new();
@@ -161,12 +161,12 @@ impl Report {
             .collect();
         parts.extend(self.notes.iter().cloned());
         if !parts.is_empty() {
-            out.push_str(&format!(" Not yet supported: {}.", parts.join(", ")));
+            out.push_str(&format!(" Not supported: {}.", parts.join(", ")));
         }
         if !self.missing_fonts.is_empty() {
             let names: Vec<&str> = self.missing_fonts.iter().map(String::as_str).collect();
             let instead = self.fallback_font.as_deref().map(|f| format!(", drawn in {f}")).unwrap_or_default();
-            out.push_str(&format!(" Fonts not on this computer{instead}: {}.", names.join(", ")));
+            out.push_str(&format!(" Fonts not available{instead}: {}.", names.join(", ")));
         }
         out
     }
@@ -259,7 +259,7 @@ fn sound_format(data: &[u8], from_bin: bool, err: &anicraft_doc::audio::AudioErr
                 format!("WAV in {name}")
             }
             AudioError::Unsupported(what) => format!("{kind} with {what}"),
-            AudioError::TooLong => format!("{kind} longer than AniCraft plays"),
+            AudioError::TooLong => format!("{kind} longer than trents ads plays"),
             AudioError::Empty => format!("{kind} holding no audio"),
             _ => format!("a damaged {kind} file"),
         };
@@ -419,7 +419,7 @@ fn paint(def: &X, bitmaps: &HashMap<String, BitmapId>, report: &mut Report) -> O
         // A paint AniCraft has no reading of: nothing says what colour it is, so the region is
         // left empty and said (ADR 0133).
         craft_xfl::shape::FillKind::Other => {
-            report.skip("fills of a kind AniCraft doesn't know (left out)");
+            report.skip("fills of a kind trents ads doesn't know (left out)");
             None
         }
     }
@@ -452,7 +452,7 @@ pub(crate) fn stroke(def: &X, bitmaps: &HashMap<String, BitmapId>, report: &mut 
         NativeStroke::Dotted => Dash::dotted(native.dot_space().unwrap_or(3.0)),
         NativeStroke::Solid => None,
         NativeStroke::Other => {
-            report.skip("strokes of a kind AniCraft doesn't know (drawn solid)");
+            report.skip("strokes of a kind trents ads doesn't know (drawn solid)");
             None
         }
         _ => {
@@ -522,7 +522,7 @@ impl<'a> Builder<'a> {
             unread = unread.saturating_add(parsed.unread);
             Edge { fill_left: edge.fill_style0().unwrap_or(0), fill_right: edge.fill_style1().unwrap_or(0), stroke: edge.stroke_style().unwrap_or(0), segments: parsed.segs }
         }).collect();
-        self.report.skip_many("outline parts AniCraft couldn't read (left out)", unread);
+        self.report.skip_many("outline parts trents ads couldn't read (left out)", unread);
         let drawn = |e: &&Edge| !e.segments.is_empty();
         // Every index the shape declares counts as defined, usable or not: an edge naming a style
         // whose only definition was unusable is not a style the shape doesn't have.
@@ -601,7 +601,7 @@ impl<'a> Builder<'a> {
         let still = el.attr("libraryItemName").and_then(|n| self.videos.get(n)).copied();
         let found = still.flatten().and_then(|id| self.doc.bitmap(id).map(|b| (id, b.width as f32, b.height as f32)));
         let Some((bitmap, w, h)) = found else {
-            self.report.skip(if still.is_some() { "instances of videos AniCraft can't play" } else { "instances of missing videos" });
+            self.report.skip(if still.is_some() { "instances of videos trents ads can't play" } else { "instances of missing videos" });
             return;
         };
         let size = |k: &str, natural: f32| el.f32(k).map(|t| t / TWIPS).filter(|v| v.is_finite() && *v > 0.0 && *v <= 100_000.0).unwrap_or(natural);
@@ -1164,8 +1164,8 @@ impl<'a> Builder<'a> {
                 None if let Some((w, h)) = over_budget => {
                     self.report.skip_named("bitmaps past the import pixel budget", format!("{shown}: {w} × {h} px"))
                 }
-                None if let Some(why) = why => self.report.skip_named("bitmaps in Animate's own format AniCraft can't decode", format!("{shown}: {why}")),
-                None if found_data => self.report.skip("bitmaps in formats AniCraft can't read"),
+                None if let Some(why) = why => self.report.skip_named("bitmaps in Animate's own format trents ads can't decode", format!("{shown}: {why}")),
+                None if found_data => self.report.skip("bitmaps in formats trents ads can't read"),
                 None if unreadable => self.report.skip("bitmaps whose files couldn't be read"),
                 None => self.report.skip("missing bitmap files"),
             }
@@ -1259,7 +1259,7 @@ impl<'a> Builder<'a> {
                     self.sounds.insert(name.to_string(), s.id);
                     self.doc.sounds.push(Arc::new(s));
                 }
-                (None, Some(why)) => self.report.skip_named("sounds in formats AniCraft can't decode", format!("{shown}: {why}")),
+                (None, Some(why)) => self.report.skip_named("sounds in formats trents ads can't decode", format!("{shown}: {why}")),
                 (None, None) if unreadable => self.report.skip_named("sounds whose files couldn't be read", shown),
                 (None, None) => self.report.skip_named("missing sound files", shown),
             }
@@ -1344,7 +1344,7 @@ impl<'a> Builder<'a> {
                         (None, true) => "its file couldn't be read".into(),
                         (None, false) => "its file is missing".into(),
                     };
-                    self.report.skip_named("videos AniCraft can't play", format!("{shown}: {why}{length}"));
+                    self.report.skip_named("videos trents ads can't play", format!("{shown}: {why}{length}"));
                     None
                 }
             };
@@ -1659,14 +1659,14 @@ fn import_from_with_budget<'a>(read: &'a Reader<'a>, fonts: Option<&'a Fonts>, b
         let name: String =
             tl.attr("name").filter(|n| !n.trim().is_empty()).map_or_else(|| format!("Scene {}", i + 1), |n| n.chars().take(256).collect());
         let timeline = b.timeline(tl, schema_timeline);
-        b.doc.scenes.push(Arc::new(Scene { name, timeline, guides: Vec::new() }));
+        b.doc.scenes.push(Arc::new(Scene { name, timeline, size: None, guides: Vec::new() }));
     }
     if !b.doc.library_tree.folders.is_empty() {
         b.report.keep("library folders");
     }
     if b.doc.scenes.is_empty() {
         let timeline = Timeline { layers: vec![Arc::new(Layer::new(LayerId(b.doc.alloc_id()), "Layer 1"))] };
-        b.doc.scenes.push(Arc::new(Scene { name: "Scene 1".into(), timeline, guides: Vec::new() }));
+        b.doc.scenes.push(Arc::new(Scene { name: "Scene 1".into(), timeline, size: None, guides: Vec::new() }));
     }
     Ok((b.doc, b.report))
 }
@@ -1695,7 +1695,7 @@ fn fla_from(data: &[u8], fonts: Option<&Fonts>) -> Result<(Document, Report), Xf
     }
     if data.starts_with(&OLE_MAGIC) {
         return Err(XflError::NotXfl(
-            "this .fla was saved by Flash CS4 or earlier, in a format AniCraft can't read: open it in Animate and save it again".into(),
+            "this .fla was saved by Flash CS4 or earlier, in a format trents ads can't read: open it in Animate and save it again".into(),
         ));
     }
     // Flash and Animate write end records that overstate the directory's size (#356): the

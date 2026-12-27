@@ -46,13 +46,13 @@ AniCraft is an independent, open-source project, and is not affiliated with or e
 | Sound | 12 | 3 | 2 | 0 |
 | Video | 2 | 2 | 2 | 2 |
 | Interactivity and scripting | 6 | 4 | 5 | 3 |
-| Publishing and export | 11 | 2 | 3 | 7 |
+| Publishing and export | 11 | 3 | 2 | 7 |
 | Import formats | 7 | 4 | 5 | 2 |
 | Assets and sharing | 4 | 1 | 2 | 4 |
 | Accessibility | 4 | 2 | 1 | 0 |
 | Preferences and shortcuts | 6 | 2 | 0 | 1 |
 | Automation | 4 | 2 | 1 | 1 |
-| **All** | **218** | **57** | **48** | **27** |
+| **All** | **218** | **58** | **47** | **27** |
 
 The counts are of the rows below, so they weigh a small feature like a large one. The backlog,
 not this table, says what matters most.
@@ -417,9 +417,10 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 | HTML canvas page | **done** | [ADR 0028](adr/0028-html-canvas-export.md): one self-contained page. Gaps: 9-slice, bent bitmaps, stream sounds after a go-to (P-035). |
 | HTML page options: responsive scaling, centre, loop, preloader, hosted libraries, separate assets | **partial** | One inline page. Missing: responsive scaling choices, a preloader, assets as separate files, a template (P-035). |
 | Video | **done** | MP4, WebM and others through ffmpeg. |
+| HTML5 ad package (click code, size, flat ZIP) | **ours** | [ADR 0148](adr/0148-ad-zips-and-static-jpegs.md). | yes (`file.export_ad_zip`) |
 | Animated GIF | **done** | |
 | PNG sequence; a single PNG | **done** | |
-| JPEG image and sequence | **missing** | P-036. |
+| JPEG image and sequence | **partial** | One frame, made to fit a weight ([ADR 0148](adr/0148-ad-zips-and-static-jpegs.md)). Missing: a sequence (P-036). | partial (`file.export_jpeg`; no sequence) |
 | SVG image | **done** | And an SVG sequence ([#504](https://github.com/storytold/anicraft/issues/504)). |
 | Sprite sheet with data | **done** | JSON. Missing: other engines' data formats (P-036). |
 | Texture atlas for game engines | **missing** | P-036. |
@@ -508,9 +509,9 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 |---|---|---|---|
 | Scripting the app (the reference app's JavaScript API) | **partial** | Every command runs from the CLI, JSON-lines `serve`, MCP and the live control port ([ADR 0104](adr/0104-live-control-port.md), [ADR 0124](adr/0124-automation-roots.md)); the reference app's own script files don't run (see below). |
 | Running the reference app's script files (`.jsfl`) | **won't do** | Its API is the app's object model. Plug-ins and saved commands are our route. |
-| Commands menu: save steps from History, run them again | **done** | [ADR 0097](adr/0097-command-macros.md); [saved commands](guide/saved-commands.md). |
+| Commands menu: save steps from History, run them again | **done** | [ADR 0097](adr/0097-command-macros.md). |
 | Extensions and custom panels | **partial** | WebAssembly plug-ins add commands, eases and export formats ([ADR 0017](adr/0017-wasm-plugins.md)); they can't draw panels yet (P-051). |
 | Custom tools written by users | **missing** | P-051. |
-| Headless rendering and export | **ours** | `anicraft-cli`; [working headless](guide/working-headless.md). |
+| Headless rendering and export | **ours** | `anicraft-cli`; [working headless](working-headless.md). |
 | Agents: an MCP server limited to the folders you give it | **ours** | [ADR 0124](adr/0124-automation-roots.md). |
 | Data-driven animation | **ours** | [ADR 0118](adr/0118-data-tables-that-drive-animation.md). |

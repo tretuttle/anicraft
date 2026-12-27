@@ -1,8 +1,6 @@
 # Shortcut reference
 
-AniCraft's default keyboard shortcuts. On macOS, **Ctrl** is **⌘** (Command) and **Alt** is **⌥** (Option). To change a shortcut, open **Edit › Keyboard Shortcuts** (**Ctrl+Alt+Shift+K**): see [Preferences, shortcuts, accessibility and languages](../preferences-shortcuts-accessibility.md). The keys in the fixed rows can't be reassigned. Every command, with or without a key, is in the [command reference](commands.md).
-
-This page is generated from the editor's shortcut map, so it always matches the version of AniCraft it came with.
+The default keyboard shortcuts. On macOS, **Ctrl** is **⌘** (Command) and **Alt** is **⌥** (Option). To change a shortcut, open **Edit › Keyboard Shortcuts** (**Ctrl+Alt+Shift+K**): see [Preferences, shortcuts, accessibility and languages](../preferences-shortcuts-accessibility.md). The keys in the fixed rows can't be reassigned. Every command, with or without a key, is in the [command reference](commands.md).
 
 ## Essentials
 
@@ -13,7 +11,6 @@ This page is generated from the editor's shortcut map, so it always matches the 
 | Keyboard shortcuts (this editor) | Ctrl+Alt+Shift+K | ⌥⇧⌘K |
 | Play / Stop | Enter | ↩ |
 | Preferences | Ctrl+U, Ctrl+, | ⌘U, ⌘, |
-| Exit (Quit on macOS) | Ctrl+Q | ⌘Q |
 
 ## Tools
 
@@ -48,7 +45,6 @@ This page is generated from the editor's shortcut map, so it always matches the 
 
 | Action | Windows and Linux | macOS |
 |---|---|---|
-| New | Ctrl+N | ⌘N |
 | Open… | Ctrl+O | ⌘O |
 | Save | Ctrl+S | ⌘S |
 | Save As… | Ctrl+Shift+S | ⇧⌘S |
@@ -109,10 +105,7 @@ This page is generated from the editor's shortcut map, so it always matches the 
 | Swatches Panel | Ctrl+F9 | ⌘F9 |
 | History Panel | Ctrl+F10 | ⌘F10 |
 | Hide Panels / Show Panels | F4 | F4 |
-| Close Document | Ctrl+W | ⌘W |
 | Close All Documents | Ctrl+Alt+W | ⌥⌘W |
-| Next Document | Ctrl+PageDown | ⌘PageDown |
-| Previous Document | Ctrl+PageUp | ⌘PageUp |
 | Brush Size Down | \[ | \[ |
 | Brush Size Up | \] | \] |
 | Zoom in / out | Ctrl+=, Ctrl+- | ⌘=, ⌘- |

@@ -71,7 +71,7 @@ fn exempt(l: &Literal, lines: &[&str]) -> bool {
     if after.starts_with("=>") || after.starts_with('|') || after.starts_with("if ") {
         return true;
     }
-    NOT_UI.iter().any(|m| l.line_before.contains(m)) || l.value == "AniCraft"
+    NOT_UI.iter().any(|m| l.line_before.contains(m)) || matches!(l.value.as_str(), "AniCraft" | "trents ads")
 }
 
 #[test]
@@ -248,7 +248,7 @@ fn extract() {
     if let Some(locales) = &checkout {
         let mut codes: Vec<String> = std::fs::read_dir(locales).map(|r| r.flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
         codes.sort();
-        println!("locale     translated        stale  (of {} AniCraft strings; READY = offered once it has anicraft.tsv)", keys.len());
+        println!("locale     translated        stale  (of {} trents ads strings; READY = offered once it has anicraft.tsv)", keys.len());
         for code in &codes {
             let (cat, own) = disk_catalog(locales, code);
             let n = keys.iter().filter(|k| translated(&cat, k)).count();
@@ -459,9 +459,9 @@ fn system_locales_and_preferences_resolve() {
     assert_eq!(code(AUTO, Some("pt-BR")), "pt-br");
     assert_eq!(code(AUTO, Some("pt-PT")), "en", "Portuguese itself isn't offered");
     assert_eq!(code(AUTO, Some("ru")), "ru");
-    assert_eq!(code(AUTO, Some("ar-EG")), "en", "not offered yet");
+    assert_eq!(code(AUTO, Some("ar-EG")), "en", "not offered");
     assert_eq!(code(AUTO, Some("C")), "en");
-    assert_eq!(code(AUTO, Some("zh-TW")), "en", "Chinese isn't offered yet (it needs a font)");
+    assert_eq!(code(AUTO, Some("zh-TW")), "en", "Chinese isn't offered (it needs a font)");
     assert_eq!(code(AUTO, Some("zh_CN")), "en");
     assert_eq!(code(AUTO, Some("")), "en");
     assert_eq!(code(AUTO, None), "en");
@@ -626,16 +626,17 @@ fn screen() -> egui::RawInput {
 // AniCraft is a product identifier, not an untranslated English UI label. Keep the
 // exemption exact: a label like "AniCraft settings" must still be checked.
 fn pseudo_name_is_translated_or_exempt(name: &str) -> bool {
-    name.chars().any(pseudo::is_accented) || EGUI_OWN.contains(&name) || name == "AniCraft"
+    name.chars().any(pseudo::is_accented) || EGUI_OWN.contains(&name) || matches!(name, "AniCraft" | "trents ads")
 }
 
 #[test]
 fn pseudo_a11y_name_exception_is_only_the_product_name() {
-    assert!(pseudo_name_is_translated_or_exempt("AniCraft"));
+    assert!(pseudo_name_is_translated_or_exempt("trents ads"));
+    assert!(pseudo_name_is_translated_or_exempt("trents ads"));
     assert!(pseudo_name_is_translated_or_exempt("[Šàvé ~~]"));
     assert!(!pseudo_name_is_translated_or_exempt("Save"));
-    assert!(!pseudo_name_is_translated_or_exempt("AniCraft settings"));
-    assert!(!pseudo_name_is_translated_or_exempt("Save AniCraft"));
+    assert!(!pseudo_name_is_translated_or_exempt("trents ads settings"));
+    assert!(!pseudo_name_is_translated_or_exempt("Save trents ads"));
 }
 
 #[test]
@@ -801,7 +802,7 @@ fn status_lines_for_every_result_are_translated() {
     let bare = json!({});
     let ids = [
         "file.new", "file.open", "file.recover", "file.discard_recovery", "file.save", "file.save_as", "file.import", "file.import_to_library",
-        "file.export_audio", "file.export_sprite_sheet", "file.export_html", "file.export_lottie", "file.export_png", "file.export_gif", "file.export_apng", "file.export_webp",
+        "file.export_audio", "file.export_sprite_sheet", "file.export_html", "file.export_ad_zip", "file.export_jpeg", "file.export_lottie", "file.export_png", "file.export_gif", "file.export_apng", "file.export_webp",
         "sound.delete", "edit.undo", "edit.redo", "edit.delete", "layer.delete", "draw.erase_all", "scene.delete", "scene.new",
         "timeline.clear_keyframe", "timeline.copy_frames", "timeline.cut_frames", "timeline.paste_frames", "timeline.remove_frame",
         "plugin.run", "plugin.install", "plugin.remove", "plugin.reload",

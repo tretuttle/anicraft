@@ -100,7 +100,7 @@ symbol shows. 0 is the symbol's first frame; use **Value** to turn your numbers 
 **Bake to Keyframes** (in the Data section, or **Modify › Data › Bake Data to Keyframes**)
 writes what the bindings show as ordinary keyframes and removes the bindings. Every frame looks
 as it did. Bake when you want to adjust keys by hand, or before **Lottie** export, which writes
-keys rather than pictures. The other exports (PNG, GIF, video, HTML canvas, sprite sheets) show
+keys rather than pictures. The other exports (PNG, GIF, HTML canvas, sprite sheets) show
 bindings as they are.
 
 Baking can't cut a motion tween (remove the tween first) or work on an armature layer or a
@@ -119,20 +119,11 @@ reads.
 The numbers are saved inside your `.anicraft` file, so the document carries its data with it.
 The table remembers the name of the file it came from, never its folder.
 
-## From scripts and AI assistants
-
-Every step is a command, so a pipeline can build a chart without the window (see
-[Working headless](working-headless.md)): `data.import_table` or `data.set_table` for the
-numbers, `data.bind` for each instance, `data.bake` for plain keys, and `data.list`, `data.get`
-and `data.bindings` to read them back. The [command reference](reference/commands.md) lists
-their parameters. Plug-ins can use all of them except reading a file.
-
-## Not yet
+## Limits
 
 * Copying, pasting or duplicating a bound instance doesn't copy its bindings.
-* Cells can't be edited in the viewer yet (`data.set_cell` changes one from a script).
-* Only symbol instances are bound, and only the properties above; captions driven by text
-  columns are planned.
+* Cells can't be edited in the viewer.
+* Only symbol instances are bound, and only the properties above.
 * Baking inside a motion tween.
 
 ## Next steps

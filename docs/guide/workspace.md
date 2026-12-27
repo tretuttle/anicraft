@@ -1,22 +1,22 @@
 # The workspace
 
-This chapter is a tour of the AniCraft window: what each panel is for, how to find any
+This chapter is a tour of the trents ads window: what each panel is for, how to find any
 command, how to move around the stage, and how to work with scenes. If you know Animate,
 most of it will be where you expect.
 
 Shortcuts are written the Windows and Linux way. On macOS, use ⌘ (Command) for Ctrl and ⌥
 (Option) for Alt: **Ctrl+K** is **⌘K**.
 
-![The AniCraft window with the sample animation open](images/workspace.png)
+![The trents ads window with the sample animation open](images/workspace.png)
 
 ## The window layout
 
-AniCraft opens with the **Essentials** workspace: the panels docked as below. You can move
+trents ads opens with the **Essentials** workspace: the panels docked as below. You can move
 every panel (see [Arranging panels and workspaces](#arranging-panels-and-workspaces)).
 
 | Area | Where | What it's for |
 |---|---|---|
-| Menu bar | top | Every command, grouped as in Animate: File, Edit, View, Insert, Modify, Commands, Control, Window, Help. On macOS there's also the AniCraft menu, with About, Settings… and Quit. |
+| Menu bar | top | Every command, grouped as in Animate: File, Edit, View, Insert, Modify, Control, Window, Help. |
 | Document tabs | below the menu bar | One tab for each open document. See [Document tabs](#document-tabs). |
 | Edit bar | above the stage | The scene menu, the path to the symbol you're editing, the active layer, the stage size, an **Onion skin** switch, the **Clip content outside the stage** button and the zoom menu. |
 | Tools | left | The drawing and editing tools, the **Snap to Objects** magnet, and the current fill and stroke colours. Drag the dotted grip at the top to move them. |
@@ -52,7 +52,7 @@ Shift+F10 opens its choices. Use Up and Down to move between tools, Enter to cho
 and Escape to close the menu.
 
 Each group remembers the last tool you chose, including tools chosen by shortcut.
-Its choice stays when you restart AniCraft. The active group always shows the tool
+Its choice stays when you restart trents ads. The active group always shows the tool
 you are using. Snap to Objects and the fill and stroke
 swatches stay available while the tool buttons scroll.
 
@@ -80,14 +80,11 @@ Explorer, History, Layer Depth, Frame Picker, Timeline, Motion Editor, Actions a
   its menu). Near an edge of the stage they become a slim bar on that side, above or below
   the stage as a row; dropped on a group they become a tab there, laid out in as many columns
   as fit; anywhere else they float.
-* **Floating windows** have their own window on the desktop, which you can put on another
-  screen. They can hold **several panels as tabs**: drag a tab onto a floating window, or use
+* **Floating windows** float inside the studio. They can hold **several panels as tabs**: drag a tab onto a floating window, or use
   **Stack With**. Drag a tab out of the window to move just that panel; drag the window's
-  dotted grip (or, inside the AniCraft window, its title bar) to move **the whole window back
+  dotted grip or its title bar to move **the whole window back
   into a dock**, with the same blue drop areas. **Dock** puts its panels back where they came
-  from. Your shortcuts with Ctrl or Alt (Undo, Save, Test Movie…) still work there. Where a
-  system can't open another window (the web version), a floating window floats inside the
-  AniCraft window instead.
+  from. Your shortcuts with Ctrl or Alt (Undo, Save, Test Movie…) still work there.
 * **Collapse a dock to icons** with the » button on its first group's header (or **Collapse
   the Dock to Icons** in the panel menu). The dock shrinks to a strip of panel icons, so the
   stage gets the room; hold the pointer over an icon for the panel's name. Click an icon to
@@ -121,7 +118,7 @@ Each workspace remembers how you changed it, until you choose **Window › Works
 the others, and Reset brings it back as you saved it. **Manage Workspaces…** lists them all:
 rename or delete your own (delete asks with a second click, as it can't be undone), and reset
 any that changed. The built-in ones can be reset but not renamed or deleted. Your workspaces
-and where every panel is are kept in your preferences, so AniCraft opens the way you left it.
+and where every panel is are kept in your preferences, so trents ads opens the way you left it.
 
 ### Properties
 
@@ -173,34 +170,32 @@ Animate.
 * A **dot** before the name means the document has changes you haven't saved.
 * Click the **×** on a tab to close it, or **middle-click** the tab.
 * **Drag** a tab left or right to put the tabs in another order.
-* **Right-click** a tab for **Close**, **Close Others**, **Close All**, and a command that
-  shows the file in your system's file manager.
-* Hold the pointer over a tab to see where its file is.
+* **Right-click** a tab for **Close**, **Close Others** and **Close All**.
+* Hold the pointer over a tab to see its file's name.
 
-| To | Press |
+| To | Choose |
 |---|---|
-| Show the next document | **Ctrl+Tab** or **Ctrl+PageDown** |
-| Show the previous document | **Ctrl+Shift+Tab** or **Ctrl+PageUp** |
-| Close the document | **Ctrl+W** (**File › Close**) |
-| Close every document | **Ctrl+Alt+W** (**File › Close All**) |
+| Show the next document | **Window › Next Document** |
+| Show the previous document | **Window › Previous Document** |
+| Close the document | **File › Close** |
+| Close every document | **File › Close All** (**Ctrl+Alt+W**) |
 
-On a Mac, the tab keys use the Control key, because ⌘+Tab switches apps.
+Your browser keeps Ctrl+Tab, Ctrl+PageDown and Ctrl+W for its own tabs. You can give these commands
+other keys in the shortcut editor.
 
 Each document keeps its own undo history, selection, playhead, zoom and scroll position, so
 you find it as you left it. Your tools, colours and panel layout stay the same from one
 document to the next.
 
-**File › New**, **File › Open**, a recent file and a file dropped on the window each open in
-a new tab. If the file is already open, AniCraft shows its tab instead. The sample animation
-that AniCraft starts with makes way for the first document you open, as long as you haven't
+**File › New**, **File › Open** and a file dropped on the window each open in a new tab. The sample animation
+that trents ads starts with makes way for the first document you open, as long as you haven't
 changed it.
 
 To move artwork between documents, copy it in one (**Ctrl+C**), show the other and paste
 (**Ctrl+V**). Symbols, images and sounds the artwork uses come along into the other
 document's Library. See [Symbols and the Library](symbols-and-library.md#copying-between-documents).
 
-When you close a tab that has unsaved changes, AniCraft asks whether to save them. When you
-quit, it asks once and lists every document with unsaved changes. Closing the last document
+When you close a tab that has unsaved changes, trents ads asks whether to save them. Closing the last document
 leaves an empty one and shows the start screen.
 
 You can have up to 32 documents open.
@@ -210,7 +205,7 @@ You can have up to 32 documents open.
 Press **Ctrl+K** (or **Ctrl+Shift+P**) to open the command palette, or choose **Help ›
 Command Palette…**. Type part of a name, such as "key" or "symbol", and the palette lists the
 matching commands, tools and settings with their shortcuts. Use the arrow keys to pick one
-and **Enter** to run it. Installed plug-ins show up here too.
+and **Enter** to run it.
 
 It's the fastest way to reach anything when you don't remember which menu it lives in.
 
@@ -289,20 +284,6 @@ Arrow keys nudge the selection by one screen pixel, or ten with **Shift**.
 * **Background**: the stage always draws in the background. The window never waits, but the
   picture can trail a frame behind.
 
-### Graphics card or CPU
-
-AniCraft draws the stage on your graphics card by default, which is much faster on big stages
-and busy scenes. The same menu, and **Preferences › Stage › Renderer**, offers:
-
-* **Graphics card (GPU)**: the default.
-* **CPU (reference)**: AniCraft's reference renderer. It's slower on large stages.
-
-The picture is the same either way. If there's no graphics card that can do the job, or a
-frame needs something the card can't draw, the CPU takes over for that moment. The status bar
-says which one drew the stage (for example "render 3.1 ms · GPU"). Exports always use the CPU
-renderer, so they're exactly the same on every computer. The web version always draws on the
-CPU for now.
-
 ### Previewing through the camera
 
 If your scene has a camera, choose **View › Preview Through Camera** to see the stage
@@ -320,7 +301,7 @@ timeline. Use the scene menu at the left of the edit bar to switch scenes and to
 * **Control › Previous Scene** (**Shift+Page Up**) and **Control › Next Scene**
   (**Shift+Page Down**) step between them.
 
-Deleting a scene with artwork in it asks first, and undo brings it back. Animated GIFs, video
+Deleting a scene with artwork in it asks first, and undo brings it back. Animated GIFs
 and PNG sequences export the whole movie, every scene in order. Single-frame exports use the
 scene you're in.
 
@@ -338,7 +319,7 @@ searches as you type. You can search for:
 
 Choose whether to search this scene and the symbols in it, or the whole document. Click a
 result, or press **Find Next** (**F3**) or **Find Previous** (**Shift+F3**), to go there:
-AniCraft switches to the scene and frame, opens the symbol if needed, and selects the item.
+trents ads switches to the scene and frame, opens the symbol if needed, and selects the item.
 
 **Replace** replaces the current result and moves on to the next one. **Replace All** is a
 single undo step, and asks first if it would change more than 100 places.
@@ -360,7 +341,7 @@ The status bar along the bottom is worth a glance now and then:
 
 * On the left, when nothing has just happened, it explains the tool in your hand ("Drag to
   draw a rectangle. Shift draws a square.").
-* After an action, it says what happened, and often how to undo it ("Removed the script — Ctrl+Z
+* After an action, it says what happened, and often how to undo it ("Removed the script. Ctrl+Z
   to undo"). Problems show in red.
 * On the right are the pointer's stage position, when autosave last ran, how long the stage
   took to draw and on what, and how many undo steps are kept.
@@ -372,10 +353,6 @@ changes your document, including Properties edits, timeline changes and Library 
 drag is always a single step. The **History** panel at the bottom of the dock lists the steps
 by name. Click any step to jump back to it, and click a later (dimmed) one to go forward
 again.
-
-To keep steps you repeat, **Ctrl+click** them in the History panel and choose **Save As
-Command…**: they come back at the end of the Commands menu, to run on any selection as one step.
-See [Saved commands](saved-commands.md).
 
 Undo history is kept in memory while the document is open. It isn't saved with the file.
 

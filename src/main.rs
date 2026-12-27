@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! anicraft [file.anicraft] [--screenshot out.png] [--renderer wgpu|gl] [--open <panel>]
-//!          [--theme dark|light|high-contrast] [--scale <percent>] [--lang <code>|auto|pseudo]
+//!          [--theme trents-ads|dark|light|high-contrast] [--scale <percent>] [--lang <code>|auto|pseudo]
 //! anicraft --version
 //! ```
 //! `--screenshot` starts normally, draws ~120 frames, saves the window as PNG and exits.
@@ -23,6 +23,7 @@
 mod i18n;
 mod a11y;
 mod actions_panel;
+mod ad_weights;
 mod aids_dialog;
 mod app;
 mod audio_keys;
@@ -128,6 +129,8 @@ mod timeline;
 mod trace_dialog;
 #[cfg(target_arch = "wasm32")]
 mod web;
+#[cfg(target_arch = "wasm32")]
+mod web_store;
 mod widthtool;
 mod windows;
 mod xform;
@@ -312,7 +315,7 @@ fn run(attempt: startup::Attempt, files: &[PathBuf], options: WindowOptions, reo
             a.open_panel(view);
             match report {
                 // An imported document says what came across, as opening it from the menu does.
-                Opened::Imported(r) => a.status_ok(tr!("{report} Save to keep it as an AniCraft document.", report = r)),
+                Opened::Imported(r) => a.status_ok(tr!("{report} Save to keep it as a trents ads document.", report = r)),
                 Opened::Failed(name, e) => a.status_err(tr!("Could not open {name}: {e}", name = name, e = e)),
                 Opened::Quiet => {}
             }
@@ -389,9 +392,10 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
                 let (palette, file) = match args.next().as_deref() {
                     Some("graphite" | "dark") => (Some(theme::Palette::Graphite), None),
                     Some("light") => (Some(theme::Palette::Light), None),
+                    Some("trents-ads") => (Some(theme::Palette::TrentsAds), None),
                     Some("high-contrast") => (Some(theme::Palette::HighContrast), None),
                     Some(file) if file.to_ascii_lowercase().ends_with(".json") => (None, Some(PathBuf::from(file))),
-                    other => return Err(format!("--theme takes dark (graphite), light, high-contrast or a theme file (.json), not {}", other.unwrap_or("nothing"))), // i18n-exempt: a console message
+                    other => return Err(format!("--theme takes trents-ads, dark (graphite), light, high-contrast or a theme file (.json), not {}", other.unwrap_or("nothing"))), // i18n-exempt: a console message
                 };
                 out.look.theme = palette;
                 out.look.theme_file = file;
@@ -470,13 +474,13 @@ fn refusal_dialog(flavor: build_flavor::BuildFlavor, desktop_session: bool, maco
 /// show it on. macOS gets the console line only (`refusal_dialog`).
 #[cfg(not(target_arch = "wasm32"))]
 fn report_launch_profile_error(error: &str) {
-    eprintln!("AniCraft launch profile: {error}");
+    eprintln!("trents ads launch profile: {error}");
     let desktop_session = cfg!(windows)
         || cfg!(target_os = "macos")
         || (cfg!(target_os = "linux") && ["DISPLAY", "WAYLAND_DISPLAY"].into_iter().any(|key| std::env::var_os(key).is_some_and(|v| !v.is_empty())));
     if refusal_dialog(build_flavor::COMPILED, desktop_session, cfg!(target_os = "macos")) {
         if let Err(error) = initialize_nightly_process_identity() {
-            eprintln!("AniCraft launch profile: {error}");
+            eprintln!("trents ads launch profile: {error}");
             return;
         }
         let _ = rfd::MessageDialog::new()
@@ -499,7 +503,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
         && argv.len() == 1
         && argv.first().is_some_and(|arg| arg == "--version" || arg == "-V")
     {
-        let _ = writeln!(std::io::stdout(), "AniCraft {}", version_line()); // i18n-exempt: console text
+        let _ = writeln!(std::io::stdout(), "trents ads {}", version_line()); // i18n-exempt: console text
         return None;
     }
     let early = launch_profile::prepare_launch(build_flavor::COMPILED, argv).unwrap_or_else(|error| {
@@ -509,7 +513,7 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
     // Plain `--version` / `-V`, or the Launcher's `--launch-profile nightly-v1 --profile-root
     // <dir> -- --version`: answered before root validation, process identity, IPC or any window.
     if early.is_version_query() {
-        let _ = writeln!(std::io::stdout(), "AniCraft {}", version_line()); // i18n-exempt: console text
+        let _ = writeln!(std::io::stdout(), "trents ads {}", version_line()); // i18n-exempt: console text
         return None;
     }
     let identity = if early.profile.is_nightly() { platform::LaunchIdentity::NightlyV1 } else { platform::LaunchIdentity::Stable };
@@ -543,13 +547,13 @@ fn main() -> eframe::Result {
     // Wait before even probing the launch profile: the original still owns its profile,
     // logs and recovery copies. Check the individual locks once the profile is known.
     let failed_backend = startup::wait_for_failed_window().map_err(|error| {
-        eprintln!("AniCraft could not start graphics recovery: {error}"); // i18n-exempt: console diagnostic
+        eprintln!("trents ads could not start graphics recovery: {error}"); // i18n-exempt: console diagnostic
         eframe::Error::AppCreation(error.into())
     })?;
     let Some(arguments) = prepare_launch() else { return Ok(()) };
     if failed_backend.is_some() {
         startup::wait_for_recovery_copies(startup::HANDOFF_TIMEOUT).map_err(|error| {
-            eprintln!("AniCraft could not resume graphics recovery: {error}"); // i18n-exempt: console diagnostic
+            eprintln!("trents ads could not resume graphics recovery: {error}"); // i18n-exempt: console diagnostic
             eframe::Error::AppCreation(error.into())
         })?;
     }
@@ -574,11 +578,11 @@ fn main() -> eframe::Result {
                 words.push(word);
             }
             // After `--` every word is a file: one that is not Unicode is said and skipped.
-            Err(what) if after_delimiter => eprintln!("AniCraft could not read a file name on the command line: {what:?}"), // i18n-exempt: a console message
+            Err(what) if after_delimiter => eprintln!("trents ads could not read a file name on the command line: {what:?}"), // i18n-exempt: a console message
             // Before it the word could be an option or its value: dropping it would hand the next
             // word to the wrong option (a file name read as `--screenshot`'s output, say).
             Err(what) => {
-                eprintln!("AniCraft cannot read an option or its value that is not Unicode: {what:?}"); // i18n-exempt: a console message
+                eprintln!("trents ads cannot read an option or its value that is not Unicode: {what:?}"); // i18n-exempt: a console message
                 std::process::exit(2);
             }
         }
@@ -592,7 +596,7 @@ fn main() -> eframe::Result {
     };
     match args.print {
         Some(Print::Version) => {
-            println!("AniCraft {}", version_line());
+            println!("trents ads {}", version_line());
             return Ok(());
         }
         Some(Print::Help) => {
@@ -604,7 +608,7 @@ fn main() -> eframe::Result {
             // used, 1 with the reason when it is refused.
             match theme_file::read(&file) {
                 Ok(t) => {
-                    println!("{}: a theme AniCraft can use (base: {})", file.display(), theme_file::base_name(t.base)); // i18n-exempt: a console message
+                    println!("{}: a theme trents ads can use (base: {})", file.display(), theme_file::base_name(t.base)); // i18n-exempt: a console message
                     for n in &t.notes {
                         println!("  low contrast, not refused: {} is {:.2}:1 (3:1 or more reads better)", n.pair, n.ratio); // i18n-exempt: a console message
                     }
