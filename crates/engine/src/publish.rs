@@ -186,6 +186,12 @@ fn range_params(p: &mut Map<String, Value>, r: FrameRange, last: u32) -> u64 {
     u64::from(to.saturating_sub(from)) + 1
 }
 
+/// The page skin a scene's movie is, by its name and size.
+fn skin_of(movie: &Document) -> Option<&'static TakeoverPiece> {
+    let scene = movie.scenes.first()?;
+    TakeoverPiece::of(&scene.name, movie.stage.width, movie.stage.height).filter(|p| p.rail.is_some())
+}
+
 /// The steps Publish runs for `doc` saved at `path`: the formats that are on (or `only`), in
 /// order, or why it can't run (an output that isn't one, two formats writing the same file).
 pub fn plan(doc: &Document, path: Option<&Path>, only: Option<&[PublishFormat]>) -> std::result::Result<Vec<Step>, String> {
@@ -203,7 +209,7 @@ pub fn plan(doc: &Document, path: Option<&Path>, only: Option<&[PublishFormat]>)
         let last = doc.frame_count().saturating_sub(1);
         let template = prof.target(f).1;
         // A takeover's skins are one size: each goes by the window width it is for.
-        let skin = campaign.then(|| doc.scenes.first().and_then(|s| TakeoverPiece::of(&s.name, doc.stage.width, doc.stage.height))).flatten().filter(|p| p.rail.is_some());
+        let skin = skin_of(doc).filter(|_| campaign);
         let sized = template.contains("{size}");
         let named = skin.map_or_else(|| template.to_string(), |p| template.replace("{size}", p.tag));
         let mut rel = resolve(f, &named, &name, &doc.stage).map_err(|e| format!("{}: {e}", f.label()))?;
@@ -211,9 +217,10 @@ pub fn plan(doc: &Document, path: Option<&Path>, only: Option<&[PublishFormat]>)
             if !sized {
                 rel = tagged(&rel, &skin.map_or_else(|| size_word(&doc.stage), |p| p.tag.to_string()));
             }
-            // Two other scenes of one size: two versions of the ad.
-            let twins = movies.iter().take_while(|(i, _)| i != size).filter(|(_, m)| (m.stage.width, m.stage.height) == (doc.stage.width, doc.stage.height)).count();
-            if twins > 0 && skin.is_none() {
+            // Two scenes of one size, or of one skin: two versions of the ad.
+            let same = |m: &Document| (m.stage.width, m.stage.height) == (doc.stage.width, doc.stage.height) && skin_of(m).map(|p| p.tag) == skin.map(|p| p.tag);
+            let twins = movies.iter().take_while(|(i, _)| i != size).filter(|(_, m)| same(m)).count();
+            if twins > 0 {
                 rel = tagged(&rel, &(twins + 1).to_string());
             }
         }

@@ -124,12 +124,24 @@ fn fonts() -> Vec<Arc<[u8]>> {
 /// files' bytes, which is there before the editor starts.
 const PAGE_FONTS: &str = "trentsStudioFonts";
 
-/// Those faces; none when the page offers none or they don't arrive.
+/// How long the editor waits for them. It starts without those that are later.
+const PAGE_FONTS_MS: i32 = 10_000;
+
+/// A promise that settles after `ms`.
+fn after(ms: i32) -> js_sys::Promise {
+    js_sys::Promise::new(&mut |resolve, _| {
+        if let Some(window) = web_sys::window() {
+            let _ = window.set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ms);
+        }
+    })
+}
+
+/// Those faces; none when the page offers none or they don't arrive in time.
 async fn page_fonts() -> Vec<Arc<[u8]>> {
     let Some(window) = web_sys::window() else { return Vec::new() };
     let promise = js_sys::Reflect::get(&window, &JsValue::from_str(PAGE_FONTS)).ok().and_then(|p| p.dyn_into::<js_sys::Promise>().ok());
     let Some(promise) = promise else { return Vec::new() };
-    match wasm_bindgen_futures::JsFuture::from(promise).await {
+    match wasm_bindgen_futures::JsFuture::from(js_sys::Promise::race(&js_sys::Array::of2(&promise, &after(PAGE_FONTS_MS)))).await {
         Ok(files) if js_sys::Array::is_array(&files) => js_sys::Array::from(&files).iter().map(|f| Arc::from(js_sys::Uint8Array::new(&f).to_vec())).collect(),
         _ => Vec::new(),
     }

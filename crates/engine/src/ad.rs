@@ -42,9 +42,14 @@ const QUALITIES: [u8; 14] = [95, 92, 89, 86, 83, 80, 76, 72, 67, 62, 56, 50, 42,
 /// From this quality up the colour is kept at full resolution (text edges stay clean).
 const FULL_COLOUR: u8 = 80;
 
-/// Movie frame `frame` at the stage's size: its width, height and RGBA pixels.
+/// Movie frame `frame` at the stage's size: its width, height and RGBA pixels. A frame that
+/// can't be drawn whole is an error, as pixels carry no warning.
 pub fn picture(doc: &Document, frame: u32) -> Result<(u32, u32, Vec<u8>)> {
-    let (picture, _) = render(&LeftOut::default().evaluate(doc, frame), &View::stage(doc, 1.0))?;
+    let cut = LeftOut::default();
+    let (picture, _) = render(&cut.evaluate(doc, frame), &View::stage(doc, 1.0))?;
+    if cut.any() {
+        return Err(EngineError::State(crate::left_out::WARNING.into()));
+    }
     Ok((picture.width, picture.height, picture.to_rgba8()))
 }
 

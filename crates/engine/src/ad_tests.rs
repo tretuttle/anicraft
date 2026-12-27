@@ -225,6 +225,15 @@ fn two_versions_of_one_size_get_files_of_their_own() {
 }
 
 #[test]
+fn two_versions_of_one_skin_get_files_of_their_own() {
+    let mut doc = campaign(&TAKEOVER_SIZES, 24.0);
+    std::sync::Arc::make_mut(&mut doc.scenes[1]).name = TAKEOVER[0].name.into();
+    let steps = crate::publish::plan(&doc, Some(Path::new("art/spring.anicraft")), Some(&[anicraft_doc::publish::PublishFormat::Jpeg])).unwrap();
+    let names: Vec<String> = steps.iter().take(3).map(|s| s.outputs[0].file_name().unwrap().to_string_lossy().into_owned()).collect();
+    assert_eq!(names, ["spring_1280.jpg", "spring_1280_2.jpg", "spring_1600.jpg"]);
+}
+
+#[test]
 fn sizes_share_one_library_and_change_on_their_own() {
     let mut s = new_ad(&[(300, 250), (728, 90)]);
     draw(&mut s);

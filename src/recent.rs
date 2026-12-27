@@ -174,7 +174,7 @@ pub fn open_or_run(app: &mut App, id: &str, params: serde_json::Value) {
 pub fn sample_entries(app: &mut App) {
     let folder = std::env::temp_dir().join("Samples"); // i18n-exempt: a folder name
     let _ = anicraft_engine::vfs::create_dir_all(&folder);
-    let docs = [("Bouncing ball.anicraft", Some(anicraft_engine::doc::sample::demo()), true), ("Title card.anicraft", Some(anicraft_engine::doc::sample::interactive()), false), ("Old walk cycle.anicraft", None, false)]; // i18n-exempt: sample file names
+    let docs = [("Titanium takeover.anicraft", Some(anicraft_engine::sample::takeover()), true), ("Title card.anicraft", Some(anicraft_engine::doc::sample::interactive()), false), ("Old walk cycle.anicraft", None, false)]; // i18n-exempt: sample file names
     let mut list = anicraft_engine::cmds_recent::RecentFiles::default();
     for (name, doc, pinned) in docs.into_iter().rev() {
         let path = folder.join(name);

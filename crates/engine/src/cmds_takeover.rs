@@ -3,7 +3,7 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::ads::TakeoverPiece;
+use anicraft_doc::ads::{TAKEOVER, TakeoverPiece};
 use anicraft_doc::{Document, Keyframe, Layer, LayerId};
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -24,8 +24,8 @@ pub fn specs() -> Vec<CommandSpec> {
     }]
 }
 
-/// The scene that holds `piece`: the one named after it, else one of its size (a skin whose scene
-/// was renamed is found by its place among the skins).
+/// The scene that holds `piece`: the one named after it, else one of its size that is no other
+/// piece by name. Renamed skins are matched to the pieces no scene is named after, in order.
 pub fn scene_of(doc: &Document, piece: &TakeoverPiece) -> Option<usize> {
     let sized: Vec<usize> = (0..doc.scenes.len())
         .filter(|i| {
@@ -33,9 +33,12 @@ pub fn scene_of(doc: &Document, piece: &TakeoverPiece) -> Option<usize> {
             (z.width, z.height) == (piece.width, piece.height)
         })
         .collect();
-    let named = sized.iter().find(|i| doc.scenes[**i].name == piece.name);
-    let nth = anicraft_doc::ads::TAKEOVER.iter().filter(|p| (p.width, p.height) == (piece.width, piece.height)).position(|p| p.name == piece.name)?;
-    named.or_else(|| sized.get(nth)).copied()
+    let named = |p: &TakeoverPiece| sized.iter().copied().find(|i| doc.scenes[*i].name == p.name);
+    if let Some(scene) = named(piece) {
+        return Some(scene);
+    }
+    let nth = TAKEOVER.iter().filter(|p| (p.width, p.height) == (piece.width, piece.height) && named(p).is_none()).position(|p| p.name == piece.name)?;
+    sized.iter().copied().filter(|i| TakeoverPiece::of(&doc.scenes[*i].name, piece.width, piece.height).is_none()).nth(nth)
 }
 
 fn place_piece(s: &mut Session, p: &Value) -> Result<Value> {
@@ -86,7 +89,6 @@ fn place_piece(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anicraft_doc::ads::TAKEOVER;
     use craft_image_codecs::{ChannelLayout, EncodeOptions, Format, Image, encode};
 
     fn png(dir: &std::path::Path, name: &str, w: u32, h: u32) -> String {
@@ -127,5 +129,12 @@ mod tests {
         Arc::make_mut(&mut doc.scenes[1]).name = "Night".into();
         assert_eq!(scene_of(&doc, &TAKEOVER[1]), Some(1));
         assert_eq!(scene_of(&Document::default(), &TAKEOVER[1]), None);
+    }
+
+    #[test]
+    fn a_deleted_skin_is_missing_not_the_next_one() {
+        let mut doc = crate::sample::takeover();
+        doc.scenes.remove(0);
+        assert_eq!([0, 1, 2].map(|i| scene_of(&doc, &TAKEOVER[i])), [None, Some(0), Some(1)]);
     }
 }

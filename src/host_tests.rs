@@ -40,6 +40,41 @@ fn the_page_hears_of_every_piece_and_only_of_changes() {
 }
 
 #[test]
+fn a_new_background_or_name_is_news() {
+    let mut app = app();
+    let mut told = Told::default();
+    let first = news(&app, &mut told).unwrap();
+    app.run("doc.set_stage", json!({"background": "#ff0000"})).unwrap();
+    let after = news(&app, &mut told).unwrap();
+    assert!((0..TAKEOVER.len()).all(|i| first["scenes"][i]["stamp"] != after["scenes"][i]["stamp"]), "every scene is drawn on it");
+    app.s.path = Some(PathBuf::from("spring.anicraft"));
+    let named = news(&app, &mut told).unwrap();
+    assert_ne!(named["name"], after["name"]);
+    assert_eq!(named["scenes"], after["scenes"], "a name redraws nothing");
+}
+
+#[test]
+fn picking_a_piece_leaves_the_last_ones_timeline() {
+    let mut app = app();
+    app.playing = true;
+    app.tl_scroll = 40.0;
+    serve(&mut app, Request::Select(4)).unwrap_or_else(|e| panic!("{e}"));
+    assert!(!app.playing && app.tl_scroll == 0.0);
+}
+
+#[test]
+fn a_picture_that_is_not_whole_says_so() {
+    // Symbols that double at each level: more artwork than one frame draws.
+    let mut doc = anicraft_engine::doc::sample::doubling(31);
+    (doc.stage.width, doc.stage.height) = (1920, 1442);
+    let mut app = App::with_context(&egui::Context::default(), Session::new(doc), Some(PathBuf::from("unused.png")));
+    let Err(why) = serve(&mut app, Request::Render(0)) else { panic!("a partial picture is refused") };
+    assert_eq!(why, anicraft_engine::left_out::WARNING);
+    let Ok(Reply::File { info, .. }) = serve(&mut app, Request::Package { scene: 0, name: "spring".into(), url: String::new() }) else { panic!("packs") };
+    assert_eq!(info["notes"], json!([anicraft_engine::left_out::WARNING]));
+}
+
+#[test]
 fn each_piece_renders_and_packs_as_it_is_delivered() {
     let mut app = app();
     for (i, piece) in TAKEOVER.iter().enumerate().skip(2) {
@@ -64,6 +99,11 @@ fn artwork_goes_to_its_piece_as_one_step() {
     assert_eq!(tabs::infos(&app).len(), 1, "the open takeover takes them");
     app.run("edit.undo", json!({}));
     assert!(app.s.doc == before, "one undo takes both back");
+    assert!(!std::env::temp_dir().join("728x90.jpg").exists(), "nothing is left beside the document");
+    let broken = Artwork { piece: TAKEOVER[4].name.into(), file: "broken.jpg".into(), data: vec![0; 9] };
+    let Ok(Reply::Done(v)) = serve(&mut app, Request::Place(vec![broken])) else { panic!("answers") };
+    assert_eq!(v["failed"].as_array().unwrap().len(), 1, "{v}");
+    assert!(app.status.as_ref().is_some_and(|s| s.error), "the status bar says why");
 }
 
 #[test]

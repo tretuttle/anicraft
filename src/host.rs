@@ -8,7 +8,7 @@ use crate::tabs;
 use anicraft_engine::ad;
 use anicraft_engine::cmds_takeover::scene_of;
 use anicraft_engine::doc::ads::{AdSize, Delivery, TAKEOVER, TAKEOVER_SIZES, TakeoverPiece};
-use anicraft_engine::doc::{Bitmap, Scene, Symbol};
+use anicraft_engine::doc::{Bitmap, Scene, Stage, Symbol};
 use anicraft_engine::left_out::LeftOut;
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -42,7 +42,8 @@ pub enum Reply {
 /// `stamp` changes when its picture may have.
 #[derive(Default)]
 pub struct Told {
-    key: Option<(u64, u64, usize, bool)>,
+    key: Option<(u64, u64, usize, bool, String)>,
+    stage: Option<Stage>,
     scenes: Vec<(Arc<Scene>, u64)>,
     library: Vec<Arc<Symbol>>,
     bitmaps: Vec<Arc<Bitmap>>,
@@ -55,14 +56,13 @@ fn same<X>(a: &[Arc<X>], b: &[Arc<X>]) -> bool {
 
 /// The document as the page shows it, when that changed since `told`.
 pub fn news(app: &App, told: &mut Told) -> Option<Value> {
-    let key = (app.tabs.active_id(), app.s.state, app.s.scene, app.s.is_dirty());
-    if told.key == Some(key) {
+    let key = (app.tabs.active_id(), app.s.state, app.s.scene, app.s.is_dirty(), tabs::active_name(app));
+    if told.key.as_ref() == Some(&key) {
         return None;
     }
-    let moved = told.key.is_none_or(|k| k.0 != key.0);
-    told.key = Some(key);
+    let moved = told.key.as_ref().is_none_or(|k| k.0 != key.0);
     let doc = &app.s.doc;
-    let shared = !moved && same(&told.library, &doc.library) && same(&told.bitmaps, &doc.bitmaps);
+    let shared = !moved && told.stage.as_ref() == Some(&doc.stage) && same(&told.library, &doc.library) && same(&told.bitmaps, &doc.bitmaps);
     let mut scenes = Vec::with_capacity(doc.scenes.len());
     for (i, scene) in doc.scenes.iter().enumerate() {
         let kept = told.scenes.get(i).filter(|(old, _)| shared && Arc::ptr_eq(old, scene)).map(|(_, stamp)| *stamp);
@@ -72,7 +72,7 @@ pub fn news(app: &App, told: &mut Told) -> Option<Value> {
         });
         scenes.push((scene.clone(), stamp));
     }
-    (told.scenes, told.library, told.bitmaps) = (scenes, doc.library.clone(), doc.bitmaps.clone());
+    (told.scenes, told.library, told.bitmaps, told.stage) = (scenes, doc.library.clone(), doc.bitmaps.clone(), Some(doc.stage));
     let pieces: Vec<Option<usize>> = TAKEOVER.iter().map(|p| scene_of(doc, p)).collect();
     let list: Vec<Value> = told
         .scenes
@@ -84,7 +84,9 @@ pub fn news(app: &App, told: &mut Told) -> Option<Value> {
             json!({"index": i, "name": scene.name, "width": z.width, "height": z.height, "piece": piece, "frames": scene.timeline.frame_count(), "stamp": stamp})
         })
         .collect();
-    Some(json!({"document": key.0, "name": tabs::active_name(app), "unsaved": key.3, "scene": key.2, "scenes": list}))
+    let news = json!({"document": key.0, "name": key.4, "unsaved": key.3, "scene": key.2, "scenes": list});
+    told.key = Some(key);
+    Some(news)
 }
 
 fn movie(app: &App, scene: usize) -> Result<anicraft_engine::doc::Document, String> {
@@ -103,7 +105,7 @@ pub fn serve(app: &mut App, request: Request) -> Result<Reply, String> {
                 return Err(tr!("Finish with the open dialog first.").to_string());
             }
             app.start = None;
-            let done = app.run("scene.select", json!({"scene": scene})).ok_or_else(|| refusal(app))?;
+            let done = app.perform("scene.select", json!({"scene": scene})).ok_or_else(|| refusal(app))?;
             // The pieces run from 320 to 1920 px across, so each opens whole.
             app.view.fit = true;
             Ok(Reply::Done(done))
@@ -124,8 +126,10 @@ fn package(app: &App, scene: usize, name: &str, url: &str) -> Result<Reply, Stri
     let tag = TAKEOVER.iter().find(|p| scene_of(&app.s.doc, p) == Some(scene)).map_or_else(|| format!("{w}x{h}"), |p| p.tag.to_string());
     if AdSize::of(w, h).is_some_and(|a| a.delivery == Delivery::Still) {
         let limit = anicraft_engine::doc::ads::still_kb(w, h);
-        let (data, _) = ad::still(&movie, movie.frame_count().saturating_sub(1), limit, &LeftOut::default()).map_err(|e| e.to_string())?;
-        return Ok(Reply::File { name: format!("{name}_{tag}.jpg"), data, info: json!({"limitKb": limit, "over": false, "notes": []}) });
+        let cut = LeftOut::default();
+        let (data, _) = ad::still(&movie, movie.frame_count().saturating_sub(1), limit, &cut).map_err(|e| e.to_string())?;
+        let notes: Vec<&str> = cut.any().then_some(anicraft_engine::left_out::WARNING).into_iter().collect();
+        return Ok(Reply::File { name: format!("{name}_{tag}.jpg"), data, info: json!({"limitKb": limit, "over": false, "notes": notes}) });
     }
     let mut options = movie.publish.ad_zip.clone();
     if !url.trim().is_empty() {
@@ -168,13 +172,18 @@ fn place(app: &mut App, art: Vec<Artwork>) -> Result<Reply, String> {
             Ok(()) => app.run("file.place_piece", json!({"path": path, "scene": scene})).ok_or_else(|| refusal(app)),
             Err(e) => Err(e.to_string()),
         };
+        // The document holds the picture now.
+        let _ = anicraft_engine::vfs::remove_file(&path);
         match done {
             Ok(_) => placed.push(json!({"piece": piece.name, "file": file})),
             Err(e) => failed.push(json!({"piece": piece.name, "file": file, "error": e})),
         }
     }
     app.s.end_gesture();
-    app.status_ok(trn!("Placed {n} piece.", "Placed {n} pieces.", placed.len()));
+    // With nothing placed, the status bar keeps the last refusal.
+    if !placed.is_empty() {
+        app.status_ok(trn!("Placed {n} piece.", "Placed {n} pieces.", placed.len()));
+    }
     Ok(Reply::Done(json!({"placed": placed, "failed": failed})))
 }
 
