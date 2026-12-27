@@ -1009,7 +1009,7 @@ pub fn sample(app: &mut App) {
     app.perform("file.new_sample", json!({}));
     app.run("draw.rect", json!({"x": 420, "y": 250, "w": 160, "h": 100, "fill": "#f2b134", "stroke": null}));
     let _ = app.s.execute("edit.deselect", &json!({}));
-    app.status_ok(tr!("Three documents are open: click a tab to show it, or press {key}.", key = platform::shortcut_label("Ctrl+Tab")));
+    app.status_ok(tr!("Three documents are open. Click a tab to show it."));
 }
 
 #[cfg(test)]

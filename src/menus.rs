@@ -632,6 +632,7 @@ fn ui_item(ui: &mut egui::Ui, label: &str, shortcut: &str, checked: Option<bool>
         Some(false) => format!("   {label}"),
         None => label.to_string(),
     };
+    let shortcut = if platform::key_arrives_on(platform::shown_os(), shortcut) { shortcut } else { "" };
     let clicked = ui.add(egui::Button::new(label_text).shortcut_text(text(Type::Key, platform::shortcut_label(shortcut)))).clicked();
     if clicked {
         pressed(ui);

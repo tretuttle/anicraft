@@ -738,7 +738,7 @@ pub fn unavailable_on(os: Os, cmd: &str) -> Option<&'static str> {
 }
 
 /// Keys a browser keeps for its own windows and tabs: a page never sees them.
-const BROWSER_KEYS: [&str; 4] = ["Ctrl+N", "Ctrl+W", "Ctrl+PageDown", "Ctrl+PageUp"];
+const BROWSER_KEYS: [&str; 6] = ["Ctrl+N", "Ctrl+W", "Ctrl+Tab", "Ctrl+Shift+Tab", "Ctrl+PageDown", "Ctrl+PageUp"];
 
 /// Whether pressing `chord` reaches the studio on `os`.
 pub fn key_arrives_on(os: Os, chord: &str) -> bool {
@@ -1606,7 +1606,7 @@ mod tests {
 
     #[test]
     fn a_browser_keeps_its_window_and_tab_keys() {
-        for key in ["Ctrl+N", "Ctrl+W", "Ctrl+PageDown"] {
+        for key in ["Ctrl+N", "Ctrl+W", "Ctrl+Tab", "Ctrl+Shift+Tab", "Ctrl+PageDown"] {
             assert!(!key_arrives_on(Os::Web, key) && key_arrives_on(Os::Linux, key), "{key}");
         }
         assert!(key_arrives_on(Os::Web, "Ctrl+S") && key_arrives_on(Os::Web, "Ctrl+Alt+W"));
