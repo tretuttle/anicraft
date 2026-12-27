@@ -150,9 +150,9 @@ fn scripts_in_the_subset_run_and_the_rest_are_kept_and_said_so() {
     let v = s.execute("script.set", &json!({"layer": layer, "frame": 1, "text": "stop();
 var n:int = 1; switch (n) { }"})).unwrap();
     assert_eq!(v["runs"], false);
-    assert_eq!(v["problems"][0], json!({"line": 2, "column": 16, "message": "`switch` statements aren't supported yet"}));
+    assert_eq!(v["problems"][0], json!({"line": 2, "column": 16, "message": "`switch` statements aren't supported"}));
     let v = s.execute("control.test_movie", &json!({"frames": 20, "events": [{"tick": 2, "type": "click", "x": 640, "y": 400}]})).unwrap();
-    assert_eq!(v["output"][0]["line"], "Frame script not run: Scene 1 › Actions, frame 2: line 2, column 16: `switch` statements aren't supported yet");
+    assert_eq!(v["output"][0]["line"], "Frame script not run: Scene 1 › Actions, frame 2: line 2, column 16: `switch` statements aren't supported");
     assert!(v["state"]["frame"].as_u64().unwrap() > 10, "it played on: {}", v["state"]);
     let out = anicraft_render::html::to_html(&s.doc, &anicraft_render::html::HtmlOptions::default()).unwrap();
     assert!(out.report.keys().any(|k| k.starts_with("kept frame scripts")), "{:?}", out.report);

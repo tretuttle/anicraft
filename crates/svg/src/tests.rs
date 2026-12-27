@@ -159,7 +159,7 @@ fn use_references_and_reported_leftovers() {
     ] {
         assert_eq!(i.report.skipped.get(k), Some(&1), "{k}: {:?}", i.report);
     }
-    assert!(i.report.summary().starts_with("Imported. Not yet supported: "));
+    assert!(i.report.summary().starts_with("Imported. Not supported: "));
 }
 
 #[test]

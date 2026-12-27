@@ -506,15 +506,19 @@ pub fn status_bar(app: &mut App, ui: &mut egui::Ui) {
         // hover) rather than running under them. Narrow windows and large interface scales drop
         // the render and cache diagnostics before the message.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let wide = ui.available_width() >= 1000.0;
+            // The renderer's own numbers are for whoever is working on it.
+            let diagnostics = std::env::var_os("ANICRAFT_DIAGNOSTICS").is_some();
+            let wide = diagnostics && ui.available_width() >= 1000.0;
             let small = |t: String| text(Type::Data, t).color(T.text_faint);
-            ui.label(small(tr!("undo {steps} · {size} MB", steps = app.s.history().undo_len(), size = format!("{:.1}", app.s.history().bytes() as f32 / (1024.0 * 1024.0)))));
-            ui.add_space(12.0);
+            if diagnostics {
+                ui.label(small(tr!("undo {steps} · {size} MB", steps = app.s.history().undo_len(), size = format!("{:.1}", app.s.history().bytes() as f32 / (1024.0 * 1024.0)))));
+                ui.add_space(12.0);
+            }
             // An assistant can edit this window (ADR 0104): always in view while that is so.
             #[cfg(not(target_arch = "wasm32"))]
             if let Some(port) = crate::remote::port(app) {
                 ui.label(text(Type::Label, tr!("Remote control on (port {port})", port = port)).color(T.text_faint))
-                    .on_hover_text(tr!("An assistant can edit this document through a control port on this computer. Its edits appear here at once and undo like your own. Started with --control; close AniCraft to turn it off."));
+                    .on_hover_text(tr!("An assistant can edit this document through a control port on this computer. Its edits appear here at once and undo like your own. Started with --control; close trents ads to turn it off."));
                 ui.add_space(12.0);
             }
             // Agents in the open window (Let AI agents use this window, or the launcher's switch with the
@@ -532,7 +536,7 @@ pub fn status_bar(app: &mut App, ui: &mut egui::Ui) {
                 }
             }
             if let Some(a) = crate::autosave::status(app, now) {
-                ui.label(small(a)).on_hover_text(tr!("A recovery copy of your unsaved work. If AniCraft closes unexpectedly, the next start offers it back."));
+                ui.label(small(a)).on_hover_text(tr!("A recovery copy of your unsaved work. If trents ads closes unexpectedly, the next start offers it back."));
                 ui.add_space(12.0);
             }
             if wide {
@@ -1503,7 +1507,7 @@ fn selection_props(app: &mut App, ui: &mut egui::Ui, e: &anicraft_engine::doc::E
             let linkage = app.s.doc.symbol(*symbol).and_then(|s| s.linkage.clone());
             if linkage.is_some() || crate::actions_panel::scripted(&app.s.doc) {
                 let (class, base) = linkage.map_or((String::new(), String::new()), |l| (l.class, l.base));
-                let hint = if base.is_empty() { tr!("The class scripts create this symbol by (its linkage). Kept with the document; scripts don't run yet").to_string() } else { tr!("The class scripts create this symbol by (its linkage), extending {base}. Kept with the document; scripts don't run yet", base = base) };
+                let hint = if base.is_empty() { tr!("The class scripts create this symbol by (its linkage). Kept with the document; scripts don't run").to_string() } else { tr!("The class scripts create this symbol by (its linkage), extending {base}. Kept with the document; scripts don't run", base = base) };
                 row_prose(ui, tr!("Class"), |ui| {
                     if let Some(v) = crate::actions_panel::class_field(ui, "prop_symclass", &class, tr!("Linkage class"), &hint) {
                         let base = if v.is_empty() { String::new() } else { base.clone() };
@@ -3174,7 +3178,7 @@ fn document_props(app: &mut App, ui: &mut egui::Ui) {
         if crate::actions_panel::scripted(&app.s.doc) {
             let current = app.s.doc.document_class.clone();
             row_prose(ui, tr!("Class"), |ui| {
-                if let Some(v) = crate::actions_panel::class_field(ui, "prop_docclass", &current, tr!("Document class"), tr!("The class scripts run the main timeline as (the document class). Kept with the document; scripts don't run yet")) {
+                if let Some(v) = crate::actions_panel::class_field(ui, "prop_docclass", &current, tr!("Document class"), tr!("The class scripts run the main timeline as (the document class). Kept with the document; scripts don't run")) {
                     app.run("script.set_class", json!({"class": v}));
                 }
             });

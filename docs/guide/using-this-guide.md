@@ -1,8 +1,8 @@
 # Using this guide
 
-This guide comes with AniCraft and matches the version you have. It opens in your web browser and
+This guide comes with trents ads and matches the version you have. It opens in your web browser and
 works without an internet connection. This chapter shows how to find things in it quickly: by
-searching, and by asking AniCraft for help on whatever you are working on.
+searching, and by asking trents ads for help on whatever you are working on.
 
 On macOS, read **⌘** wherever this chapter says **Ctrl**.
 
@@ -46,7 +46,7 @@ Screen readers announce how many results there are as you type.
 
 ## Help for what you're working on
 
-Press **F1** in AniCraft and the guide opens at the section for what you are working on. AniCraft
+Press **F1** in trents ads and the guide opens at the section for what you are working on. trents ads
 decides what that is in this order:
 
 | What | Opens |
@@ -75,37 +75,14 @@ Every panel's menu (the **☰** button at the end of its tab row, or a right-cli
 In the command palette (**Ctrl+K**), choose a command with the arrow keys and press **F1** to
 read about it before you run it. The palette stays open.
 
-**F1** used to open the keyboard shortcut editor. That is now **Ctrl+Alt+Shift+K**, as in
-Animate, or **Edit › Keyboard Shortcuts**. See
-[Preferences, shortcuts, accessibility and languages](preferences-shortcuts-accessibility.md#keyboard-shortcuts).
-
-## Searching from the command line
-
-`anicraft-cli guide search` searches the same guide from a terminal and prints the same results,
-in the same order, as the search page:
-
-```sh
-anicraft-cli guide search onion skin
-anicraft-cli guide search export gif --limit 3 --json yes
-```
-
-See [Working headless](working-headless.md#this-guide-as-a-web-page).
-
 ## Printing the guide
 
 Use your browser's **Print** to print a chapter, or to save it as a PDF (choose **Save as PDF**
 as the printer). The chapter list, the search field and the previous and next links are left out
 of the printout.
 
-## In the web version
+## F1 in the browser
 
-In AniCraft in a web browser, the guide is served next to the editor and opens in a new tab.
-Search and **Help › Help for This** work there too. **F1** does as well, but some browsers also
-open their own help page when you press it; use the menu item if yours does.
-
-## Not there yet
-
-* The guide in other languages. The interface can be translated already; the guide is English
-  for now.
-* A PDF edition of the whole guide in one file. For now, print each chapter from your browser.
-* Help for a single field or menu item. **F1** goes by the window, panel or tool.
+The guide opens in a new tab. **F1** opens it at the section for what you are doing, but some
+browsers also open their own help page when you press it; use **Help › Help for This** if yours
+does.

@@ -234,7 +234,7 @@ fn handoff(why: &str, window: WindowRecovery) -> ! {
             snapshot.flush();
         }
         (window.finish_session)();
-        let message = "AniCraft screenshot interrupted by graphics device loss. No new image was saved. Please retry the command."; // i18n-exempt: console diagnostic
+        let message = "trents ads screenshot interrupted by graphics device loss. No new image was saved. Please retry the command."; // i18n-exempt: console diagnostic
         crate::startup::line(message);
         #[cfg(not(debug_assertions))]
         eprintln!("{message}");
@@ -257,7 +257,7 @@ fn handoff(why: &str, window: WindowRecovery) -> ! {
             std::process::exit(i32::from(failures != 0));
         }
         Err(error) => {
-            crate::startup::give_up(&tr!("The graphics device was lost and AniCraft could not restart: {error}", error = error));
+            crate::startup::give_up(&tr!("The graphics device was lost and trents ads could not restart: {error}", error = error));
             std::process::exit(1);
         }
     }
@@ -397,7 +397,7 @@ fn with<R>(f: impl FnOnce(&mut Health) -> R) -> R {
 pub fn record_error(text: &str) {
     let n = with(|h| h.error(text));
     if n <= LOG_FIRST || n.is_multiple_of(LOG_EVERY) {
-        crate::startup::line(&format!("graphics error {n} (AniCraft carried on): {}", text.trim()));
+        crate::startup::line(&format!("graphics error {n} (trents ads carried on): {}", text.trim()));
     }
 }
 
@@ -550,7 +550,7 @@ pub fn tick(app: &mut crate::app::App, ctx: &egui::Context) {
         ctx.request_repaint_after(Duration::from_millis(500));
     }
     if news.error.is_some() && news.gone.is_none() && app.shot.is_none() && notice_due(ctx.input(|i| i.time)) {
-        app.status_err(tr!("The graphics driver reported a problem; AniCraft carried on and autosaved your work (the details are in anicraft.log)."));
+        app.status_err(tr!("The graphics driver reported a problem; trents ads carried on and autosaved your work (the details are in anicraft.log)."));
     }
     let Some(why) = news.gone else { return };
     crate::startup::line(&format!("closing the window to open it again another way ({why})"));

@@ -166,8 +166,8 @@ struct Js {
 impl Js {
     fn new(m: &Movie) -> Js {
         let mut ctx = Context::default();
-        ctx.eval(Source::from_bytes(PLAYER_JS)).unwrap_or_else(|e| panic!("player.js: {e}"));
-        ctx.eval(Source::from_bytes(FILTERS_JS)).unwrap_or_else(|e| panic!("filters.js: {e}"));
+        ctx.eval(Source::from_bytes(&without_notes(PLAYER_JS))).unwrap_or_else(|e| panic!("player.js: {e}"));
+        ctx.eval(Source::from_bytes(&without_notes(FILTERS_JS))).unwrap_or_else(|e| panic!("filters.js: {e}"));
         ctx.eval(Source::from_bytes(HOST_JS)).unwrap();
         let polys: Vec<Value> = m.paths.iter().map(|p| Value::Array(p.flatten(&Affine::IDENTITY, 0.05).into_iter().map(|l| json!({"c": l.closed, "p": l.points.iter().map(|q| json!([q.x, q.y])).collect::<Vec<_>>()})).collect())).collect();
         let setup = format!("var POLYS = {}; var P = new AniCraft.Player({}, host);", Value::Array(polys), m.json);
@@ -492,11 +492,12 @@ fn the_page_holds_the_movie_and_the_player_and_nothing_can_close_its_scripts() {
     // The page's script holds the player, the filters and the page code, in that order (the page
     // code uses both).
     let script = &e.html[end..];
-    let at = |js: &str| script.find(js).unwrap_or_else(|| panic!("a script is missing from the page"));
+    let at = |js: &str| script.find(&without_notes(js)).unwrap_or_else(|| panic!("a script is missing from the page"));
     assert!(at(PLAYER_JS) < at(FILTERS_JS) && at(FILTERS_JS) < at(CANVAS_JS));
+    assert!(!script.lines().any(|l| l.trim_start().starts_with("//")), "our notes are not in the page");
     // The page code needs a browser to run, but it must compile.
     let mut ctx = Context::default();
-    ctx.eval(Source::from_bytes(&format!("new Function({})", json!(CANVAS_JS)))).unwrap_or_else(|e| panic!("canvas.js: {e}"));
+    ctx.eval(Source::from_bytes(&format!("new Function({})", json!(without_notes(CANVAS_JS))))).unwrap_or_else(|e| panic!("canvas.js: {e}"));
 }
 
 #[test]
@@ -1291,7 +1292,7 @@ fn text_fields_export_as_named_instances_and_static_text_as_before() {
 /// A JavaScript engine with the page's filters.
 fn filters_js() -> Context {
     let mut ctx = Context::default();
-    ctx.eval(Source::from_bytes(FILTERS_JS)).unwrap_or_else(|e| panic!("filters.js: {e}"));
+    ctx.eval(Source::from_bytes(&without_notes(FILTERS_JS))).unwrap_or_else(|e| panic!("filters.js: {e}"));
     ctx
 }
 

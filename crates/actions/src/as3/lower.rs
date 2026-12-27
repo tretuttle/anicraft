@@ -29,7 +29,7 @@ fn var_type(ty: &Option<(String, Pos)>) -> Result<Option<Ty>, (Pos, String)> {
     match ty {
         None => Ok(Some(Ty::Any)),
         Some((t, _)) if t.ends_with("Event") => Ok(None),
-        Some((t, p)) => Ty::from_name(t).map(Some).ok_or_else(|| (*p, format!("variables of type `{t}` aren't supported yet (Number, int, uint, Boolean, String and untyped ones are)"))),
+        Some((t, p)) => Ty::from_name(t).map(Some).ok_or_else(|| (*p, format!("variables of type `{t}` aren't supported (Number, int, uint, Boolean, String and untyped ones are)"))),
     }
 }
 
@@ -108,7 +108,7 @@ impl<'a> Lower<'a> {
             // Declared functions run where they are called or listened for.
             S::Function(_) => {
                 if u.in_function {
-                    self.problem(s.pos, "functions declared inside functions aren't supported yet");
+                    self.problem(s.pos, "functions declared inside functions aren't supported");
                 }
             }
             S::Block(b) => self.stmts(b, u, out),
@@ -147,9 +147,9 @@ impl<'a> Lower<'a> {
             }
             S::Other(w, _) => {
                 let what = match *w {
-                    "for each" | "for in" => format!("`{w}` loops aren't supported yet (`for`, `while` and `do` are)"),
+                    "for each" | "for in" => format!("`{w}` loops aren't supported (`for`, `while` and `do` are)"),
                     "labelled break" => "labels on `break` and `continue` aren't supported".to_string(),
-                    _ => format!("`{w}` statements aren't supported yet"),
+                    _ => format!("`{w}` statements aren't supported"),
                 };
                 self.problem(s.pos, what);
             }
@@ -354,7 +354,7 @@ impl<'a> Lower<'a> {
             return None;
         }
         if at.base == Base::Stage && event.mouse().is_some() {
-            self.problem(pos, "mouse listeners on the stage aren't supported yet (on buttons and movie clips they are)");
+            self.problem(pos, "mouse listeners on the stage aren't supported (on buttons and movie clips they are)");
             return None;
         }
         let f = match &handler.kind {
@@ -446,7 +446,7 @@ impl<'a> Lower<'a> {
             }
         };
         if key.is_none() {
-            self.problem(e.pos, format!("listening for {name} isn't supported yet (mouse CLICK, MOUSE_DOWN, MOUSE_UP, ROLL_OVER and ROLL_OUT, Event.ENTER_FRAME, Event.CHANGE on input text fields, and KeyboardEvent.KEY_DOWN and KEY_UP are)"));
+            self.problem(e.pos, format!("listening for {name} isn't supported (mouse CLICK, MOUSE_DOWN, MOUSE_UP, ROLL_OVER and ROLL_OUT, Event.ENTER_FRAME, Event.CHANGE on input text fields, and KeyboardEvent.KEY_DOWN and KEY_UP are)"));
         }
         key
     }
@@ -529,7 +529,7 @@ impl<'a> Lower<'a> {
             Some((t, p)) => match Ty::from_name(t) {
                 Some(t) => Some(t),
                 None => {
-                    self.problem(*p, format!("functions returning `{t}` aren't supported yet (Number, int, uint, Boolean, String, void and untyped ones are)"));
+                    self.problem(*p, format!("functions returning `{t}` aren't supported (Number, int, uint, Boolean, String, void and untyped ones are)"));
                     None
                 }
             },
@@ -594,7 +594,7 @@ impl<'a> Lower<'a> {
         }
         for s in at.path.0.split('.').filter(|s| !s.is_empty()) {
             if !matches!(s, "root" | "parent" | "this") && !valid_instance_name(s) {
-                self.problem(e.pos, format!("`{s}` isn't an instance name AniCraft can address (1-64 letters, digits, `_` or `$`)"));
+                self.problem(e.pos, format!("`{s}` isn't an instance name trents ads can address (1-64 letters, digits, `_` or `$`)"));
                 return None;
             }
         }
@@ -658,7 +658,7 @@ impl<'a> Lower<'a> {
             E::Member(o, m) if matches!(m.as_str(), "htmlText" | "maxChars" | "restrict") => Some(LValue::Field { at: self.field_place(o, u)?, p: Prop::from_member(m)? }),
             E::Member(o, m) => {
                 let Some(p) = Prop::from_member(m) else {
-                    self.problem(e.pos, format!("setting `{m}` isn't supported yet (x, y, alpha, visible, rotation, scaleX, scaleY and a text field's text, htmlText, maxChars and restrict are)"));
+                    self.problem(e.pos, format!("setting `{m}` isn't supported (x, y, alpha, visible, rotation, scaleX, scaleY and a text field's text, htmlText, maxChars and restrict are)"));
                     return None;
                 };
                 let Some(p) = p.settable() else {
@@ -707,7 +707,7 @@ impl<'a> Lower<'a> {
                 }
                 "++" | "--" => X::Step { to: self.lvalue(x, u)?, d: if *op == "++" { 1 } else { -1 }, post: false },
                 other => {
-                    self.problem(e.pos, format!("`{other}` isn't supported yet"));
+                    self.problem(e.pos, format!("`{other}` isn't supported"));
                     return None;
                 }
             },
@@ -726,7 +726,7 @@ impl<'a> Lower<'a> {
                     let Some(bop) = BinOp::from_token(op) else {
                         let what = match op {
                             "as" | "is" | "instanceof" | "in" => format!("`{op}` isn't supported here"),
-                            _ => format!("the `{op}` operator isn't supported yet"),
+                            _ => format!("the `{op}` operator isn't supported"),
                         };
                         self.problem(e.pos, what);
                         return None;
@@ -741,7 +741,7 @@ impl<'a> Lower<'a> {
                     o => match BinOp::from_token(o.trim_end_matches('=')) {
                         Some(b @ (BinOp::Add | BinOp::Sub | BinOp::Mul | BinOp::Div | BinOp::Mod)) => Some(b),
                         _ => {
-                            self.problem(e.pos, format!("`{o}` isn't supported yet (`=`, `+=`, `-=`, `*=`, `/=` and `%=` are)"));
+                            self.problem(e.pos, format!("`{o}` isn't supported (`=`, `+=`, `-=`, `*=`, `/=` and `%=` are)"));
                             return None;
                         }
                     },
@@ -767,19 +767,19 @@ impl<'a> Lower<'a> {
                 return None;
             }
             E::Array(_) => {
-                self.problem(e.pos, "arrays aren't supported yet");
+                self.problem(e.pos, "arrays aren't supported");
                 return None;
             }
             E::Object(_) => {
-                self.problem(e.pos, "objects (`{…}`) aren't supported yet");
+                self.problem(e.pos, "objects (`{…}`) aren't supported");
                 return None;
             }
             E::New(..) => {
-                self.problem(e.pos, "`new` isn't supported yet");
+                self.problem(e.pos, "`new` isn't supported");
                 return None;
             }
             E::Index(..) => {
-                self.problem(e.pos, "`[…]` access isn't supported yet");
+                self.problem(e.pos, "`[…]` access isn't supported");
                 return None;
             }
         })
@@ -826,7 +826,7 @@ impl<'a> Lower<'a> {
                         "PI" => Some(X::lit(Value::Num(std::f64::consts::PI))),
                         "E" => Some(X::lit(Value::Num(std::f64::consts::E))),
                         _ => {
-                            self.problem(e.pos, format!("`Math.{m}` isn't supported yet (min, max, abs, floor, ceil, round, random and PI are)"));
+                            self.problem(e.pos, format!("`Math.{m}` isn't supported (min, max, abs, floor, ceil, round, random and PI are)"));
                             None
                         }
                     };
@@ -835,7 +835,7 @@ impl<'a> Lower<'a> {
                     return match ir::key_code(m) {
                         Some(k) => Some(X::lit(Value::Num(f64::from(k)))),
                         None => {
-                            self.problem(e.pos, format!("`Keyboard.{m}` isn't a key AniCraft knows"));
+                            self.problem(e.pos, format!("`Keyboard.{m}` isn't a key trents ads knows"));
                             None
                         }
                     };
@@ -848,7 +848,7 @@ impl<'a> Lower<'a> {
                             None
                         }
                         _ => {
-                            self.problem(e.pos, format!("reading the event's `{m}` isn't supported yet (keyCode, target and currentTarget are)"));
+                            self.problem(e.pos, format!("reading the event's `{m}` isn't supported (keyCode, target and currentTarget are)"));
                             None
                         }
                     };
@@ -860,22 +860,22 @@ impl<'a> Lower<'a> {
             && n == "stage"
             && !matches!(m, "mouseX" | "mouseY")
         {
-            self.problem(e.pos, format!("`stage.{m}` isn't supported yet"));
+            self.problem(e.pos, format!("`stage.{m}` isn't supported"));
             return None;
         }
         if let E::Name(n) = &o.kind
             && ((u.locals.contains_key(n) && !u.events.contains(n)) || self.vars.contains_key(n))
         {
-            self.problem(e.pos, format!("reading `{m}` of a value isn't supported yet"));
+            self.problem(e.pos, format!("reading `{m}` of a value isn't supported"));
             return None;
         }
         let Some(p) = Prop::from_member(m) else {
-            self.problem(e.pos, format!("reading `{m}` isn't supported yet (x, y, alpha, visible, rotation, scaleX, scaleY, currentFrame, totalFrames, currentLabel, mouseX, mouseY, name, and a text field's text, htmlText, length, maxChars and restrict are)"));
+            self.problem(e.pos, format!("reading `{m}` isn't supported (x, y, alpha, visible, rotation, scaleX, scaleY, currentFrame, totalFrames, currentLabel, mouseX, mouseY, name, and a text field's text, htmlText, length, maxChars and restrict are)"));
             return None;
         };
         let at = if p.is_field() { self.field_place(o, u)? } else { self.place(o, u)? };
         if at.base == Base::Stage && !matches!(p, Prop::MouseX | Prop::MouseY) {
-            self.problem(e.pos, format!("`stage.{m}` isn't supported yet"));
+            self.problem(e.pos, format!("`stage.{m}` isn't supported"));
             return None;
         }
         Some(X::Get { at, p })
@@ -886,7 +886,7 @@ impl<'a> Lower<'a> {
         match &callee.kind {
             E::Member(o, m) if matches!(&o.kind, E::Name(c) if c == "Math") => {
                 let Some(f) = MathFn::from_name(m) else {
-                    self.problem(pos, format!("`Math.{m}` isn't supported yet (min, max, abs, floor, ceil, round and random are)"));
+                    self.problem(pos, format!("`Math.{m}` isn't supported (min, max, abs, floor, ceil, round and random are)"));
                     return None;
                 };
                 if let Some(n) = f.arity()

@@ -70,7 +70,7 @@ const REPORTS: &[(&str, &[(&str, usize)])] = &[
         "sounds",
         &[
             ("missing sound files", 1),
-            ("sounds in formats AniCraft can't decode", 2),
+            ("sounds in formats trents ads can't decode", 2),
             ("unknown sound effects (played without)", 1),
         ],
     ),
@@ -86,14 +86,14 @@ const REPORTS: &[(&str, &[(&str, usize)])] = &[
         "unknowns",
         &[
             ("fills in a style their shape doesn't have (left out)", 1),
-            ("fills of a kind AniCraft doesn't know (left out)", 1),
+            ("fills of a kind trents ads doesn't know (left out)", 1),
             ("fills with a gap in their outline (closed straight across)", 1),
-            ("outline parts AniCraft couldn't read (left out)", 1),
+            ("outline parts trents ads couldn't read (left out)", 1),
             ("strokes in a style their shape doesn't have (left out)", 1),
-            ("strokes of a kind AniCraft doesn't know (drawn solid)", 1),
+            ("strokes of a kind trents ads doesn't know (drawn solid)", 1),
         ],
     ),
-    ("video", &[("instances of videos AniCraft can't play", 1), ("videos (first frame kept as a still)", 1), ("videos AniCraft can't play", 2)]),
+    ("video", &[("instances of videos trents ads can't play", 1), ("videos (first frame kept as a still)", 1), ("videos trents ads can't play", 2)]),
 ];
 
 /// Items named under one kind of report line.
@@ -107,7 +107,7 @@ const NAMES: &[(&str, &[Named])] = &[
         &[
             ("missing sound files", &["lost.wav"]),
             (
-                "sounds in formats AniCraft can't decode",
+                "sounds in formats trents ads can't decode",
                 &["theme.aif: AIFF", "Sounds/loop: Animate's own sound data"],
             ),
         ],
@@ -116,7 +116,7 @@ const NAMES: &[(&str, &[Named])] = &[
         "video",
         &[
             ("videos (first frame kept as a still)", &["Clips/screen.flv: Screen Video, 2.0 s"]),
-            ("videos AniCraft can't play", &["intro.flv: FLV, On2 VP6, 4.5 s", "gone.mp4: its file is missing, 1.0 s"]),
+            ("videos trents ads can't play", &["intro.flv: FLV, On2 VP6, 4.5 s", "gone.mp4: its file is missing, 1.0 s"]),
         ],
     ),
 ];
@@ -493,7 +493,7 @@ fn filters_on_text_fields_come_in_on_the_text() {
     // Without fonts no text comes in; the import still reads the package, and says only that.
     let (_, report) = import_files(&package, &Fonts::from_faces(Vec::new())).unwrap();
     assert!(!report.skipped.contains_key("filters on text"), "{:?}", report.skipped);
-    assert_eq!(report.skipped.get("unknown filters"), Some(&1), "a filter AniCraft doesn't know is reported: {:?}", report.skipped);
+    assert_eq!(report.skipped.get("unknown filters"), Some(&1), "a filter trents ads doesn't know is reported: {:?}", report.skipped);
     let fonts = Fonts::get();
     if fonts.resolve("").is_none() {
         return; // A computer without fonts: nothing to hold the filters.

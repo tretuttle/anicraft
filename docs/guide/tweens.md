@@ -1,10 +1,10 @@
 # Tweens
 
-A tween fills in the frames between two poses, so you draw the key moments and AniCraft does the
+A tween fills in the frames between two poses, so you draw the key moments and trents ads does the
 in-betweens. This chapter covers the three kinds of tween, easing, shape hints, the Motion
 Editor and motion paths.
 
-A note on keys: AniCraft uses **Ctrl** on Windows and Linux and **⌘** (Command) on macOS, and
+A note on keys: trents ads uses **Ctrl** on Windows and Linux and **⌘** (Command) on macOS, and
 **Alt** is **⌥** (Option) on macOS. So **Ctrl+Shift+H** is **⇧⌘H** on a Mac.
 
 ## Which tween should I use?
@@ -29,13 +29,13 @@ A classic tween runs from one keyframe to the next.
 2. Go to a later frame and press **F6** to make a keyframe there.
 3. Move, scale, rotate or fade the object on the new keyframe.
 4. Click a frame in the span between them and choose **Insert › Create Classic Tween**. With
-   frames selected across several layers, AniCraft tweens each layer's spans in the selection.
+   frames selected across several layers, trents ads tweens each layer's spans in the selection.
 
 Play it with **Enter**. If you change the object on a frame in the middle of a classic tween,
-AniCraft adds a keyframe there for you.
+trents ads adds a keyframe there for you.
 
 To take a tween away, choose **Insert › Remove Tween**. With frames selected across several
-layers, AniCraft removes tweens from every selected layer that has one in the selection and
+layers, trents ads removes tweens from every selected layer that has one in the selection and
 leaves the others unchanged. The frames keep the first keyframe's artwork.
 
 ### Squash and stretch that keeps its area
@@ -130,7 +130,7 @@ Kind**; the easing is kept.
 
 ### Shape hints
 
-Sometimes a morph twists or folds in a way you don't want. Shape hints tell AniCraft which
+Sometimes a morph twists or folds in a way you don't want. Shape hints tell trents ads which
 point on the first shape becomes which point on the last.
 
 1. Put the playhead on the shape tween's first keyframe.
@@ -144,7 +144,7 @@ The colours tell you where each hint stands: rose until it's placed, amber once 
 the first keyframe, and mint on the last. Right-click a hint to remove it, or choose **Modify ›
 Shape › Remove All Hints**. **Ctrl+Z** undoes either.
 
-Not there yet: a **View** menu switch to hide the hints, and hints inside a symbol you're editing
+Not included: a **View** menu switch to hide the hints, and hints inside a symbol you're editing
 in place.
 
 ## Motion tweens
@@ -158,7 +158,7 @@ and the colour effects) has **property keyframes** wherever you need them.
 1. Place an object on a keyframe.
 2. With the playhead on that span, choose **Insert › Create Motion Tween**.
 
-If the keyframe holds raw artwork (ungrouped shapes, a bitmap, a group) or several objects, AniCraft
+If the keyframe holds raw artwork (ungrouped shapes, a bitmap, a group) or several objects, trents ads
 asks before converting it into one symbol and lets you choose the symbol type (Movie clip, Graphic
 or Button); cancelling leaves the document unchanged. If the span is only one frame long, it grows
 to a second's worth of frames.
@@ -166,7 +166,7 @@ to a second's worth of frames.
 ### Adding property keyframes
 
 Move the playhead to any frame inside the span and change the object: move it, scale it, rotate
-it or fade it. AniCraft keys just the properties you changed, at that frame. A diamond on the
+it or fade it. trents ads keys just the properties you changed, at that frame. A diamond on the
 span marks each frame with property keyframes.
 
 Press **F6** inside the span to key every property at once.
@@ -273,7 +273,7 @@ moves both, and the pin moves with them.
   object right after it, and choose **Join Motion** from the right-click menu or **Modify ›
   Timeline**. To join more than two, select frames across all of them first. Tweens you split
   join back exactly as they were. Other tweens keep how the object looks on every frame. Join
-  Motion doesn't join two tweens with their own motion paths yet, and it won't join a keyframe
+  Motion doesn't join two tweens with their own motion paths, and it won't join a keyframe
   that has a sound or actions on it (move those first).
 
 ## Motion paths
@@ -325,7 +325,7 @@ else you reshape the path. After the last pinned point, the path carries on to t
 The path's two ends are always pinned. In the Motion Editor, a pinned frame's X and Y keys are
 blue; dragging one moves its point. On the timeline, pinned frames have a larger diamond.
 
-Not there yet: retiming a pin by dragging its key, two pins on one point, selecting path points
+Not included: retiming a pin by dragging its key, two pins on one point, selecting path points
 with a marquee, and nudging or transforming a whole path.
 
 ## Following a drawn path with a classic tween
@@ -337,8 +337,7 @@ Classic tweens can follow a path too, using a motion guide layer. See
 
 When you open an Animate document, its classic tweens (with their eases, custom eases of any
 number of points and eases set per property included), shape tweens and shape hints come
-across. Motion tweens and their motion paths don't come across from Animate files
-yet. See [Opening Animate files](opening-animate-files.md).
+across. Motion tweens and their motion paths don't come across from Animate files. See [Opening Animate files](opening-animate-files.md).
 
 ## Next steps
 

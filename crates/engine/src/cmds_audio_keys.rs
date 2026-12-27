@@ -412,8 +412,8 @@ pub fn target(s: &Session, p: &Value, frame: u32) -> Result<(LayerId, Arc<Elemen
     let layer = s.timeline().layer(lid).ok_or_else(|| EngineError::State(format!("no layer with id {}", lid.0)))?;
     match layer.kind {
         LayerKind::Folder => return Err(EngineError::State(format!("'{}' is a folder; pick the layer with the object to animate", layer.name))),
-        LayerKind::Armature => return Err(EngineError::State(format!("'{}' is an armature layer: its poses place its objects, so sound can't key them yet", layer.name))),
-        LayerKind::Camera => return Err(EngineError::State("the camera can't be driven by sound yet; pick a layer with artwork".into())),
+        LayerKind::Armature => return Err(EngineError::State(format!("'{}' is an armature layer: its poses place its objects, so sound can't key them", layer.name))),
+        LayerKind::Camera => return Err(EngineError::State("the camera can't be driven by sound; pick a layer with artwork".into())),
         _ => {}
     }
     // A layer that ends before the frame shows nothing there, but its object is the one meant:

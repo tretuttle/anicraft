@@ -315,7 +315,7 @@ fn media(file: &Compound, contents: &[u8], folders: &HashMap<ItemId, String>, do
                         Bitmap::from_rgba(BitmapId(0), item.name.clone(), px.width, px.height, px.rgba).ok_or_else(|| anicraft_flamedia::DatError::BadSize.to_string())
                     })
                 } else {
-                    Bitmap::from_image(BitmapId(0), item.name.clone(), bytes).map_err(|_| "not a format AniCraft reads".to_string())
+                    Bitmap::from_image(BitmapId(0), item.name.clone(), bytes).map_err(|_| "not a format trents ads reads".to_string())
                 };
                 match decoded {
                     Ok(mut b) => {
@@ -327,7 +327,7 @@ fn media(file: &Compound, contents: &[u8], folders: &HashMap<ItemId, String>, do
                         doc.bitmaps.push(Arc::new(b));
                         report.keep("bitmaps");
                     }
-                    Err(why) => report.skip_named("bitmaps in Animate's own format AniCraft can't decode", format!("{shown}: {why}")),
+                    Err(why) => report.skip_named("bitmaps in Animate's own format trents ads can't decode", format!("{shown}: {why}")),
                 }
             }
             MediaKind::Sound => {
@@ -358,7 +358,7 @@ fn media(file: &Compound, contents: &[u8], folders: &HashMap<ItemId, String>, do
                         doc.sounds.push(Arc::new(s));
                         report.keep("sounds");
                     }
-                    Err(why) => report.skip_named("sounds in formats AniCraft can't decode", format!("{shown}: {why}")),
+                    Err(why) => report.skip_named("sounds in formats trents ads can't decode", format!("{shown}: {why}")),
                 }
             }
         }
@@ -915,7 +915,7 @@ fn shapes(bytes: &[u8], report: &mut Report, edges_left: &mut usize) -> Vec<Elem
         None => match (after..after + 16).find_map(|start| shape::body_after_tag(bytes, start).and_then(|body| shape::decode(bytes, body).ok())) {
             Some(record) => Ok(record),
             None => {
-                report.skip("shapes (edge header not recognised yet)");
+                report.skip("shapes (edge header not recognised)");
                 return Vec::new();
             }
         },

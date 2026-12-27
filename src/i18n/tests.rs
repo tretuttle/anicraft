@@ -248,7 +248,7 @@ fn extract() {
     if let Some(locales) = &checkout {
         let mut codes: Vec<String> = std::fs::read_dir(locales).map(|r| r.flatten().filter(|e| e.path().is_dir()).map(|e| e.file_name().to_string_lossy().into_owned()).collect()).unwrap_or_default();
         codes.sort();
-        println!("locale     translated        stale  (of {} AniCraft strings; READY = offered once it has anicraft.tsv)", keys.len());
+        println!("locale     translated        stale  (of {} trents ads strings; READY = offered once it has anicraft.tsv)", keys.len());
         for code in &codes {
             let (cat, own) = disk_catalog(locales, code);
             let n = keys.iter().filter(|k| translated(&cat, k)).count();
@@ -459,9 +459,9 @@ fn system_locales_and_preferences_resolve() {
     assert_eq!(code(AUTO, Some("pt-BR")), "pt-br");
     assert_eq!(code(AUTO, Some("pt-PT")), "en", "Portuguese itself isn't offered");
     assert_eq!(code(AUTO, Some("ru")), "ru");
-    assert_eq!(code(AUTO, Some("ar-EG")), "en", "not offered yet");
+    assert_eq!(code(AUTO, Some("ar-EG")), "en", "not offered");
     assert_eq!(code(AUTO, Some("C")), "en");
-    assert_eq!(code(AUTO, Some("zh-TW")), "en", "Chinese isn't offered yet (it needs a font)");
+    assert_eq!(code(AUTO, Some("zh-TW")), "en", "Chinese isn't offered (it needs a font)");
     assert_eq!(code(AUTO, Some("zh_CN")), "en");
     assert_eq!(code(AUTO, Some("")), "en");
     assert_eq!(code(AUTO, None), "en");
@@ -631,12 +631,12 @@ fn pseudo_name_is_translated_or_exempt(name: &str) -> bool {
 
 #[test]
 fn pseudo_a11y_name_exception_is_only_the_product_name() {
-    assert!(pseudo_name_is_translated_or_exempt("AniCraft"));
+    assert!(pseudo_name_is_translated_or_exempt("trents ads"));
     assert!(pseudo_name_is_translated_or_exempt("trents ads"));
     assert!(pseudo_name_is_translated_or_exempt("[Šàvé ~~]"));
     assert!(!pseudo_name_is_translated_or_exempt("Save"));
-    assert!(!pseudo_name_is_translated_or_exempt("AniCraft settings"));
-    assert!(!pseudo_name_is_translated_or_exempt("Save AniCraft"));
+    assert!(!pseudo_name_is_translated_or_exempt("trents ads settings"));
+    assert!(!pseudo_name_is_translated_or_exempt("Save trents ads"));
 }
 
 #[test]

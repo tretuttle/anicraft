@@ -1,22 +1,22 @@
 # Coming from Animate
 
-If you already know Adobe Animate (or Flash before it), most of AniCraft will feel familiar. This
-chapter maps what you know to where it is in AniCraft, lists the keys that work the same, and is
-honest about what differs and what isn't there yet.
+If you already know Adobe Animate (or Flash before it), most of trents ads will feel familiar. This
+chapter maps what you know to where it is in trents ads, lists the keys that work the same, and
+says what differs and what is left out.
 
-AniCraft is an independent, open-source project, and is not affiliated with or endorsed by Adobe.
+Not affiliated with or endorsed by Adobe.
 
 On macOS, press ⌘ where this guide says Ctrl, and ⌥ where it says Alt.
 
 ## Panels
 
-AniCraft opens with its panels docked as in Animate's Essentials: tools on the left, the stage
+trents ads opens with its panels docked as in Animate's Essentials: tools on the left, the stage
 in the middle, Properties and the Library on the right, and the timeline at the bottom. As in
 Animate, you drag a panel's tab to dock it elsewhere (the timeline above the stage, for
 example), stack it with other panels or float it, and **Window › Workspace** has Essentials,
 Animator and Designer, plus your own saved workspaces and Reset.
 
-| In Animate | In AniCraft |
+| In Animate | In trents ads |
 |---|---|
 | Tools | The tools column on the left. A drawing tool's options show at the top of Properties while it is active. |
 | Timeline | The timeline at the bottom (**Window › Timeline**). |
@@ -24,7 +24,7 @@ Animator and Designer, plus your own saved workspaces and Reset.
 | Library | The Library on the right (**Window › Library**). |
 | Motion Editor | A tab beside the timeline (**Window › Motion Editor**). |
 | Frame Picker | **Window › Frame Picker**: pictures of a graphic's frames; click one to start the instance on it, with Create keyframe, looping, keyframes only and a pin. |
-| Layer effects (colour effect, blend, filters on a frame) | Properties › **Layer effects**, for the whole layer or the keyframe at the playhead. Effects in an Animate file aren't read yet. |
+| Layer effects (colour effect, blend, filters on a frame) | Properties › **Layer effects**, for the whole layer or the keyframe at the playhead. Effects in an Animate file aren't read. |
 | Actions (**F9**) | The Actions panel, same key (**Window › Actions**). |
 | Movie Explorer (**Alt+F3**) | Same key; a tab next to the Library (**Window › Movie Explorer**). |
 | Output | The Output panel inside Test Movie, and **Window › Output**, which keeps the last run's lines. |
@@ -36,7 +36,7 @@ Animator and Designer, plus your own saved workspaces and Reset.
 | Find and Replace | **Edit › Find and Replace** (**Ctrl+F**). |
 | Publish Settings | **File › Publish Settings…** (**Ctrl+Shift+F12**). |
 
-The Tools panel moves like the others: drag the dotted grip at its top. Not in AniCraft yet:
+The Tools panel moves like the others: drag the dotted grip at its top. Not included:
 Components, Code Snippets and the Assets panel.
 See [The workspace](workspace.md) for a tour.
 
@@ -48,10 +48,10 @@ Most tools have the key you already know.
 |---|---|---|
 | Selection | **V** | Selects raw strokes and fills with the dot pattern; drag an edge to bend it. |
 | Subselection | **A** | Points and handles, on raw drawings and drawing objects. |
-| Lasso | **L** | Freehand loop selection (Polygon mode and Magic Wand aren't there yet). |
+| Lasso | **L** | Freehand loop selection (Polygon mode and Magic Wand aren't there). |
 | Free Transform | **Q** | Scale, skew (drag the line between two handles), rotate and move; Shift and Alt as you'd expect. Drag the white circle to move the transformation point, double-click it to centre it; a rotated instance's box turns with it. |
 | Asset Warp | **Shift+Q** | Pins that bend a shape or a bitmap. |
-| Gradient Transform | **F** | Its own button (no flyouts yet). Gradient and bitmap fills, with Lock Fill. |
+| Gradient Transform | **F** | Its own button (no flyouts). Gradient and bitmap fills, with Lock Fill. |
 | Width | **U** | Variable-width strokes, with profiles in Properties. |
 | Bone | **M** | Joins symbol instances into an armature, or draws bones inside a shape. |
 | Bind | **Shift+M** | Chooses which points of a shape follow which bone. |
@@ -73,13 +73,13 @@ Most tools have the key you already know.
 | Zoom | **Z** | |
 | Object Drawing | **J** | Toggles between merge drawing and drawing objects. |
 
-Not in AniCraft yet: the Polygon and Magic Wand tools, the 3D tools, the Fluid Brush,
+Not included: the Polygon and Magic Wand tools, the 3D tools, the Fluid Brush,
 Deco and the Spray Brush. More on the tools in [Drawing](drawing.md); Asset Warp is in
 [Masks, guides, camera and bones](masks-guides-camera-bones.md#asset-warp).
 
 ## Keys that work as in Animate
 
-| Action | Key | Menu in AniCraft |
+| Action | Key | Menu in trents ads |
 |---|---|---|
 | Insert frame | **F5** | Insert › Timeline › Frame |
 | Remove frame | **Shift+F5** | Insert › Timeline › Remove Frame |
@@ -126,17 +126,17 @@ Deco and the Spray Brush. More on the tools in [Drawing](drawing.md); Asset Warp
 | Help | **F1** | Help › Help for This (the guide at the section for what you are pointing at) |
 | Keyboard Shortcuts | **Ctrl+Alt+Shift+K** | Edit › Keyboard Shortcuts |
 
-AniCraft also has **Home** and **End** (and **Shift+,** and **Shift+.**) for the first and last
+trents ads also has **Home** and **End** (and **Shift+,** and **Shift+.**) for the first and last
 frame, and **Shift+PageUp** and **Shift+PageDown** for the previous and next scene.
 
 ### Keys that differ
 
-* **Ctrl+K** opens AniCraft's command palette, which finds any command by name. The Align panel
+* **Ctrl+K** opens trents ads' command palette, which finds any command by name. The Align panel
   has no key by default; aligning is on **Ctrl+Alt+1** to **6**.
 * **Ctrl+G** and **Ctrl+Shift+G** group and ungroup, as in Animate. A drawing object that
-  mixes colours, such as the result of a Union, is a group in AniCraft: double-click it to edit
+  mixes colours, such as the result of a Union, is a group in trents ads: double-click it to edit
   inside.
-* **Ctrl+F8** (New Symbol): not there yet. Draw something and convert it with **F8**.
+* **Ctrl+F8** (New Symbol) has no counterpart. Draw something and convert it with **F8**.
 * **Ctrl+0** fits the stage in the window and **Ctrl+1** shows it at 100 %.
 
 Any key can be changed in **Edit › Keyboard Shortcuts** (**Ctrl+Alt+Shift+K**, as in Animate), so you can bring back a habit
@@ -153,11 +153,9 @@ top replaces what it covers, and lines split where they cross. The Selection too
 pattern on selected parts, a double-click selects connected strokes (or a fill with its outline),
 and dragging an edge bends it. Points snap to points, lines and fill edges within 10 screen pixels.
 
-Press **J** for Object Drawing to draw shapes that stay separate. Scripts and the command line
-draw objects unless told otherwise.
+Press **J** for Object Drawing to draw shapes that stay separate.
 
-This behaviour was rebuilt to match Animate closely, and the remaining differences are tracked in
-issue 42 on [GitHub issues](https://github.com/storytold/AniCraft/issues). Variable-width
+Variable-width
 strokes merge too: a piece cut from one keeps the widths it had there.
 
 ### Classic, motion and shape tweens
@@ -172,7 +170,7 @@ Shape Tween**.
   frame pins a point of the path to that frame, as in Animate.
 * **Shape tweens** (amber spans) morph between shapes, with shape hints.
 
-The one big difference: motion tweens in Animate documents don't come across yet, so a `.fla` that
+The one big difference: motion tweens in Animate documents don't come across, so a `.fla` that
 uses them opens without that motion, and the import report says so. See [Tweens](tweens.md).
 
 ### Symbols
@@ -180,24 +178,24 @@ uses them opens without that motion, and the import report says so. See [Tweens]
 Graphic, movie clip and button symbols behave as you expect: graphics keep step with their parent
 timeline, movie clips play their own, and buttons have Up, Over, Down and Hit frames. Double-click
 an instance (or press **Ctrl+E**) to edit it in place. Paste an instance into another open
-document and its symbols come along, renamed if a name is taken. Not yet: shared libraries and
+document and its symbols come along, renamed if a name is taken. Not included: shared libraries and
 dragging items from another document's Library. See [Symbols and the Library](symbols-and-library.md).
 
 ### ActionScript
 
-AniCraft runs a subset of ActionScript 3.0 in frame scripts: timeline control (`stop()`,
+trents ads runs a subset of ActionScript 3.0 in frame scripts: timeline control (`stop()`,
 `gotoAndPlay` and friends, on named instances too), mouse and keyboard listeners, `trace`,
 setting and reading instance properties, variables, `if`, loops and functions. Scripts in an
 Animate document are always kept with it. One that uses more than the subset doesn't run at all
 (never halfway), and the Actions panel shows each problem with its line.
 
 The Actions panel also offers a simple list of actions, so you can stop a movie or make a button
-go to a frame without writing code. Not yet: arrays, objects, `switch`, string methods,
+go to a frame without writing code. Not supported: arrays, objects, `switch`, string methods,
 ActionScript 1.0 and 2.0, and scripts placed on instances. See [Interactivity](interactivity.md).
 
 ### Files, Test Movie and publishing
 
-* AniCraft saves `.anicraft` documents, an open, documented format. It **opens** `.fla`, `.xfl`
+* trents ads saves `.anicraft` documents, an open, documented format. It **opens** `.fla`, `.xfl`
   and XFL folders, as new documents named after the file, but can't save back to them. See
   [Opening Animate files](opening-animate-files.md).
 * There is **no SWF** export. For the web, **Export HTML Canvas** writes one page that plays the
@@ -208,7 +206,7 @@ ActionScript 1.0 and 2.0, and scripts placed on instances. See [Interactivity](i
 
 ## More that works as in Animate
 
-| In Animate | In AniCraft |
+| In Animate | In trents ads |
 |---|---|
 | Several documents in tabs | A tab for each open document, below the menu bar. See [Document tabs](workspace.md#document-tabs). |
 | Saved workspaces | **Window › Workspace › Save Workspace…** and **Manage Workspaces…**. See [Workspaces](workspace.md#workspaces). |
@@ -218,15 +216,10 @@ ActionScript 1.0 and 2.0, and scripts placed on instances. See [Interactivity](i
 | Styles on single characters | Select characters with the Text tool and style them. See [Styling words and characters](text.md#styling-words-and-characters). |
 | Text on a path | **Modify › Text › Attach Text to Path**. See [Text on a path](text.md#text-on-a-path). |
 
-## Not in AniCraft yet
-
-Besides the tools and keys above, these are still to come:
+## Not included
 
 * editing a multi-colour drawing object without opening it;
 * motion tweens and bones from Animate documents;
 * full screen and zoom in Test Movie;
 * shared libraries;
 * SWF, AIR and other runtime targets.
-
-The project's roadmap on GitHub keeps an honest, up-to-date list. If something you rely on is
-missing, tell us on [GitHub issues](https://github.com/storytold/AniCraft/issues).

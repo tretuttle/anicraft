@@ -238,7 +238,7 @@ fn a_long_form_cstring_reads_whole() {
     assert_eq!(&bytes[63..69], &[0xFF, 0xFE, 0xFF, 0xFF, 0x2C, 0x01]);
     let t = text::decode(&bytes, 0).unwrap();
     assert_eq!((t.end, t.runs[0].text.as_str()), (bytes.len(), "hi"));
-    assert_eq!(t.approximations, ["text field strings (not decoded yet)"]);
+    assert_eq!(t.approximations, ["text field strings (not decoded)"]);
     assert_eq!(text::cstring(&bytes, 63).unwrap(), (name, 69 + 600));
     // The short form, an 8-bit string, and its u16 escape.
     assert_eq!(text::cstring(&cstring("Layer"), 0).unwrap(), ("Layer".to_string(), 14));

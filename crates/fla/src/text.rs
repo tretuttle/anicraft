@@ -306,10 +306,10 @@ fn block<'a>(r: &mut Reader<'a>, approximations: &mut Vec<&'static str>) -> Resu
     r.f32()?; // zero throughout the corpus (the anti-alias sharpness?)
     let end_zero = r.u8()?;
     if margins != [0; 4] {
-        note(approximations, "text margins (not decoded yet)");
+        note(approximations, "text margins (not decoded)");
     }
     if zero != 0 || rest != [0; 5] || end_zero != 0 {
-        note(approximations, "text attributes not decoded yet");
+        note(approximations, "text attributes not decoded");
     }
     let shift = match position {
         0 => BaselineShift::Normal,
@@ -387,7 +387,7 @@ fn decode_in(r: &mut Reader, at: usize) -> Result<TextRecord, TextError> {
         }
     };
     if !r.cstring()?.is_empty() {
-        note(&mut approximations, "text field strings (not decoded yet)");
+        note(&mut approximations, "text field strings (not decoded)");
     }
     // The stored runs, the 512-unit pieces of one run merged back as they come.
     let mut merged: Vec<(Vec<u16>, RunStyle, &[u8])> = Vec::new();
@@ -423,7 +423,7 @@ fn decode_in(r: &mut Reader, at: usize) -> Result<TextRecord, TextError> {
     let named = named | !r.cstring()?.is_empty() | !r.cstring()?.is_empty();
     let tail: [u8; 3] = r.bytes()?;
     if named {
-        note(&mut approximations, "text field strings (not decoded yet)");
+        note(&mut approximations, "text field strings (not decoded)");
     }
     if fixed != [0; 8] || tail != [0; 3] {
         note(&mut approximations, "text field settings of an unknown kind (left out)");

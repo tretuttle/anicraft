@@ -64,7 +64,6 @@ pub enum Dialog {
     Shortcuts,
     Licenses,
     About,
-    ProjectFiles,
     PublishSettings,
     PublishProgress,
     FindReplace,
@@ -95,12 +94,11 @@ pub enum Dialog {
 }
 
 impl Dialog {
-    pub const ALL: [Dialog; 32] = [
+    pub const ALL: [Dialog; 31] = [
         Dialog::Preferences,
         Dialog::Shortcuts,
         Dialog::Licenses,
         Dialog::About,
-        Dialog::ProjectFiles,
         Dialog::PublishSettings,
         Dialog::PublishProgress,
         Dialog::FindReplace,
@@ -137,7 +135,6 @@ impl Dialog {
             Dialog::Shortcuts => "shortcuts_window",
             Dialog::Licenses => "licenses_window",
             Dialog::About => "about_window",
-            Dialog::ProjectFiles => "files_window",
             Dialog::PublishSettings => "publish_settings",
             Dialog::PublishProgress => "publish_progress",
             Dialog::FindReplace => "find_replace",
@@ -168,9 +165,8 @@ impl Dialog {
         match self {
             Dialog::Preferences => "preferences-shortcuts-accessibility.md#preferences",
             Dialog::Shortcuts => "preferences-shortcuts-accessibility.md#keyboard-shortcuts",
-            Dialog::Licenses => "troubleshooting-and-faq.md#what-is-the-licence",
+            Dialog::Licenses => "troubleshooting-and-faq.md#where-are-the-licences",
             Dialog::About => "preferences-shortcuts-accessibility.md#about",
-            Dialog::ProjectFiles => "index.md#about-this-guide",
             Dialog::PublishSettings => "exporting-and-publish.md#publish-settings",
             Dialog::PublishProgress => "exporting-and-publish.md#publish",
             Dialog::FindReplace => "workspace.md#find-and-replace",
@@ -190,7 +186,7 @@ impl Dialog {
             Dialog::AudioKeys => "images-and-sound.md#convert-audio-to-keyframes",
             Dialog::LipSync => "images-and-sound.md#auto-lip-sync",
             Dialog::Recover => "getting-started.md#autosave-and-crash-recovery",
-            Dialog::Updates => "getting-started.md#install-anicraft",
+            Dialog::Updates => "getting-started.md#in-your-browser",
             Dialog::ManageWorkspaces => "workspace.md#workspaces",
             Dialog::SaveAsCommand => "saved-commands.md#saving-steps-as-a-command",
             Dialog::ManageSavedCommands => "saved-commands.md#managing-saved-commands",
@@ -211,7 +207,7 @@ pub const COMMAND_TOPICS: &[(&str, &str)] = &[
     ("brush.", "drawing.md#the-brush"),
     ("camera.", "masks-guides-camera-bones.md#the-camera"),
     ("control.", "interactivity.md#test-movie"),
-    ("desktop.", "getting-started.md#running-the-appimage"),
+    ("desktop.", "preferences-shortcuts-accessibility.md#about"),
     ("doc.", "workspace.md#properties"),
     ("data.", "data-driven-animation.md#binding-a-column-to-an-instance"),
     ("data.bake", "data-driven-animation.md#baking-to-keyframes"),

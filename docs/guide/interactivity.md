@@ -195,7 +195,7 @@ function onTick(e:Event):void {
 
 `Math.random()` gives new numbers each time you start Test Movie.
 
-### What doesn't run yet
+### What doesn't run
 
 * `switch`, `for in` and `for each`, arrays, objects and `new`, string methods, bitwise
   operators, `try`/`throw`, closures and functions inside functions.
@@ -228,7 +228,7 @@ A keyframe's **Type** can also be **Plug-in**: a sandboxed plug-in runs each tim
 enters the keyframe, reads where the movie is and sends actions back. It can't change your
 document. See [Plug-ins](plugins.md).
 
-## Not yet
+## Limits
 
 * Full-screen Test Movie, zooming in its window, and remembering its size.
 * Masks taken into account when testing what the pointer is over.

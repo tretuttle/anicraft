@@ -55,7 +55,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Marquee Takes Touched Objects",
             "",
             None,
-            "{on?: bool} (default: toggle) the marquee takes the objects it only touches (on, as AniCraft starts) or only the objects wholly inside it; kept with the preferences",
+            "{on?: bool} (default: toggle) the marquee takes the objects it only touches (on, as trents ads starts) or only the objects wholly inside it; kept with the preferences",
             false,
             |s, p| toggle(s, p, |a| &mut a.select_touching),
         ),
@@ -154,7 +154,7 @@ fn guides_mut(s: &mut Session) -> Result<&mut Vec<Guide>> {
 }
 
 const CARBON_MENU: &str = "View/Takeover Guides";
-const CARBON_PARAMS: &str = "{on?: bool} (default: toggle) this set of the Carbon takeover page's lines among the scene's guides (a 1920 × 1442 skin; ADR 0147)";
+const CARBON_PARAMS: &str = "{on?: bool} (default: toggle) this set of the Carbon takeover page's lines among the scene's guides (a 1920 × 1442 skin)";
 
 /// Shows or hides one set of the takeover page's guides on a skin.
 fn carbon(s: &mut Session, p: &Value, set: CarbonGuide) -> Result<Value> {

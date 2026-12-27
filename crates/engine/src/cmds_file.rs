@@ -12,8 +12,8 @@ use std::sync::Arc;
 
 pub fn specs() -> Vec<CommandSpec> {
     let mut v = vec![
-        CommandSpec { id: "file.new", label: "New", menu: "File", shortcut: Some("Ctrl+N"), params: "{width?, height?, fps?, sizes? ([[width, height], …]: a campaign, one scene per size, ADR 0147)}", mutates: false, run: new_doc },
-        CommandSpec { id: "file.new_sample", label: "New from Sample", menu: "File", shortcut: None, params: "{which?: demo (default) | interactive (a menu with a Play button, for Test Movie) | arm (three parented layers, ADR 0113)}", mutates: false, run: new_sample },
+        CommandSpec { id: "file.new", label: "New", menu: "File", shortcut: Some("Ctrl+N"), params: "{width?, height?, fps?, sizes? ([[width, height], …]: a campaign, one scene per size)}", mutates: false, run: new_doc },
+        CommandSpec { id: "file.new_sample", label: "New from Sample", menu: "File", shortcut: None, params: "{which?: demo (default) | interactive (a menu with a Play button, for Test Movie) | arm (three parented layers)}", mutates: false, run: new_sample },
         CommandSpec { id: "file.open", label: "Open…", menu: "File", shortcut: Some("Ctrl+O"), params: "{path (.anicraft; an Animate .fla, .xfl or XFL folder; a Lottie .json or dotLottie .lottie animation, opened as a new unsaved document → {report, left_out, layers, motion_tweens}), unsaved? (opens it as unsaved work: a restored copy), untitled? (with no file name, so Save asks for one)}", mutates: false, run: open },
         CommandSpec { id: "file.save", label: "Save", menu: "File", shortcut: Some("Ctrl+S"), params: "{path?, confirm?}", mutates: false, run: save },
         CommandSpec {
@@ -472,7 +472,7 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
     let (width, height, mut layers, bitmap, report_summary, skipped, missing_fonts) = if ext.as_deref() == Some("svg") {
         let drawing = anicraft_svg::import(&bytes).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
         if drawing.is_empty() {
-            return Err(EngineError::State(format!("{} has no shapes AniCraft can import yet. {}", path.display(), drawing.report.summary())));
+            return Err(EngineError::State(format!("{} has no shapes trents ads can import. {}", path.display(), drawing.report.summary())));
         }
         let summary = drawing.report.summary();
         let (w, h, rpt) = (drawing.width, drawing.height, drawing.report);
@@ -491,7 +491,7 @@ pub(crate) fn import_to_stage(s: &mut Session, p: &Value) -> Result<Value> {
     } else {
         let drawing = import_image(s, &path, bytes)?;
         if drawing.is_empty() {
-            return Err(EngineError::State(format!("{} has no shapes AniCraft can import yet. {}", path.display(), drawing.report.summary())));
+            return Err(EngineError::State(format!("{} has no shapes trents ads can import. {}", path.display(), drawing.report.summary())));
         }
         let summary = drawing.report.summary();
         let (w, h, rpt) = (drawing.width, drawing.height, drawing.report);
@@ -695,7 +695,7 @@ pub(crate) fn read_svg(path: &std::path::Path) -> Result<anicraft_svg::SvgImport
     }
     let drawing = anicraft_svg::import(&crate::vfs::read(path)?).map_err(|e| EngineError::Format(format!("{}: {e}", path.display())))?;
     if drawing.is_empty() {
-        return Err(EngineError::State(format!("{} has no shapes AniCraft can import yet. {}", path.display(), drawing.report.summary())));
+        return Err(EngineError::State(format!("{} has no shapes trents ads can import. {}", path.display(), drawing.report.summary())));
     }
     Ok(drawing)
 }
@@ -966,7 +966,7 @@ fn export_video(s: &mut Session, p: &Value) -> Result<Value> {
         .stderr(std::process::Stdio::piped());
     let mut child = crate::video::spawn(&mut command).map_err(|e| {
         EngineError::State(format!(
-            "AniCraft makes video with ffmpeg, which could not be started ({e}). Install it from ffmpeg.org, or point ANICRAFT_FFMPEG at it."
+            "trents ads makes video with ffmpeg, which could not be started ({e}). Install it from ffmpeg.org, or point ANICRAFT_FFMPEG at it."
         ))
     })?;
     // Read ffmpeg's messages as they come, so a full pipe never stalls it.
@@ -1131,7 +1131,7 @@ fn export_lottie(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(EngineError::Param("'to' must not be before 'from'".into()));
     }
     let background = opt_bool(p, "background")?.unwrap_or(false);
-    let name: String = path.file_stem().map_or_else(|| "AniCraft".into(), |n| n.to_string_lossy().chars().take(128).collect());
+    let name: String = path.file_stem().map_or_else(|| "trents ads".into(), |n| n.to_string_lossy().chars().take(128).collect());
     let out = anicraft_render::lottie::to_lottie(&s.doc, &name, from, to, background);
     crate::vfs::write(&path, out.json.as_bytes())?;
     let summary = if out.report.is_empty() {
@@ -1146,7 +1146,7 @@ fn export_lottie(s: &mut Session, p: &Value) -> Result<Value> {
 /// (see `anicraft_render::html`, ADR 0028).
 fn export_html(s: &mut Session, p: &Value) -> Result<Value> {
     let path = PathBuf::from(str_req(p, "path")?);
-    let stem: String = path.file_stem().map_or_else(|| "AniCraft movie".into(), |n| n.to_string_lossy().chars().take(128).collect());
+    let stem: String = path.file_stem().map_or_else(|| "trents ads movie".into(), |n| n.to_string_lossy().chars().take(128).collect());
     let title = match opt_str(p, "title")? {
         Some(t) if t.chars().count() > 256 => return Err(EngineError::Param("param 'title' is at most 256 characters".into())),
         Some(t) if !t.trim().is_empty() => t.to_string(),

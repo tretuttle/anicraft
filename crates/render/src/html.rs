@@ -42,6 +42,14 @@ pub const PLAYER_JS: &str = include_str!("html/player.js");
 pub const CANVAS_JS: &str = include_str!("html/canvas.js");
 /// Filters and the blend modes canvas 2D lacks, per pixel (ADR 0072).
 pub const FILTERS_JS: &str = include_str!("html/filters.js");
+/// The code as a page carries it: an ad has a weight limit, and its readers have no use for our notes.
+static CODE: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| [PLAYER_JS, FILTERS_JS, CANVAS_JS].map(without_notes).concat());
+
+/// A script without its comment lines, blank lines and indentation. The three files keep to line
+/// comments on lines of their own, and to strings that end on the line they start on.
+fn without_notes(js: &str) -> String {
+    js.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("//")).flat_map(|l| [l, "\n"]).collect()
+}
 /// Version of the embedded data (`"v"`), raised when the player must change to read it.
 pub const FORMAT_VERSION: u32 = 2;
 /// Largest page written.
@@ -64,7 +72,7 @@ pub struct HtmlOptions {
 
 impl Default for HtmlOptions {
     fn default() -> Self {
-        HtmlOptions { title: "AniCraft movie".into(), sound: true, fit: true, fonts: Vec::new() }
+        HtmlOptions { title: "trents ads movie".into(), sound: true, fit: true, fonts: Vec::new() }
     }
 }
 
@@ -1192,7 +1200,7 @@ fn movie_in(doc: &Document, opts: &HtmlOptions, beside: bool) -> Movie {
         images: json["images"].as_array().map_or(0, Vec::len),
         sounds: json["sounds"].as_array().map_or(0, Vec::len),
         data_bytes: 0,
-        code_bytes: PLAYER_JS.len() + FILTERS_JS.len() + CANVAS_JS.len(),
+        code_bytes: CODE.len(),
     };
     let report = b.notes.into_iter().map(|(k, v)| (k.to_string(), v.len())).collect();
     Movie { json, paths: b.paths, report, stats, assets: b.assets.unwrap_or_default() }
@@ -1229,11 +1237,7 @@ fn body(html: &mut String, doc: &Document, title: &str, over: &str, m: &mut Movi
     html.push_str("<script type=\"application/json\" id=\"anicraft-movie\">");
     html.push_str(&data);
     html.push_str("</script>\n<script>\n");
-    html.push_str(PLAYER_JS);
-    html.push('\n');
-    html.push_str(FILTERS_JS);
-    html.push('\n');
-    html.push_str(CANVAS_JS);
+    html.push_str(&CODE);
     html.push_str("</script>\n</body>\n</html>\n");
 }
 

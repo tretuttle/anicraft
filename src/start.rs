@@ -112,11 +112,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         ui.add_space(8.0);
         ui.vertical(|ui| {
             ui.label(text(Type::Title, crate::platform::name()));
-            if crate::platform::stable_services_allowed() {
-                ui.label(text(Type::Caption, tr!("Version {version} · {stage}", version = env!("ANICRAFT_BUILT_VERSION"), stage = crate::i18n::t(crate::app::RELEASE_STAGE))));
-            } else {
-                ui.label(text(Type::Caption, tr!("Version {version}", version = env!("ANICRAFT_BUILT_VERSION"))));
-            }
+            ui.label(text(Type::Caption, tr!("Animated banners and takeovers")));
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let back = ui.add(egui::Button::new(tr!("Back to the document")).shortcut_text(text(Type::Key, "Esc"))); // i18n-exempt: a key name
@@ -216,7 +212,7 @@ fn open_column(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
     ui.label(text(Type::Heading, tr!("Open")));
     ui.add_space(6.0);
     ui.horizontal(|ui| {
-        if ui.add(egui::Button::new(tr!("Open…")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("An AniCraft document, or an Animate .fla or .xfl")).clicked() {
+        if ui.add(egui::Button::new(tr!("Open…")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A trents ads document, or an Animate .fla or .xfl")).clicked() {
             app.invoke("file.open");
         }
         if ui.add(egui::Button::new(tr!("Sample animation")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A short animation to look at and take apart")).clicked() {
@@ -359,7 +355,7 @@ mod tests {
         app.run("draw.rect", json!({"x": 0, "y": 0, "w": 10, "h": 10}));
         crate::start::open(&mut app);
         app.request("file.new", new_params(1920, 1080, 24.0));
-        assert!(app.confirm.is_none(), "nothing to ask: the work stays open in its tab (ADR 0112)");
+        assert!(app.confirm.is_none(), "nothing to ask: the work stays open in its tab");
         assert_eq!(app.tabs.len(), 2);
         assert!(app.start.is_none());
         assert!(crate::tabs::activate(&mut app, 0));

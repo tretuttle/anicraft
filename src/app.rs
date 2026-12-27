@@ -5,7 +5,7 @@ use crate::a11y::Named;
 use crate::theme::{self, T};
 use crate::{autosave, dialogs, keymap, menus, motion_editor, panels, pathtools, platform, prefs, stage, timeline};
 use std::collections::HashSet;
-use anicraft_engine::{Session, commands};
+use anicraft_engine::Session;
 use egui::{Key, Modifiers};
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -489,7 +489,6 @@ pub struct App {
     /// Import Again: the table the next Import Data Table replaces.
     pub data_reimport: Option<anicraft_engine::doc::DataId>,
     pub show_about: bool,
-    pub show_files: bool,
     pub show_licenses: bool,
     pub shot: Option<Shot>,
     pub cursor_stage: Option<egui::Pos2>,
@@ -812,7 +811,7 @@ const SYSTEM_LOOK_EVERY: f64 = 4.0;
 
 /// How finished this version is, shown next to the version number (docs/release.md). English:
 /// translated where the interface shows it (`--version` prints it as is).
-pub const RELEASE_STAGE: &str = tr_noop!("early alpha");
+pub const RELEASE_STAGE: &str = "early alpha"; // i18n-exempt: the start-up log and --version
 
 /// View-state keys, as Animate users know them: `(keys, action)`.
 pub const VIEW_SHORTCUTS: &[(&str, &str)] = &[
@@ -959,7 +958,6 @@ impl App {
             audio_keys_last: crate::audio_keys::Settings::default(),
             shape_last: Default::default(),
             show_about: false,
-            show_files: false,
             show_licenses: false,
             shot: shot.map(|path| Shot { path, frames: 0, requested: false, image: None, captured: None, width: None, output_required: false }),
             cursor_stage: None,
@@ -1138,7 +1136,7 @@ impl App {
         app.apply_prefs(ctx);
         crate::brushtool::restore(&mut app);
         app.decode_sounds();
-        app.status_ok(tr!("Welcome to AniCraft. Press Enter to play the sample animation."));
+        app.status_ok(tr!("Welcome to trents ads. Press Enter to play the sample animation."));
         if let Some(e) = recovery_err {
             app.status_err(e);
         }
@@ -1386,7 +1384,7 @@ impl App {
     /// holds now, in the same frame.
     pub fn reload_themes(&mut self, ctx: &egui::Context) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of trents ads has no themes folder"));
             return;
         };
         self.themes = crate::theme_file::Library::scan(&dir);
@@ -1408,7 +1406,7 @@ impl App {
     /// isn't there yet.
     pub fn open_themes_folder(&mut self) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of trents ads has no themes folder"));
             return;
         };
         match std::fs::create_dir_all(&dir).map_err(|e| e.to_string()).and_then(|()| platform::open_folder(&dir)) {
@@ -1421,7 +1419,7 @@ impl App {
     /// written to the themes folder as a file to start a theme from. It is listed at once.
     pub fn export_theme(&mut self, ctx: &egui::Context) {
         let Some(dir) = self.themes_dir.clone() else {
-            self.status_err(tr!("This copy of AniCraft has no themes folder"));
+            self.status_err(tr!("This copy of trents ads has no themes folder"));
             return;
         };
         let base = theme::palette();
@@ -1696,7 +1694,7 @@ impl App {
             .output()
             .is_ok_and(|o| o.status.success());
         if !made {
-            self.status_err(tr!("AniCraft reads video with ffmpeg, which is not on this computer: install it from ffmpeg.org."));
+            self.status_err(tr!("trents ads reads video with ffmpeg, which is not on this computer: install it from ffmpeg.org."));
             return;
         }
         self.perform_here("file.import_video", json!({"path": clip.display().to_string(), "mode": "reference"}));
@@ -1851,7 +1849,6 @@ impl App {
             }
             #[cfg(not(target_arch = "wasm32"))]
             Some("updates") => self.updates.request(),
-            Some("files") => self.show_files = true,
             Some("tabs") => crate::tabs::sample(self),
             Some("start") => {
                 // The start screen with sample recent files (one pinned, one missing).
@@ -4009,7 +4006,7 @@ impl App {
                 match v.get("report").and_then(Value::as_str) {
                     // An imported file: say what came across and what didn't, and that saving
                     // makes a new .anicraft document.
-                    Some(r) => self.status_ok(tr!("{report} Save to keep it as an AniCraft document.", report = r)),
+                    Some(r) => self.status_ok(tr!("{report} Save to keep it as a trents ads document.", report = r)),
                     None => match v["template"].as_str() {
                         Some(t) => self.status_ok(tr!("New document from the template “{name}”", name = crate::i18n::t_dyn(t))),
                         None => self.status_ok(if id == "file.open" || id == "file.open_recent" { tr!("Opened") } else { tr!("New document") }),
@@ -4609,7 +4606,7 @@ impl App {
         if !self.system_clipboard {
             return false;
         }
-        let own = !self.s.clipboard.is_empty() && platform::clipboard_text().is_some_and(|t| t == tr!("Copied from AniCraft"));
+        let own = !self.s.clipboard.is_empty() && platform::clipboard_text().is_some_and(|t| t == tr!("Copied from trents ads"));
         if own {
             return false;
         }
@@ -5146,66 +5143,17 @@ impl App {
                 ui.label(tr!("Built from commit {commit}", commit = &commit[..12.min(commit.len())]));
                 ui.label(tr!("This preview build is managed by ArtCraft Launcher; its updates come from there."));
             } else {
-                ui.label(tr!("Version {version} · {stage}", version = env!("ANICRAFT_BUILT_VERSION"), stage = crate::i18n::t(RELEASE_STAGE)));
+                ui.label(tr!("Version {version}", version = env!("ANICRAFT_BUILT_VERSION")));
             }
-            ui.label(tr!("Open-source 2D vector animation studio, written in Rust."));
-            ui.label(trn!("{n} engine command — all available headless via anicraft-cli.", "{n} engine commands — all available headless via anicraft-cli.", commands().len()));
+            ui.label(tr!("Animated banners and takeovers, on a timeline."));
             if !nightly {
-                ui.label(tr!("Built on AniCraft by the ArtCraft Team and the AniCraft contributors."));
+                ui.label(tr!("Includes AniCraft, copyright the ArtCraft Team and the AniCraft contributors."));
             }
             ui.colored_label(T.text_dim, "MIT OR Apache-2.0"); // i18n-exempt: licence identifiers
             ui.label(theme::text(theme::Type::Caption, tr!("Typefaces: {fonts}", fonts = theme::font_summary())));
         });
         crate::a11y::name_title_bar(&shown, title);
         self.show_about = open;
-    }
-
-    /// Help › Project Files: where the docs, source and saved files live, with buttons to open them.
-    fn files_window(&mut self, ctx: &egui::Context) {
-        let mut open = self.show_files;
-        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let entries: [(&str, PathBuf); 12] = [
-            (tr!("Project folder"), root.clone()),
-            (tr!("Requirements & technology"), root.join("docs").join("requirements.md")),
-            (tr!("Architecture philosophy"), root.join("docs").join("architecture.md")),
-            (tr!("Roadmap"), root.join("docs").join("roadmap.md")),
-            (tr!("Performance & budgets"), root.join("docs").join("performance.md")),
-            (tr!("Decision records (ADRs)"), root.join("docs").join("adr")),
-            (tr!("Legal compliance"), root.join("docs").join("legal").join("compliance.md")),
-            ("README", root.join("README.md")),
-            (tr!("Agent / contributor guide"), root.join("AGENTS.md")),
-            (tr!("Engine crates (source)"), root.join("crates")),
-            (tr!("Desktop app (source)"), root.join("src")),
-            (tr!("Screenshots"), root.join("shots")),
-        ];
-        let mut opened: Option<Result<(), String>> = None;
-        let shown = crate::windows::new(ctx, tr!("Project Files")).id(egui::Id::unique("files_window")).open(&mut open).collapsible(false).resizable(false).default_width(620.0).show(ctx, |ui| {
-            ui.label(theme::text(theme::Type::Label, tr!("Where AniCraft's documents and files are on this computer")));
-            ui.add_space(4.0);
-            egui::Grid::new("files").num_columns(3).spacing([10.0, 6.0]).striped(true).show(ui, |ui| {
-                for (label, path) in &entries {
-                    ui.label(theme::text(theme::Type::Body, *label).strong());
-                    ui.label(theme::text(theme::Type::Path, path.display().to_string()).color(if path.exists() { T.text } else { T.text_faint }));
-                    if ui.add_enabled(path.exists(), egui::Button::new(tr!("Open"))).named(&tr!("Open {label}", label = label)).clicked() {
-                        opened = Some(open_in_system(path));
-                    }
-                    ui.end_row();
-                }
-                let doc = self.s.path.as_ref().map_or_else(|| tr!("not saved yet (File › Save)").to_string(), |p| p.display().to_string());
-                ui.label(theme::text(theme::Type::Body, tr!("Current document")).strong());
-                ui.label(theme::text(theme::Type::Path, doc));
-                ui.end_row();
-            });
-            ui.add_space(4.0);
-            ui.label(theme::text(theme::Type::Caption, tr!("Saved documents and exports go where you type in the save box; a plain name lands in the folder AniCraft was started from.")));
-        });
-        crate::a11y::name_title_bar(&shown, tr!("Project Files"));
-        match opened {
-            Some(Err(e)) => self.status_err(e),
-            Some(Ok(())) => self.status_ok(tr!("Opened in your system's file viewer")),
-            None => {}
-        }
-        self.show_files = open;
     }
 }
 
@@ -5424,14 +5372,14 @@ impl eframe::App for App {
         }
         #[cfg(not(target_arch = "wasm32"))]
         if stalled_shot {
-            eprintln!("AniCraft screenshot interrupted by a stalled surface. Please retry the command."); // i18n-exempt: console diagnostic
+            eprintln!("trents ads screenshot interrupted by a stalled surface. Please retry the command."); // i18n-exempt: console diagnostic
             std::process::exit(1);
         }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(shot) = &mut self.shot {
             let Some(image) = shot.captured.take() else {
                 if shot.output_required {
-                    eprintln!("AniCraft screenshot failed before a frame arrived. Please retry the command."); // i18n-exempt: console diagnostic
+                    eprintln!("trents ads screenshot failed before a frame arrived. Please retry the command."); // i18n-exempt: console diagnostic
                     std::process::exit(1);
                 }
                 return;
@@ -5717,7 +5665,6 @@ impl App {
         if !self.tabs.quitting() {
             crate::tabs::tick(self, &ctx);
         }
-        self.files_window(&ctx);
 
         // Close a coalesced edit (property drags) once nothing is being dragged or typed.
         // Array, plug-ins and Convert Audio to Keyframes keep their preview open until an
@@ -5746,7 +5693,7 @@ impl App {
         // held, and so the next Ctrl/⌘+V comes through (issue #197). A browser sends that key
         // press whatever its clipboard holds.
         if std::mem::take(&mut self.copied) && !platform::WEB {
-            ctx.copy_text(tr!("Copied from AniCraft").to_string());
+            ctx.copy_text(tr!("Copied from trents ads").to_string());
         }
 
         // An edit late in this frame (after the stage drew) must be shown without waiting for
@@ -5911,12 +5858,12 @@ mod clipboard_key_tests {
         assert_eq!(elements(&app), before, "copying changes nothing");
         // Ctrl+V pastes a copy (whatever text the system clipboard holds).
         let steps = app.s.history().undo_len();
-        frame(&ctx, &mut app, input(ctrl(), vec![Event::Paste("AniCraft artwork".into())]));
+        frame(&ctx, &mut app, input(ctrl(), vec![Event::Paste("trents ads artwork".into())]));
         assert!(elements(&app) > before, "Ctrl+V pasted the artwork");
         assert_eq!(app.s.history().undo_len(), steps + 1, "one undo step");
         // Ctrl+Shift+V is Paste in Place.
         let pasted = elements(&app);
-        frame(&ctx, &mut app, input(ctrl() | Modifiers::SHIFT, vec![Event::Paste("AniCraft artwork".into())]));
+        frame(&ctx, &mut app, input(ctrl() | Modifiers::SHIFT, vec![Event::Paste("trents ads artwork".into())]));
         assert!(elements(&app) > pasted, "Ctrl+Shift+V pasted in place");
         // Ctrl+X cuts what is selected (the pasted copy).
         let now = elements(&app);

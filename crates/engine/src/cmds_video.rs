@@ -17,7 +17,7 @@ pub fn specs() -> Vec<CommandSpec> {
             label: "Import Video…",
             menu: "File/Import",
             shortcut: None,
-            params: "{path (any video your ffmpeg reads: .mp4, .mov, .webm, .mkv, .avi, .gif…), mode? (frames (default): the video's frames become bitmaps on a new layer from the playhead, one keyframe each at the document's frame rate, with its sound as a stream sound on a layer of its own | reference: a locked guide layer right under the active layer (under its folder, if it is in one) that shows the video beneath what you draw, for tracing; the video stays a file and is in no export), step? (frames: one picture every 1–60 document frames; default 1), max_edge? (frames: longest edge of the pictures in pixels, 16–4096; default 1280; a smaller video is never enlarged), start? (seconds into the video to begin at), length? (frames: seconds of video to take), max_frames? (frames: most pictures to take, 1–2000), audio? (frames: default true), ffmpeg? (path; else ANICRAFT_FFMPEG, else ffmpeg on the PATH)} → {mode, layer, frames, width, height, step, truncated, sound, note}. Decoding is done by your ffmpeg (ADR 0116); at most 2000 pictures and 1 GB of decoded pixels are taken, and the rest is left out (truncated)",
+            params: "{path (any video your ffmpeg reads: .mp4, .mov, .webm, .mkv, .avi, .gif…), mode? (frames (default): the video's frames become bitmaps on a new layer from the playhead, one keyframe each at the document's frame rate, with its sound as a stream sound on a layer of its own | reference: a locked guide layer right under the active layer (under its folder, if it is in one) that shows the video beneath what you draw, for tracing; the video stays a file and is in no export), step? (frames: one picture every 1–60 document frames; default 1), max_edge? (frames: longest edge of the pictures in pixels, 16–4096; default 1280; a smaller video is never enlarged), start? (seconds into the video to begin at), length? (frames: seconds of video to take), max_frames? (frames: most pictures to take, 1–2000), audio? (frames: default true), ffmpeg? (path; else ANICRAFT_FFMPEG, else ffmpeg on the PATH)} → {mode, layer, frames, width, height, step, truncated, sound, note}. Decoding is done by your ffmpeg; at most 2000 pictures and 1 GB of decoded pixels are taken, and the rest is left out (truncated)",
             mutates: true,
             run: import_video,
         },
@@ -35,7 +35,7 @@ pub fn specs() -> Vec<CommandSpec> {
             label: "Reference Video",
             menu: "",
             shortcut: None,
-            params: "{layer?, path? (relink: another file, or the same one where it moved), start? (the timeline frame, from 0, where the video begins), offset? (seconds into the video shown there), remove? (true: the layer keeps its artwork and loses the video), ffmpeg?} changes a layer's reference video (ADR 0116) → {layer, video}",
+            params: "{layer?, path? (relink: another file, or the same one where it moved), start? (the timeline frame, from 0, where the video begins), offset? (seconds into the video shown there), remove? (true: the layer keeps its artwork and loses the video), ffmpeg?} changes a layer's reference video → {layer, video}",
             mutates: true,
             run: set_video,
         },
@@ -296,7 +296,7 @@ fn set_video(s: &mut Session, p: &Value) -> Result<Value> {
         }
         v.offset = offset;
     }
-    let v = v.sanitized().ok_or_else(|| EngineError::Param("that is not a video AniCraft can refer to".into()))?;
+    let v = v.sanitized().ok_or_else(|| EngineError::Param("that is not a video trents ads can refer to".into()))?;
     let layer = s.layer_mut(Some(id))?;
     layer.video = Some(Arc::new(v));
     Ok(json!({"layer": id.0, "video": video_json(layer)}))

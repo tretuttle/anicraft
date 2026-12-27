@@ -385,7 +385,7 @@ impl Palette {
     /// The palettes Preferences offers, in the order it lists them: name and a one-line note.
     pub const ALL: [(Palette, &'static str, &'static str); 4] = [
         (Palette::TrentsAds, tr_noop!("Dark (trents ads)"), tr_noop!("The trents ads look: charcoal panels with coral and amber.")),
-        (Palette::Graphite, tr_noop!("Dark (Graphite)"), tr_noop!("AniCraft's own dark look: graphite panels, colour where it means something.")),
+        (Palette::Graphite, tr_noop!("Dark (Graphite)"), tr_noop!("Graphite panels, colour where it means something.")),
         (Palette::Light, tr_noop!("Light"), tr_noop!("Light grey panels and dark text, for bright rooms and eyes that find dark interfaces hard.")),
         (Palette::HighContrast, tr_noop!("High contrast"), tr_noop!("White text on black, a yellow focus and selection colour, outlined controls.")),
     ];

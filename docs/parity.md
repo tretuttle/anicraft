@@ -512,6 +512,6 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 | Commands menu: save steps from History, run them again | **done** | [ADR 0097](adr/0097-command-macros.md); [saved commands](guide/saved-commands.md). |
 | Extensions and custom panels | **partial** | WebAssembly plug-ins add commands, eases and export formats ([ADR 0017](adr/0017-wasm-plugins.md)); they can't draw panels yet (P-051). |
 | Custom tools written by users | **missing** | P-051. |
-| Headless rendering and export | **ours** | `anicraft-cli`; [working headless](guide/working-headless.md). |
+| Headless rendering and export | **ours** | `anicraft-cli`; [working headless](working-headless.md). |
 | Agents: an MCP server limited to the folders you give it | **ours** | [ADR 0124](adr/0124-automation-roots.md). |
 | Data-driven animation | **ours** | [ADR 0118](adr/0118-data-tables-that-drive-animation.md). |
