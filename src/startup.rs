@@ -454,6 +454,7 @@ fn replacement_command(
             Palette::Graphite => "graphite",
             Palette::HighContrast => "high-contrast",
             Palette::Light => "light",
+            Palette::TrentsAds => "trents-ads",
         };
         args.extend(["--theme".into(), name.into()]);
     }

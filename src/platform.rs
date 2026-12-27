@@ -583,7 +583,7 @@ pub fn open_user_guide() -> Result<(), String> {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::web::open_page("guide/index.html")
+        crate::web::open_guide("index.html")
     }
 }
 
@@ -605,7 +605,7 @@ pub fn open_user_guide_at(page: &str) -> Result<(), String> {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        crate::web::open_page(&format!("guide/{page}"))
+        crate::web::open_guide(page)
     }
 }
 
@@ -826,7 +826,7 @@ pub fn app_id() -> &'static str {
 /// translated (the channel is said in text, never only in the art).
 pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     match identity {
-        LaunchIdentity::Stable => tr_noop!("AniCraft"),
+        LaunchIdentity::Stable => tr_noop!("trents ads"),
         LaunchIdentity::NightlyV1 => tr_noop!("AniCraft Nightly"),
     }
 }
@@ -868,8 +868,8 @@ pub fn secondary_window(b: egui::ViewportBuilder) -> egui::ViewportBuilder {
     b
 }
 
-/// The window, Dock, taskbar and app-switcher icon (`assets/app-icon/`, see its README). macOS gets
-/// the tile on Apple's grid (with its transparent margin); elsewhere the full-bleed tile.
+/// The window, Dock, taskbar and app-switcher icon: the trents ads mark (`assets/brand/`), with
+/// AniCraft's own tiles kept for its Nightly channel (`assets/app-icon/`, see its README).
 #[cfg(not(target_arch = "wasm32"))]
 fn app_icon() -> egui::IconData {
     eframe::icon_data::from_png_bytes(icon_png(identity(), OS == Os::Mac)).unwrap_or_default()
@@ -882,8 +882,8 @@ fn icon_png(identity: LaunchIdentity, macos: bool) -> &'static [u8] {
     match (identity, macos) {
         (LaunchIdentity::NightlyV1, true) => include_bytes!("../assets/app-icon/anicraft-nightly-1024.png"),
         (LaunchIdentity::NightlyV1, false) => include_bytes!("../assets/app-icon/anicraft-nightly.png"),
-        (LaunchIdentity::Stable, true) => include_bytes!("../assets/app-icon/anicraft-macos-512.png"),
-        (LaunchIdentity::Stable, false) => include_bytes!("../assets/app-icon/hicolor/256x256/apps/ai.storyteller.anicraft.png"),
+        (LaunchIdentity::Stable, true) => include_bytes!("../assets/brand/trents-ads-icon-512.png"),
+        (LaunchIdentity::Stable, false) => include_bytes!("../assets/brand/trents-ads-icon-256.png"),
     }
 }
 
@@ -1138,6 +1138,8 @@ pub fn filters(cmd: &str) -> (&'static str, &'static [&'static str]) {
         "file.export_svg" => (tr_noop!("SVG image"), &["svg"]),
         "file.export_lottie" => (tr_noop!("Lottie animation"), &["json"]),
         "file.export_html" => (tr_noop!("Web page"), &["html", "htm"]),
+        "file.export_ad_zip" => (tr_noop!("Ad ZIP"), &["zip"]),
+        "file.export_jpeg" => (tr_noop!("JPEG image"), &["jpg", "jpeg"]),
         "file.import" => (tr_noop!("Drawing, image or sound"), &["svg", "png", "jpg", "jpeg", "bmp", "webp", "gif", "psd", "wav", "wave", "ogg", "oga", "mp3"]),
         "file.import_to_library" => (tr_noop!("Sound, image or drawing"), &["wav", "wave", "ogg", "oga", "mp3", "png", "jpg", "jpeg", "bmp", "webp", "gif", "svg"]),
         "file.export_audio" => (tr_noop!("WAV sound"), &["wav"]),
@@ -1462,7 +1464,7 @@ mod profile_tests {
         assert_ne!(APP_ID_NIGHTLY_PACKAGE, APP_ID_NIGHTLY);
         assert!(APP_ID_NIGHTLY_PACKAGE.starts_with(APP_ID));
         // The names differ too, so a window title or About pane always says the channel.
-        assert_eq!(name_for(LaunchIdentity::Stable), "AniCraft");
+        assert_eq!(name_for(LaunchIdentity::Stable), "trents ads");
         assert_eq!(name_for(LaunchIdentity::NightlyV1), "AniCraft Nightly");
         // And the Nightly tiles are different art from stable's.
         assert_ne!(icon_png(LaunchIdentity::NightlyV1, false), icon_png(LaunchIdentity::Stable, false));
@@ -1481,7 +1483,7 @@ mod profile_tests {
         assert_eq!(identity(), LaunchIdentity::Stable);
         assert!(stable_services_allowed());
         assert_eq!(app_id(), APP_ID);
-        assert_eq!(name(), "AniCraft");
+        assert_eq!(name(), "trents ads");
     }
 }
 

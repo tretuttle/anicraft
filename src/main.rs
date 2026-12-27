@@ -2,7 +2,7 @@
 //!
 //! ```text
 //! anicraft [file.anicraft] [--screenshot out.png] [--renderer wgpu|gl] [--open <panel>]
-//!          [--theme dark|light|high-contrast] [--scale <percent>] [--lang <code>|auto|pseudo]
+//!          [--theme trents-ads|dark|light|high-contrast] [--scale <percent>] [--lang <code>|auto|pseudo]
 //! anicraft --version
 //! ```
 //! `--screenshot` starts normally, draws ~120 frames, saves the window as PNG and exits.
@@ -23,6 +23,7 @@
 mod i18n;
 mod a11y;
 mod actions_panel;
+mod ad_weights;
 mod aids_dialog;
 mod app;
 mod audio_keys;
@@ -128,6 +129,8 @@ mod timeline;
 mod trace_dialog;
 #[cfg(target_arch = "wasm32")]
 mod web;
+#[cfg(target_arch = "wasm32")]
+mod web_store;
 mod widthtool;
 mod windows;
 mod xform;
@@ -389,9 +392,10 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
                 let (palette, file) = match args.next().as_deref() {
                     Some("graphite" | "dark") => (Some(theme::Palette::Graphite), None),
                     Some("light") => (Some(theme::Palette::Light), None),
+                    Some("trents-ads") => (Some(theme::Palette::TrentsAds), None),
                     Some("high-contrast") => (Some(theme::Palette::HighContrast), None),
                     Some(file) if file.to_ascii_lowercase().ends_with(".json") => (None, Some(PathBuf::from(file))),
-                    other => return Err(format!("--theme takes dark (graphite), light, high-contrast or a theme file (.json), not {}", other.unwrap_or("nothing"))), // i18n-exempt: a console message
+                    other => return Err(format!("--theme takes trents-ads, dark (graphite), light, high-contrast or a theme file (.json), not {}", other.unwrap_or("nothing"))), // i18n-exempt: a console message
                 };
                 out.look.theme = palette;
                 out.look.theme_file = file;

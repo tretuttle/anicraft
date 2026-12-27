@@ -108,7 +108,7 @@ fn options(d: &VideoImport) -> Options {
 
 /// What the import would take, with the document as it is.
 fn plan(app: &App, d: &VideoImport, probe: &Probe) -> video::Plan {
-    let stage = app.s.doc.stage;
+    let stage = app.s.stage();
     video::plan(probe, stage.fps, (stage.width, stage.height), &options(d))
 }
 

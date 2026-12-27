@@ -453,6 +453,7 @@ pub(crate) fn enabled(app: &App, id: &str) -> bool {
         return on;
     }
     match id {
+        _ if carbon_guide(id).is_some() => anicraft_engine::cmds_view::takeover_skin(&app.s),
         "file.import" => app.s.active_layer().is_some_and(|layer| !layer.locked && !app.s.timeline().locked_by_folder(layer.id)),
         "edit.undo" => app.s.can_undo(),
         "edit.redo" => app.s.can_redo(),
@@ -517,6 +518,11 @@ fn selected_shape(app: &App, has: impl Fn(&anicraft_engine::doc::Shape) -> bool)
 }
 
 /// Whether a registry command that switches a setting has it on (`None`: not a setting).
+/// The takeover guides a `view.carbon_…` command shows (ADR 0147).
+fn carbon_guide(id: &str) -> Option<anicraft_engine::doc::ads::CarbonGuide> {
+    anicraft_engine::doc::ads::CarbonGuide::from_key(id.strip_prefix("view.carbon_")?)
+}
+
 fn checked(app: &App, id: &str) -> Option<bool> {
     match id {
         "draw.snap_to_objects" => Some(app.s.style.snap_objects),
@@ -530,6 +536,8 @@ fn checked(app: &App, id: &str) -> Option<bool> {
         "view.guides_lock" => Some(app.s.aids.lock_guides),
         "view.guides_snap" => Some(app.s.aids.snap_guides),
         "view.snap_pixels" => Some(app.s.aids.snap_pixels),
+        // The takeover page's lines (ADR 0147), by their set.
+        _ if carbon_guide(id).is_some() => carbon_guide(id).map(|g| g.shown(app.s.guides())),
         _ => None,
     }
 }

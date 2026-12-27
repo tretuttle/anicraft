@@ -15,7 +15,8 @@
 use crate::a11y::Named;
 use crate::app::App;
 use crate::theme::{FORM_LABEL_DIALOG, T, TARGET, Type, form_note, form_row, text};
-use anicraft_engine::doc::publish::{FrameRange, PublishFormat, PublishProfile};
+use anicraft_engine::doc::ads::WEIGHT_LIMITS_KB;
+use anicraft_engine::doc::publish::{AdZipSettings, ClickKind, FrameRange, JpegSettings, MAX_LIMIT_KB, MAX_URL_CHARS, PublishFormat, PublishProfile, valid_click_url};
 use anicraft_engine::publish::{self, Control, Outcome, Publisher, Report, Status};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -32,6 +33,8 @@ pub struct PublishState {
     preset_name: String,
     /// Delete was clicked once: the second click deletes (a preset is gone for good).
     confirm_delete: bool,
+    /// The ad ZIP's click address being typed, before it is checked and kept.
+    url_edit: Option<String>,
     job: Option<Job>,
     /// The last publish's report, while its window is open.
     pub report: Option<Report>,
@@ -39,7 +42,7 @@ pub struct PublishState {
 
 impl Default for PublishState {
     fn default() -> Self {
-        PublishState { open: false, selected: PublishFormat::Html, output_edit: None, preset: None, preset_name: String::new(), confirm_delete: false, job: None, report: None }
+        PublishState { open: false, selected: PublishFormat::Html, output_edit: None, preset: None, preset_name: String::new(), confirm_delete: false, url_edit: None, job: None, report: None }
     }
 }
 
@@ -51,7 +54,7 @@ impl PublishState {
 
 /// A message from the worker.
 enum Msg {
-    Started(PublishFormat),
+    Started,
     Done(Box<Outcome>),
     Finished,
 }
@@ -69,7 +72,8 @@ struct Job {
     control: Arc<Control>,
     /// The formats it runs, and the file each writes first (for its row).
     formats: Vec<(PublishFormat, String)>,
-    running: Option<PublishFormat>,
+    /// Whether the step after the ones done has started.
+    running: bool,
     done: Vec<Outcome>,
     runner: Runner,
     /// The document's name, for the browser's ZIP.
@@ -90,6 +94,8 @@ pub fn label(f: PublishFormat) -> &'static str {
         PublishFormat::Png => tr_noop!("PNG image"),
         PublishFormat::Svg => tr_noop!("SVG image"),
         PublishFormat::Audio => tr_noop!("Audio"),
+        PublishFormat::AdZip => tr_noop!("Ad ZIP"),
+        PublishFormat::Jpeg => tr_noop!("Static JPEG"),
     })
 }
 
@@ -107,11 +113,17 @@ fn about(f: PublishFormat) -> &'static str {
         PublishFormat::Png => tr_noop!("One frame as a PNG image."),
         PublishFormat::Svg => tr_noop!("One frame as an SVG drawing."),
         PublishFormat::Audio => tr_noop!("The movie's soundtrack as a WAV file."),
+        PublishFormat::AdZip => tr_noop!("An HTML5 ad for each size: one page and its files in a ZIP, ready to traffic."),
+        PublishFormat::Jpeg => tr_noop!("A still picture of each size, made to fit its weight limit."),
     })
 }
 
-/// File › Publish Settings (Ctrl+Shift+F12): opens the window.
+/// File › Publish Settings (Ctrl+Shift+F12): opens the window, on a format that is on.
 pub fn open(app: &mut App) {
+    let on = app.s.doc.publish.enabled();
+    if !on.contains(&app.publish.selected) {
+        app.publish.selected = on.first().copied().unwrap_or(app.publish.selected);
+    }
     app.publish.open = true;
 }
 
@@ -168,7 +180,7 @@ fn begin(app: &mut App, params: &Value, threaded: bool) {
     let name = publish::base(path.as_deref()).map(|(_, n)| n).unwrap_or_default();
     let runner = threaded.then(|| spawn(doc.clone(), path.clone(), steps.clone(), control.clone())).flatten().unwrap_or_else(|| Runner::Here(Box::new(Publisher::new(doc, path, steps, control.clone()))));
     app.publish.report = None;
-    app.publish.job = Some(Job { control, formats, running: None, done: Vec::new(), runner, name });
+    app.publish.job = Some(Job { control, formats, running: false, done: Vec::new(), runner, name });
 }
 
 /// The worker thread, on the desktop; `None` where there are no threads (or none started).
@@ -181,8 +193,8 @@ fn spawn(doc: anicraft_engine::doc::Document, path: Option<std::path::PathBuf>, 
         .name("anicraft-publish".into())
         .spawn(move || {
             let mut job = Publisher::new(doc, path, steps, control);
-            while let Some(f) = job.current() {
-                let _ = tx.send(Msg::Started(f));
+            while job.current().is_some() {
+                let _ = tx.send(Msg::Started);
                 let Some(out) = job.step().cloned() else { break };
                 let _ = tx.send(Msg::Done(Box::new(out)));
             }
@@ -201,9 +213,9 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
         Runner::Thread(rx) => {
             while let Ok(m) = rx.try_recv() {
                 match m {
-                    Msg::Started(f) => job.running = Some(f),
+                    Msg::Started => job.running = true,
                     Msg::Done(o) => {
-                        job.running = None;
+                        job.running = false;
                         job.done.push(*o);
                     }
                     Msg::Finished => finished = true,
@@ -216,12 +228,12 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
         Runner::Here(p) => {
             // A frame shows which format runs before it runs (it holds this thread).
             match (job.running, p.current()) {
-                (None, Some(f)) => job.running = Some(f),
-                (Some(_), Some(_)) => {
+                (false, Some(_)) => job.running = true,
+                (true, Some(_)) => {
                     if let Some(o) = p.step() {
                         job.done.push(o.clone());
                     }
-                    job.running = None;
+                    job.running = false;
                 }
                 (_, None) => finished = true,
             }
@@ -337,7 +349,7 @@ fn output_row(app: &mut App, ui: &mut egui::Ui, f: PublishFormat) {
     };
     let base = publish::base(app.s.path.as_deref());
     let name = base.as_ref().map_or_else(|_| tr!("Untitled").to_string(), |(_, n)| n.clone());
-    let checked = publish::resolve(f, &value, &name);
+    let checked = publish::resolve(f, &value, &name, &app.s.stage());
     let resp = form_row(ui, FORM_LABEL_DIALOG, tr!("Output"), |ui| {
         let edit = egui::TextEdit::singleline(&mut value).font(crate::theme::font(Type::Path)).desired_width(300.0).char_limit(anicraft_engine::doc::publish::MAX_OUTPUT_CHARS).hint_text(f.default_output());
         let r = ui.add(edit).named(&tr!("{format} output name", format = label(f)));
@@ -394,7 +406,7 @@ fn scale_row(app: &mut App, ui: &mut egui::Ui, f: PublishFormat, scale: f32) {
         if r.changed() {
             set(app, f, "scale", json!(pct / 100.0), true);
         }
-        let s = &app.s.doc.stage;
+        let s = app.s.stage();
         ui.label(text(Type::Data, format!("{} × {}", (s.width as f32 * pct / 100.0).ceil(), (s.height as f32 * pct / 100.0).ceil())));
     });
 }
@@ -527,6 +539,8 @@ fn options(app: &mut App, ui: &mut egui::Ui, f: PublishFormat) {
             check(app, ui, f, "background", p.png.background, tr!("Stage colour as background"), tr!("Off: transparent"));
         }
         PublishFormat::Svg => frame_row(app, ui, f, p.svg.frame),
+        PublishFormat::AdZip => ad_options(app, ui, &p.ad_zip),
+        PublishFormat::Jpeg => jpeg_options(app, ui, &p.jpeg),
         PublishFormat::Audio => {
             range_row(app, ui, f, p.audio.range);
             let rates = [22_050u32, 44_100, 48_000, 96_000];
@@ -558,6 +572,106 @@ fn options(app: &mut App, ui: &mut egui::Ui, f: PublishFormat) {
             }
         }
     }
+}
+
+/// How a click leaves the ad, by the ad server that serves it.
+fn click_label(k: ClickKind) -> &'static str {
+    crate::i18n::t(match k {
+        ClickKind::ClickTag => tr_noop!("Google Ad Manager (clickTag)"),
+        ClickKind::GoogleAds => tr_noop!("Google Ads (ExitApi)"),
+        ClickKind::Studio => tr_noop!("Studio (Enabler)"),
+    })
+}
+
+fn ad_options(app: &mut App, ui: &mut egui::Ui, o: &AdZipSettings) {
+    let f = PublishFormat::AdZip;
+    form_row(ui, FORM_LABEL_DIALOG, tr!("Click"), |ui| {
+        egui::ComboBox::from_id_salt("ad_click")
+            .width(230.0)
+            .selected_text(click_label(o.click))
+            .show_ui(ui, |ui| {
+                for k in ClickKind::ALL {
+                    if ui.selectable_label(o.click == k, click_label(k)).clicked() {
+                        set(app, f, "click", json!(k.key()), false);
+                    }
+                }
+            })
+            .response
+            .set_name(tr!("Click"));
+    });
+    let mut url = app.publish.url_edit.clone().unwrap_or_else(|| o.url.clone());
+    let r = form_row(ui, FORM_LABEL_DIALOG, tr!("Click address"), |ui| {
+        ui.add(egui::TextEdit::singleline(&mut url).desired_width(300.0).char_limit(MAX_URL_CHARS).hint_text("https://")).named(tr!("Click address")) // i18n-exempt: an address
+    });
+    let valid = valid_click_url(&url);
+    if r.changed() {
+        app.publish.url_edit = Some(url.clone());
+    }
+    if r.lost_focus() && valid {
+        if url.trim() != o.url {
+            set(app, f, "url", json!(url.trim()), false);
+        }
+        app.publish.url_edit = None;
+    }
+    if !valid {
+        form_note(ui, FORM_LABEL_DIALOG, text(Type::Caption, tr!("Start the address with https:// or http://.")).color(T.error));
+    }
+    let stops = |s: u32| if s == 0 { tr!("Loop forever").to_string() } else { tr!("Stop within {n} seconds", n = s) };
+    form_row(ui, FORM_LABEL_DIALOG, tr!("Playback"), |ui| {
+        egui::ComboBox::from_id_salt("ad_stop")
+            .width(230.0)
+            .selected_text(stops(o.stop_seconds))
+            .show_ui(ui, |ui| {
+                for s in [30, 15, 0] {
+                    if ui.selectable_label(o.stop_seconds == s, stops(s)).clicked() {
+                        set(app, f, "stop_seconds", json!(s), false);
+                    }
+                }
+            })
+            .response
+            .on_hover_text(tr!("It plays whole loops and stops on the last frame"))
+            .set_name(tr!("Playback"));
+    });
+    let limits = |kb: u32| if kb == 0 { tr!("Each size's own").to_string() } else { tr!("{n} KB", n = kb) };
+    form_row(ui, FORM_LABEL_DIALOG, tr!("Weight limit"), |ui| {
+        egui::ComboBox::from_id_salt("ad_limit")
+            .width(230.0)
+            .selected_text(limits(o.limit_kb))
+            .show_ui(ui, |ui| {
+                for kb in std::iter::once(0).chain(WEIGHT_LIMITS_KB) {
+                    if ui.selectable_label(o.limit_kb == kb, limits(kb)).clicked() {
+                        set(app, f, "limit_kb", json!(kb), false);
+                    }
+                }
+            })
+            .response
+            .set_name(tr!("Weight limit"));
+    });
+    check(app, ui, f, "backup", o.backup, tr!("Include a backup picture"), tr!("A static JPEG of the last frame, inside the ZIP"));
+    check(app, ui, f, "sound", o.sound, tr!("Include sounds"), tr!("Most ad servers want ads silent until a click"));
+    let name = publish::base(app.s.path.as_deref()).map_or_else(|_| "ad".to_string(), |(_, n)| n);
+    crate::ad_weights::show(app, ui, &name);
+}
+
+fn jpeg_options(app: &mut App, ui: &mut egui::Ui, o: &JpegSettings) {
+    let f = PublishFormat::Jpeg;
+    let mut last = o.frame.is_none();
+    ui.horizontal(|ui| {
+        ui.add_space(FORM_LABEL_DIALOG + ui.spacing().item_spacing.x);
+        if crate::theme::checkbox(ui, &mut last, tr!("Last frame of each size")).on_hover_text(tr!("Off: choose the frame")).changed() {
+            set(app, f, "frame", if last { Value::Null } else { json!(0) }, false);
+        }
+    });
+    if let Some(frame) = o.frame {
+        frame_row(app, ui, f, frame);
+    }
+    let mut kb = o.max_kb;
+    form_row(ui, FORM_LABEL_DIALOG, tr!("Largest"), |ui| {
+        let r = ui.add(egui::DragValue::new(&mut kb).range(0..=MAX_LIMIT_KB).suffix(" KB").custom_formatter(|v, _| if v == 0.0 { tr!("Auto").to_string() } else { format!("{v}") })).on_hover_text(tr!("Auto: each size's own limit")).named(tr!("Largest"));
+        if r.changed() {
+            set(app, f, "max_kb", json!(kb), true);
+        }
+    });
 }
 
 /// Where the files go, and Publish.
@@ -750,14 +864,15 @@ fn sentence(m: &str) -> String {
 /// One row per format: done, running (with its frames), or waiting.
 fn job_rows(ui: &mut egui::Ui, job: &Job) {
     let (done, total) = job.control.progress();
-    for (f, file) in &job.formats {
+    // By place: a campaign runs a format once per size.
+    for (i, (f, file)) in job.formats.iter().enumerate() {
         ui.horizontal(|ui| {
             ui.set_min_height(TARGET);
             name_cell(ui, label(*f));
-            if let Some(o) = job.done.iter().find(|o| o.format == *f) {
+            if let Some(o) = job.done.get(i) {
                 let (s, c) = status_text(o.status);
                 ui.label(text(Type::Label, s).color(c));
-            } else if job.running == Some(*f) {
+            } else if job.running && i == job.done.len() {
                 if total > 0 {
                     let frac = (done as f32 / total as f32).clamp(0.0, 1.0);
                     ui.add(egui::ProgressBar::new(frac).desired_width(160.0).text(text(Type::DataSmall, format!("{done} / {total}"))));
@@ -872,7 +987,7 @@ mod tests {
         begin(&mut app, &json!({}), false);
         let mut seen_running = false;
         for _ in 0..20 {
-            seen_running |= app.publish.job.as_ref().is_some_and(|j| j.running.is_some());
+            seen_running |= app.publish.job.as_ref().is_some_and(|j| j.running);
             frames(&mut app, &ctx, 1);
         }
         assert!(seen_running && !app.publish.running());

@@ -41,7 +41,7 @@ impl Geo {
 
 /// The scene's camera at the playhead (the rest camera on a blank camera keyframe).
 pub fn camera(app: &App) -> Option<Camera> {
-    app.s.timeline().camera_state_at(app.s.frame, &app.s.doc.stage)
+    app.s.timeline().camera_state_at(app.s.frame, &app.s.stage())
 }
 
 /// Whether the stage shows the movie through the camera this frame.
@@ -64,7 +64,7 @@ fn handles(cam: &Camera, app: &App, g: &Geo) -> (Pos2, Pos2, Pos2) {
         let top = g.stage_rect.center_top();
         return (g.stage_rect.center(), top - vec2(0.0, KNOB_OFFSET), top);
     }
-    let f = cam.frame(&app.s.doc.stage);
+    let f = cam.frame(&app.s.stage());
     let centre = g.to_screen(cam.center);
     let top = g.to_screen((f[0] + f[1]) * 0.5);
     let up = top - centre;
@@ -161,7 +161,7 @@ pub fn draw(app: &App, painter: &egui::Painter, g: &Geo, hot: Option<Pos2>) {
     let color = if layer.visible { color } else { color.gamma_multiply(0.45) };
     let tool = app.tool == Tool::Camera;
     if !g.preview {
-        let f = cam.frame(&app.s.doc.stage).map(|p| g.to_screen(p));
+        let f = cam.frame(&app.s.stage()).map(|p| g.to_screen(p));
         let stroke = Stroke::new(if tool { 2.0 } else { 1.5 }, color);
         painter.add(egui::Shape::closed_line(f.to_vec(), stroke));
         // The centre, as a small cross.

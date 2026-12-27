@@ -67,7 +67,7 @@ pub fn open_grid(app: &mut App) {
 /// position (View › Guides › Add Guide), at the middle of the stage.
 pub fn open_guides(app: &mut App, add: bool) {
     let a = app.s.aids;
-    let st = app.s.doc.stage;
+    let st = app.s.stage();
     app.aids_dialogs.guides = Some(GuidesDialog {
         color: to_u8(app.s.doc.aids.guide_color),
         show: a.show_guides,

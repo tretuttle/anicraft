@@ -82,13 +82,14 @@ fn palette_failures(name: &str, t: &crate::theme::Tokens) -> Vec<String> {
 
 #[test]
 fn palette_meets_contrast_and_target_minimums() {
-    use crate::theme::{GRAPHITE, HIGH_CONTRAST, LIGHT, Palette, TARGET, TOOL_BUTTON};
+    use crate::theme::{GRAPHITE, HIGH_CONTRAST, LIGHT, Palette, TARGET, TRENTS_ADS, TOOL_BUTTON};
     let mut found = palette_failures("Graphite", &GRAPHITE);
     found.extend(palette_failures("Light", &LIGHT));
+    found.extend(palette_failures("trents ads", &TRENTS_ADS));
     found.extend(palette_failures("High contrast", &HIGH_CONTRAST));
     assert!(found.is_empty(), "contrast below WCAG AA:\n{}", found.join("\n"));
     // Held to plain WCAG AA, as a user's theme is (ADR 0117), they pass with nothing to note.
-    for t in [GRAPHITE, LIGHT, HIGH_CONTRAST] {
+    for t in [GRAPHITE, LIGHT, HIGH_CONTRAST, TRENTS_ADS] {
         assert_eq!(crate::theme::shortfalls(&t, crate::theme::Standard::Aa), [], "a built-in palette below AA");
     }
     // High contrast is stricter than AA: every text step reads at 7:1 (AAA) on its surfaces.
@@ -101,7 +102,7 @@ fn palette_meets_contrast_and_target_minimums() {
     // Light is designed for light, not the dark look inverted (ADR 0077): dark text on light
     // surfaces, fields the lightest of them, the frame (chrome) darker than the panels, and egui
     // told it is a light look. Graphite and high contrast are the other way round.
-    for (name, t) in [("Graphite", GRAPHITE), ("High contrast", HIGH_CONTRAST), ("Light", LIGHT)] {
+    for (name, t) in [("Graphite", GRAPHITE), ("High contrast", HIGH_CONTRAST), ("Light", LIGHT), ("trents ads", TRENTS_ADS)] {
         let lum = |c: egui::Color32| contrast(c, egui::Color32::BLACK);
         assert_eq!(t.dark, lum(t.text) > lum(t.panel), "{name}: `dark` says which way text goes");
         assert_eq!(t.dark, crate::theme::reads_as_dark(&t), "{name}");
@@ -110,8 +111,8 @@ fn palette_meets_contrast_and_target_minimums() {
     assert!(lum(LIGHT.field) >= lum(LIGHT.panel_alt) && lum(LIGHT.panel_alt) > lum(LIGHT.panel) && lum(LIGHT.panel) > lum(LIGHT.chrome), "light surfaces step down from fields to the frame");
     const { assert!(LIGHT.control_hairline && !GRAPHITE.control_hairline, "light controls carry a hairline") };
     // Every palette the preferences offer is checked, once each.
-    assert!(Palette::ALL.iter().all(|(p, _, _)| matches!(p, Palette::Graphite | Palette::HighContrast | Palette::Light)));
-    for p in [Palette::Graphite, Palette::Light, Palette::HighContrast] {
+    assert!(Palette::ALL.iter().all(|(p, _, _)| matches!(p, Palette::Graphite | Palette::HighContrast | Palette::Light | Palette::TrentsAds)));
+    for p in [Palette::Graphite, Palette::Light, Palette::HighContrast, Palette::TrentsAds] {
         assert_eq!(Palette::ALL.iter().filter(|(q, _, _)| *q == p).count(), 1, "{p:?} offered once");
     }
     // Click targets (WCAG 2.5.8 asks for at least 24 × 24).

@@ -36,7 +36,7 @@ impl DocSettings {
 /// Opens the dialog on the document's settings.
 pub fn open(app: &mut App) {
     app.playing = false;
-    app.doc_settings = Some(DocSettings::of(&app.s.doc.stage));
+    app.doc_settings = Some(DocSettings::of(&app.s.stage()));
 }
 
 /// What the dialog's values ask `doc.set_stage` for, brought into range.

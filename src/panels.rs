@@ -260,7 +260,7 @@ fn rgba(c: Rgba) -> [u8; 4] {
 pub fn edit_bar(app: &mut App, ui: &mut egui::Ui) {
     const ZOOM_WIDTH: f32 = 56.0;
     const ZOOM_MENU_LABEL: &str = "   ";
-    let stage_size = format!("{} × {} px", app.s.doc.stage.width, app.s.doc.stage.height); // i18n-exempt: stage size, numbers and a unit
+    let stage_size = format!("{} × {} px", app.s.stage().width, app.s.stage().height); // i18n-exempt: stage size, numbers and a unit
     let breadcrumbs = |app: &mut App, ui: &mut egui::Ui| {
         // The scene being edited; the menu switches scenes and manages them.
         let name = app.s.doc.scenes.get(app.s.scene).map_or_else(|| tr!("Scene").to_string(), |s| s.name.clone());
@@ -329,6 +329,17 @@ pub fn edit_bar(app: &mut App, ui: &mut egui::Ui) {
                     }
                 }
                 ui.separator();
+                // Another size for the campaign (ADR 0147), from the ad sizes.
+                if app.s.doc.is_campaign() {
+                    ui.menu_button(tr!("Add Size"), |ui| {
+                        for a in &anicraft_engine::doc::ads::AD_SIZES {
+                            let size = text(Type::DataSmall, format!("{} × {}", a.width, a.height)).color(T.text_faint);
+                            if ui.add(egui::Button::new(crate::i18n::t(a.name)).right_text(size)).clicked() {
+                                app.run("scene.new", serde_json::json!({"name": a.name, "width": a.width, "height": a.height}));
+                            }
+                        }
+                    });
+                }
                 for id in ["scene.new", "scene.duplicate", "scene.rename", "scene.delete", "scene.move_up", "scene.move_down"] {
                     crate::menus::cmd_item(app, ui, id);
                 }
@@ -3134,7 +3145,7 @@ fn bind_props(app: &mut App, ui: &mut egui::Ui, id: anicraft_engine::doc::BoneId
 
 fn document_props(app: &mut App, ui: &mut egui::Ui) {
     {
-        let st = app.s.doc.stage;
+        let st = app.s.stage();
         let (mut w, mut h, mut fps) = (st.width, st.height, st.fps);
         row(ui, tr!("Size"), |ui| {
             let a = ui.add(egui::DragValue::new(&mut w).suffix(" px").range(1..=8192)).named(tr!("Stage width"));

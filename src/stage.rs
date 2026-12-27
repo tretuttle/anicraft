@@ -412,7 +412,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     // The drawing surface: Ctrl+F6 lands here, and screen readers hear the tool in hand.
     crate::a11y::anchor(ui, crate::a11y::Region::Stage, canvas, &resp);
     let show_edges = !app.s.aids.hide_edges;
-    let size = vec2(app.s.doc.stage.width as f32, app.s.doc.stage.height as f32);
+    let size = vec2(app.s.stage().width as f32, app.s.stage().height as f32);
     // Still as fitted (nobody zoomed or panned since) but the canvas changed size: fit again, as
     // Fit in Window stays fitted when the window or the interface scale changes.
     if let Some((was, z)) = app.view.fitted
@@ -504,7 +504,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let cam_geo = crate::camera_tool::Geo { origin: st_origin, zoom: st_zoom, stage_rect, preview };
     let array_projection = if array_active {
         let stage_to_screen = Affine::translate(origin.x, origin.y).mul(&Affine::scale(zoom, zoom));
-        if preview && app.s.editing.is_empty() && app.s.timeline().camera_at(app.s.frame, &app.s.doc.stage).is_some() {
+        if preview && app.s.editing.is_empty() && app.s.timeline().camera_at(app.s.frame, &app.s.stage()).is_some() {
             app.s.camera_view(app.s.layer).map(|camera| stage_to_screen.mul(&camera))
         } else {
             Some(stage_to_screen)
@@ -5956,7 +5956,7 @@ mod pasteboard_tests {
             std::thread::sleep(Duration::from_millis(10));
         }
         let zoom = app.view.zoom;
-        let size = vec2(app.s.doc.stage.width as f32, app.s.doc.stage.height as f32);
+        let size = vec2(app.s.stage().width as f32, app.s.stage().height as f32);
         let raw = app.stage_cache.canvas.center() + app.view.pan - size * zoom * 0.5;
         let origin = pos2(raw.x.round(), raw.y.round());
         let at = |x, y| origin + vec2(x, y) * zoom;
@@ -6239,7 +6239,7 @@ mod pasteboard_tests {
         let (rect, old_id) = (art.rect, art.tex.id());
         assert_eq!(draws(&settled, old_id), 1);
         let zoom = app.stage_cache.last_scale.unwrap();
-        let stage_px = ((app.s.doc.stage.width as f32 * zoom).ceil() as u32, (app.s.doc.stage.height as f32 * zoom).ceil() as u32);
+        let stage_px = ((app.s.stage().width as f32 * zoom).ceil() as u32, (app.s.stage().height as f32 * zoom).ceil() as u32);
         let px = rect.map(|v| (v * zoom).round());
 
         // Keep another transparent texture for the same rectangle, as after a nearby edit.
@@ -6539,7 +6539,7 @@ mod pointer_tests {
         for i in 0..3 {
             run_frame(&ctx, &mut app, i as f64 * 0.1, Vec::new());
         }
-        let size = vec2(app.s.doc.stage.width as f32, app.s.doc.stage.height as f32);
+        let size = vec2(app.s.stage().width as f32, app.s.stage().height as f32);
         let origin = app.stage_cache.canvas.center() + app.view.pan - size * app.view.zoom * 0.5;
         let zoom = app.view.zoom;
         (app, ctx, move |x, y| origin + vec2(x, y) * zoom)
@@ -6555,7 +6555,7 @@ mod pointer_tests {
                     app.run("draw.rect", json!({"x": x, "y": 100, "w": 2, "h": 8, "fill": color, "stroke": null, "object": true}));
                 }
                 app.run("edit.deselect", json!({}));
-                let size = vec2(app.s.doc.stage.width as f32, app.s.doc.stage.height as f32);
+                let size = vec2(app.s.stage().width as f32, app.s.stage().height as f32);
                 app.view.zoom = zoom;
                 app.view.pan = (size * 0.5 - vec2(401.5, 104.0)) * app.view.zoom;
                 run_frame(&ctx, &mut app, 0.5, Vec::new());
@@ -6657,7 +6657,7 @@ mod pointer_tests {
     #[test]
     fn pieces_hint_waits_when_double_click_slop_would_miss_at_high_zoom() {
         let (mut app, ctx, _) = scene();
-        let size = vec2(app.s.doc.stage.width as f32, app.s.doc.stage.height as f32);
+        let size = vec2(app.s.stage().width as f32, app.s.stage().height as f32);
         app.view.zoom = 10.0;
         // Centre the view on the top edge of the raw rectangle (x: 100..300, y: 100, stroke 3).
         app.view.pan = (size * 0.5 - vec2(200.0, 100.0)) * app.view.zoom;

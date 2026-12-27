@@ -92,6 +92,7 @@ pub fn base_name(p: Palette) -> &'static str {
         Palette::Graphite => "dark",
         Palette::Light => "light",
         Palette::HighContrast => "high-contrast",
+        Palette::TrentsAds => "trents-ads",
     }
 }
 
@@ -100,6 +101,7 @@ fn base_named(name: &str) -> Option<Palette> {
         "dark" | "graphite" => Some(Palette::Graphite),
         "light" => Some(Palette::Light),
         "high-contrast" => Some(Palette::HighContrast),
+        "trents-ads" => Some(Palette::TrentsAds),
         _ => None,
     }
 }
@@ -271,7 +273,7 @@ mod tests {
     use super::*;
     use crate::theme::{GRAPHITE, HIGH_CONTRAST, LIGHT, T};
 
-    const BUILT_IN: [(Palette, Tokens); 3] = [(Palette::Graphite, GRAPHITE), (Palette::Light, LIGHT), (Palette::HighContrast, HIGH_CONTRAST)];
+    const BUILT_IN: [(Palette, Tokens); 4] = [(Palette::TrentsAds, crate::theme::TRENTS_ADS), (Palette::Graphite, GRAPHITE), (Palette::Light, LIGHT), (Palette::HighContrast, HIGH_CONTRAST)];
 
     fn theme(body: &str) -> Result<UserTheme, Refusal> {
         parse(&format!(r#"{{"anicraft_theme": 1, {body}}}"#))
@@ -385,9 +387,11 @@ mod tests {
             h
         }
         assert_eq!([sum(&GRAPHITE), sum(&LIGHT), sum(&HIGH_CONTRAST)], [18055272439377304835, 17569161940681386332, 4288341231507623258]);
-        // The roles this ADR added draw nothing new in them: no icon fill, a flat accent bar.
+        // The roles this ADR added draw nothing new in AniCraft's three: no icon fill, a flat
+        // accent bar. (The trents ads bars run from coral to amber.)
         for (palette, tokens) in BUILT_IN {
-            assert_eq!((tokens.icon_accent.a(), tokens.accent_end), (0, tokens.accent), "{palette:?}");
+            assert_eq!(tokens.icon_accent.a(), 0, "{palette:?}");
+            assert_eq!(tokens.accent_end == tokens.accent, palette != Palette::TrentsAds, "{palette:?}");
             assert_eq!(*palette.tokens(), tokens);
         }
         // A user's theme, applied and taken off again, leaves them as they were.

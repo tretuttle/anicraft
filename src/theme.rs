@@ -1,8 +1,9 @@
 //! Design tokens. Every colour, radius and target size in the shell comes from here
 //! (docs/ui-guidelines.md).
 //!
-//! Three palettes share these roles: Graphite (dark, the default), Light (ADR 0077) and high
-//! contrast (ADR 0022). The look (ADR 0008): graphite neutrals, geometric controls, borders only where they separate
+//! Four palettes share these roles: trents ads (dark, the default, ADR 0150), Graphite (dark),
+//! Light (ADR 0077) and high contrast (ADR 0022). The look (ADR 0008): neutral panels, geometric
+//! controls, borders only where they separate
 //! layout regions, flat buttons, and vibrant colour spent where it carries meaning (timeline
 //! blocks, playhead, selection). Corners follow the role of a shape, not one global value:
 //! structure is square, controls are softened slightly, floating surfaces are rounder.
@@ -333,21 +334,58 @@ pub const LIGHT: Tokens = Tokens {
     radius_window: 10,
 };
 
+/// The trents ads look (ADR 0150), the default: the Titanium Deck's charcoal and ink, coral
+/// where Graphite has blue, bars that run from coral to amber. Coral is lighter than the blue it
+/// replaces, so what sits on it is dark; destructive red is deeper and keeps its distance from it.
+pub const TRENTS_ADS: Tokens = Tokens {
+    chrome: rgb(0x0c1013),
+    panel: rgb(0x12171b),
+    panel_alt: rgb(0x181f24),
+    header: rgb(0x212a30),
+    hover: rgb(0x2c373f),
+    active: rgb(0x3a4751),
+    icon: rgb(0xaab7c0),
+    field: rgb(0x080b0d),
+    border: rgb(0x2a343b),
+    control_edge: rgb(0x71818d),
+    separator: rgb(0x1d252a),
+    text: rgb(0xeaeff3),
+    text_dim: rgb(0xb4c0c9),
+    text_faint: rgb(0x93a1ad),
+    accent: rgb(0xe5536b),
+    accent_end: rgb(0xf0a33a),
+    accent_dim: rgb(0x4a1f2a),
+    accent_text: rgb(0xfda4af),
+    on_fill: rgb(0x0c1013),
+    ink: rgb(0x0c1013),
+    pasteboard: rgb(0x1f272d),
+    span_empty: rgb(0x263038),
+    row_active: rgb(0x271c22),
+    tween_line: rgb(0x0c1013),
+    selection: rgb(0xe5536b),
+    danger: rgb(0xff6a4d),
+    error: rgb(0xff8a78),
+    ..GRAPHITE
+};
+
 /// Which palette the interface uses (Preferences › Appearance › Theme).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Palette {
-    /// Dark (Graphite), the default look. (Saved under its old name, so older files still open.)
-    #[default]
+    /// Dark (Graphite). (Saved under its old name, so older files still open.)
     Graphite,
     HighContrast,
     /// Light (ADR 0077).
     Light,
+    /// trents ads (ADR 0150), what a new install starts with.
+    #[default]
+    TrentsAds,
 }
 
 impl Palette {
     /// The palettes Preferences offers, in the order it lists them: name and a one-line note.
-    pub const ALL: [(Palette, &'static str, &'static str); 3] = [
-        (Palette::Graphite, tr_noop!("Dark (Graphite)"), tr_noop!("The standard dark look: graphite panels, colour where it means something.")),
+    pub const ALL: [(Palette, &'static str, &'static str); 4] = [
+        (Palette::TrentsAds, tr_noop!("Dark (trents ads)"), tr_noop!("The trents ads look: charcoal panels with coral and amber.")),
+        (Palette::Graphite, tr_noop!("Dark (Graphite)"), tr_noop!("AniCraft's own dark look: graphite panels, colour where it means something.")),
         (Palette::Light, tr_noop!("Light"), tr_noop!("Light grey panels and dark text, for bright rooms and eyes that find dark interfaces hard.")),
         (Palette::HighContrast, tr_noop!("High contrast"), tr_noop!("White text on black, a yellow focus and selection colour, outlined controls.")),
     ];
@@ -357,6 +395,7 @@ impl Palette {
             Palette::Graphite => &GRAPHITE,
             Palette::HighContrast => &HIGH_CONTRAST,
             Palette::Light => &LIGHT,
+            Palette::TrentsAds => &TRENTS_ADS,
         }
     }
 
@@ -365,6 +404,7 @@ impl Palette {
             Palette::Graphite => 0,
             Palette::HighContrast => 1,
             Palette::Light => 2,
+            Palette::TrentsAds => 3,
         }
     }
 }
@@ -465,6 +505,7 @@ pub fn palette() -> Palette {
     match active() & !USER_LOOK {
         1 => Palette::HighContrast,
         2 => Palette::Light,
+        3 => Palette::TrentsAds,
         _ => Palette::Graphite,
     }
 }

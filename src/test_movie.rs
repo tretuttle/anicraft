@@ -193,7 +193,7 @@ impl TestMovie {
 pub fn open(app: &mut App) {
     app.playing = false;
     app.sound.stop();
-    let doc = app.s.doc.clone();
+    let doc = app.s.shown_movie();
     let mut runner = ScriptRunner::new(&app.s.plugins);
     // Each run draws its own Math.random() numbers; the player itself stays deterministic.
     let seed = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64);

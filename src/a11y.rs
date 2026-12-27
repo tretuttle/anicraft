@@ -968,7 +968,7 @@ mod tests {
         app.set_prefs(&ctx, p);
         app.set_system_look(&ctx, look(Some(false), Some(false)));
         let light = (crate::theme::palette(), ctx.global_style().visuals.panel_fill, ctx.global_style().visuals.dark_mode);
-        assert_eq!(default_on_light, Palette::Graphite);
+        assert_eq!(default_on_light, Palette::default());
         // Chosen by hand: the system's setting no longer changes it.
         let mut p = app.prefs.clone();
         p.theme_follows_system = Some(false);
@@ -976,7 +976,7 @@ mod tests {
         app.set_system_look(&ctx, look(Some(true), Some(false)));
         let manual = crate::theme::palette();
         crate::theme::apply_palette(&egui::Context::default(), Palette::Graphite);
-        assert_eq!((followed, back, manual), (Palette::HighContrast, Palette::Graphite, Palette::Graphite));
+        assert_eq!((followed, back, manual), (Palette::HighContrast, Palette::default(), Palette::default()));
         assert_eq!(light, (Palette::Light, crate::theme::LIGHT.panel, false));
     }
 
@@ -1049,7 +1049,7 @@ mod tests {
         std::fs::write(dir.join("plum.json"), plum("#24242a")).expect("written");
         app.reload_themes(&ctx);
         assert!(!crate::theme::user_theme_active());
-        assert_eq!(*T, GRAPHITE);
+        assert_eq!(*T, crate::theme::TRENTS_ADS, "the preference under it");
         assert!(app.status.as_ref().is_some_and(|s| s.error), "the refusal is said");
         assert_eq!(app.prefs.theme_file.as_deref(), Some("plum"));
         std::fs::write(dir.join("plum.json"), plum("#9a3ce0")).expect("written");
@@ -1070,7 +1070,7 @@ mod tests {
         choose(&mut app, &ctx, "plum");
         std::fs::remove_file(dir.join("plum.json")).expect("removed");
         app.reload_themes(&ctx);
-        assert!(!crate::theme::user_theme_active() && *T == GRAPHITE);
+        assert!(!crate::theme::user_theme_active() && *T == crate::theme::TRENTS_ADS);
         assert!(app.status.as_ref().is_some_and(|s| s.error && s.text.contains("not in the themes folder")));
         // A built-in palette chosen again forgets the file.
         let mut p = app.prefs.clone();

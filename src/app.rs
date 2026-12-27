@@ -684,6 +684,8 @@ pub struct App {
     pub find: crate::find_panel::FindState,
     /// File › Publish Settings and the publish running or last run (ADR 0060).
     pub publish: crate::publish_panel::PublishState,
+    /// What each ad size weighs, for Publish Settings (ADR 0148).
+    pub ad_weights: crate::ad_weights::AdWeights,
     /// File › Import › Import Video while its window is open (ADR 0116).
     pub video_import: Option<crate::video_import::VideoImport>,
     /// The reference videos' pictures for the stage: decoded on demand, within a memory budget.
@@ -1057,6 +1059,7 @@ impl App {
             output_log: Vec::new(),
             find: Default::default(),
             publish: Default::default(),
+            ad_weights: Default::default(),
             video_import: None,
             video: Default::default(),
             video_failed: None,
@@ -1699,7 +1702,7 @@ impl App {
         self.perform_here("file.import_video", json!({"path": clip.display().to_string(), "mode": "reference"}));
         // Traced over it, on the layer above: an outline in ink, as a rotoscoper draws.
         self.run("layer.new", json!({"name": "Tracing"}));
-        let stage = self.s.doc.stage;
+        let stage = self.s.stage();
         let (cx, cy) = (stage.width as f32 * 0.5, stage.height as f32 * 0.5);
         let ring: Vec<[f32; 2]> = (0..=72).map(|i| (i as f32 * 5.0).to_radians()).map(|a| [cx + a.cos() * 118.0, cy + a.sin() * 118.0]).collect();
         self.run("draw.freehand", json!({"points": ring, "stroke_width": 4, "stroke": "#ff3d7f"}));
@@ -2008,7 +2011,7 @@ impl App {
             Some("pasteboard") | Some("clipped") => {
                 // Artwork half off the stage (#245); `clipped`: Clip Content Outside the Stage on
                 // (#251). Zoomed out so the pasteboard shows around the stage.
-                let w = self.s.doc.stage.width as f32;
+                let w = self.s.stage().width as f32;
                 self.run("draw.ellipse", json!({"x": -160.0, "y": 40.0, "w": 260.0, "h": 200.0}));
                 self.run("draw.rect", json!({"x": w - 80.0, "y": 260.0, "w": 240.0, "h": 120.0}));
                 self.view.fit = false;
@@ -4142,6 +4145,16 @@ impl App {
                 let done = trn!("Exported {path} ({n} frame, {kb} KB): open it in a web browser.", "Exported {path} ({n} frames, {kb} KB): open it in a web browser.", v["frames"].as_u64().unwrap_or(0), path = v["written"].as_str().unwrap_or(""), kb = kb);
                 self.status_ok(format!("{done}{report}"));
             }
+            "file.export_ad_zip" => {
+                let report = v["report"].as_str().filter(|r| !r.is_empty()).map(|r| format!(" {}", crate::i18n::t_dyn(r))).unwrap_or_default();
+                let kb = v["bytes"].as_u64().unwrap_or(0).div_ceil(1024);
+                let done = tr!("Exported {path} ({kb} KB of {limit} KB).", path = v["written"].as_str().unwrap_or(""), kb = kb, limit = v["limit_kb"].as_u64().unwrap_or(0));
+                self.status_ok(format!("{done}{report}"));
+            }
+            "file.export_jpeg" => {
+                let kb = v["bytes"].as_u64().unwrap_or(0).div_ceil(1024);
+                self.status_ok(tr!("Exported {path} ({kb} KB, quality {quality}).", path = v["written"].as_str().unwrap_or(""), kb = kb, quality = v["quality"].as_u64().unwrap_or(0)));
+            }
             "file.export_apng" | "file.export_webp" => {
                 // Frames identical to the one before are kept once, with a longer delay.
                 let kb = v["bytes"].as_u64().unwrap_or(0).div_ceil(1024);
@@ -4502,6 +4515,8 @@ impl App {
             "file.export_video" => Some((tr_noop!("Export video (.webm or .mp4, made with your ffmpeg)"), "path", "animation.webm".to_string())),
             "file.export_lottie" => Some((tr_noop!("Export Lottie animation (JSON, for web and apps)"), "path", "animation.json".to_string())),
             "file.export_html" => Some((tr_noop!("Export HTML canvas (one web page)"), "path", "movie.html".to_string())),
+            "file.export_ad_zip" => Some((tr_noop!("Export ad ZIP (HTML5, ready to traffic)"), "path", format!("ad_{}x{}.zip", self.s.stage().width, self.s.stage().height))),
+            "file.export_jpeg" => Some((tr_noop!("Export frame as JPEG (made to fit the size's limit)"), "path", format!("ad_{}x{}.jpg", self.s.stage().width, self.s.stage().height))),
             "file.export_audio" => Some((tr_noop!("Export audio (the movie's soundtrack as a WAV)"), "path", "soundtrack.wav".to_string())),
             "file.import_to_library" => Some((tr_noop!("Import to library (WAV, OGG or MP3 sound; PNG, JPEG, BMP, WebP or GIF image)"), "path", "sound.wav".to_string())),
             "file.import" => Some((tr_noop!("Import to stage (SVG, PNG, JPEG, BMP, WebP, GIF or PSD; WAV, OGG or MP3 onto a new layer)"), "path", "drawing.svg".to_string())),
@@ -4630,7 +4645,7 @@ impl App {
     }
 
     pub fn view_center_stage(&self) -> egui::Vec2 {
-        let size = egui::vec2(self.s.doc.stage.width as f32, self.s.doc.stage.height as f32);
+        let size = egui::vec2(self.s.stage().width as f32, self.s.stage().height as f32);
         let zoom = self.view.zoom;
         let divisor = if zoom.is_finite() && zoom > 0.0 { zoom } else { 1e-3 };
         size * 0.5 - self.view.pan / divisor
@@ -4647,7 +4662,7 @@ impl App {
 
     pub fn zoom_about(&mut self, canvas: egui::Rect, screen: egui::Pos2, new_zoom: f32, pixels_per_point: f32) {
         let new_zoom = StageView::clamp_zoom(new_zoom, pixels_per_point);
-        let size = egui::vec2(self.s.doc.stage.width as f32, self.s.doc.stage.height as f32);
+        let size = egui::vec2(self.s.stage().width as f32, self.s.stage().height as f32);
         let origin = canvas.center() + self.view.pan - size * self.view.zoom * 0.5;
         let stage_pt = (screen - origin) / self.view.zoom;
         let new_origin = screen - stage_pt * new_zoom;
@@ -5121,7 +5136,7 @@ impl App {
     fn about_window(&mut self, ctx: &egui::Context) {
         let mut open = self.show_about;
         let nightly = !crate::platform::stable_services_allowed();
-        let title = if nightly { tr!("About AniCraft Nightly") } else { tr!("About AniCraft") };
+        let title = if nightly { tr!("About AniCraft Nightly") } else { tr!("About trents ads") };
         let shown = crate::windows::new(ctx, title).id(egui::Id::unique("about_window")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.add(egui::Image::new((app_mark(ctx).id(), egui::vec2(64.0, 64.0))));
             ui.heading(crate::platform::name());
@@ -5135,6 +5150,9 @@ impl App {
             }
             ui.label(tr!("Open-source 2D vector animation studio, written in Rust."));
             ui.label(trn!("{n} engine command — all available headless via anicraft-cli.", "{n} engine commands — all available headless via anicraft-cli.", commands().len()));
+            if !nightly {
+                ui.label(tr!("Built on AniCraft by the ArtCraft Team and the AniCraft contributors."));
+            }
             ui.colored_label(T.text_dim, "MIT OR Apache-2.0"); // i18n-exempt: licence identifiers
             ui.label(theme::text(theme::Type::Caption, tr!("Typefaces: {fonts}", fonts = theme::font_summary())));
         });
@@ -5191,10 +5209,10 @@ impl App {
     }
 }
 
-/// The app icon (`assets/app-icon/`; the PNG carries its rounded corners) as a texture, decoded on
+/// The trents ads icon (`assets/brand/`) as a texture, decoded on
 /// first use and kept in the context. 128 px stays sharp at 64 pt on a 2× display.
 pub(crate) fn app_mark(ctx: &egui::Context) -> egui::TextureHandle {
-    const PNG: &[u8] = include_bytes!("../assets/app-icon/hicolor/128x128/apps/ai.storyteller.anicraft.png");
+    const PNG: &[u8] = include_bytes!("../assets/brand/trents-ads-icon-128.png");
     let id = egui::Id::unique("anicraft-app-mark");
     if let Some(tex) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
         return tex;
