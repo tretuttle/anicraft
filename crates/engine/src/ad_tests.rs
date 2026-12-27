@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::format;
-use anicraft_doc::ads::{TAKEOVER_SIZES, campaign};
+use anicraft_doc::ads::{TAKEOVER, TAKEOVER_SIZES, campaign};
 use anicraft_xfl::zip::Archive;
 use craft_image_codecs::decode;
 use std::path::Path;
@@ -196,12 +196,12 @@ fn a_campaign_publishes_every_size_in_one_pass() {
     let v = run(&mut s, "file.publish", json!({}));
     let failed: Vec<&Value> = v["formats"].as_array().unwrap().iter().filter(|f| f["status"] == "failed").collect();
     assert!(failed.is_empty(), "{failed:?}");
-    for (w, h) in TAKEOVER_SIZES {
-        let jpg = std::fs::read(dir.join(format!("spring_{w}x{h}.jpg"))).unwrap();
+    for ads::TakeoverPiece { width: w, height: h, tag, .. } in TAKEOVER {
+        let jpg = std::fs::read(dir.join(format!("spring_{tag}.jpg"))).unwrap();
         let facts = jpeg_facts(&jpg);
         assert_eq!((facts.0, facts.1), (w, h));
         assert!(jpg.len() <= ads::still_kb(w, h) as usize * 1024);
-        let zip = dir.join(format!("spring_{w}x{h}.zip"));
+        let zip = dir.join(format!("spring_{tag}.zip"));
         assert_eq!(zip.is_file(), (w, h) != (1920, 1442), "the skin is its JPEG");
         if zip.is_file() {
             assert!(text(&std::fs::read(zip).unwrap(), "index.html").contains(&format!("width={w},height={h}")));

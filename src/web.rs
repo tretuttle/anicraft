@@ -85,8 +85,10 @@ async fn run() -> Result<(), String> {
     // i18n-exempt: for the console and the page's loading text, before the interface starts
     let canvas = element(CANVAS_ID).ok_or("the page has no canvas for trents ads")?.dyn_into::<web_sys::HtmlCanvasElement>().map_err(|_| "the trents ads element is not a canvas")?;
     // Text needs a face to lay out with, and a page can't see the computer's fonts.
-    anicraft_engine::text::Fonts::register(fonts());
-    let session = anicraft_engine::Session::new(anicraft_engine::doc::sample::demo());
+    let mut faces = fonts();
+    faces.extend(page_fonts().await);
+    anicraft_engine::text::Fonts::register(faces);
+    let session = anicraft_engine::Session::new(anicraft_engine::sample::takeover());
     track_drags(&canvas);
     eframe::WebRunner::new()
         .start(
@@ -94,6 +96,7 @@ async fn run() -> Result<(), String> {
             eframe::WebOptions::default(),
             Box::new(move |cc| {
                 CTX.with(|c| *c.borrow_mut() = Some(cc.egui_ctx.clone()));
+                crate::web_host::install();
                 let mut app = crate::app::App::new(cc, session, None);
                 // The start screen, unless it was switched off (ADR 0059).
                 if app.prefs.start_screen {
@@ -115,6 +118,28 @@ fn fonts() -> Vec<Arc<[u8]>> {
         faces.push(Arc::from((*f.font).as_ref()));
     }
     faces
+}
+
+/// Where the page leaves the faces it offers for the artwork: a promise of an array of TrueType
+/// files' bytes, which is there before the editor starts.
+const PAGE_FONTS: &str = "trentsStudioFonts";
+
+/// Those faces; none when the page offers none or they don't arrive.
+async fn page_fonts() -> Vec<Arc<[u8]>> {
+    let Some(window) = web_sys::window() else { return Vec::new() };
+    let promise = js_sys::Reflect::get(&window, &JsValue::from_str(PAGE_FONTS)).ok().and_then(|p| p.dyn_into::<js_sys::Promise>().ok());
+    let Some(promise) = promise else { return Vec::new() };
+    match wasm_bindgen_futures::JsFuture::from(promise).await {
+        Ok(files) if js_sys::Array::is_array(&files) => js_sys::Array::from(&files).iter().map(|f| Arc::from(js_sys::Uint8Array::new(&f).to_vec())).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Whether an event belongs to the page around the editor: its target is inside an element with
+/// `data-studio-host`.
+fn of_the_page(e: &web_sys::Event) -> bool {
+    let target = e.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok());
+    target.is_some_and(|t| t.closest("[data-studio-host]").is_ok_and(|found| found.is_some())) // i18n-exempt: a selector
 }
 
 fn document() -> Option<web_sys::Document> {
@@ -317,6 +342,9 @@ pub fn claim_keys(bound: Vec<(egui::Modifiers, egui::Key)>, alt_menus: bool) {
 fn guard_keys() {
     let Some(window) = web_sys::window() else { return };
     let on_key = Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(|e: web_sys::KeyboardEvent| {
+        if of_the_page(&e) {
+            return;
+        }
         // The same reading of the event as eframe's, so both see one key.
         // (Alt's own release no longer counts it as held.)
         let pressed = egui::Modifiers { alt: e.alt_key() || e.key() == "Alt", ctrl: e.ctrl_key(), shift: e.shift_key(), mac_cmd: e.meta_key(), command: e.ctrl_key() || e.meta_key() };

@@ -335,6 +335,7 @@ pub const PATH_PARAMS: &[(&str, &[(&str, Access)])] = &[
     ("file.delete_template", &[("folder", Write)]),
     ("file.templates", &[("folder", Read)]),
     ("file.import", &[("path", Read)]),
+    ("file.place_piece", &[("path", Read)]),
     ("file.import_to_library", &[("path", Read)]),
     ("file.import_video", &[("path", Read), ("ffmpeg", Read)]),
     ("file.video_info", &[("path", Read), ("ffmpeg", Read)]),

@@ -249,7 +249,7 @@ A sound can animate for you. **Convert Audio to Keyframes** measures how loud th
 each frame and writes that onto a property of an object: a speaker that pulses with the beat, a
 logo that brightens on every hit, a jaw that drops when a character talks.
 
-![Convert Audio to Keyframes: the star's scale follows a beat, previewed on the timeline](images/audio-to-keyframes.png)
+![Convert Audio to Keyframes: the button's scale follows a beat, previewed on the timeline](images/audio-to-keyframes.png)
 
 1. Put the sound on a layer and the object on another layer. **Stream** sync is best: the
    sound then stays on its frames. With Event or Start sync the dialog still works, and a line

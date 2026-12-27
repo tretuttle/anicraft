@@ -1,6 +1,6 @@
 //! The start screen (ADR 0059): what AniCraft shows when it starts without a document to open,
 //! as Animate's Home screen does. New with stage-size presets (and a custom size), Open, the
-//! recent files with their pictures, the sample animation, and the templates (ADR 0065: built-in
+//! recent files with their pictures, the sample creative, and the templates (ADR 0065: built-in
 //! and the user's own; File › New from Template opens the screen on them). It takes the place of the
 //! workspace, never sits over it as a dialog: the menus keep working, Esc goes back to the
 //! document, and New, Open or a recent file dismisses it once the document is there.
@@ -186,7 +186,7 @@ fn new_column(app: &mut App, ui: &mut egui::Ui) {
     });
     ui.add_space(8.0);
     let campaign = egui::Button::new(trn!("Full takeover ({n} size)", "Full takeover ({n} sizes)", TAKEOVER_SIZES.len())).min_size(vec2(0.0, TARGET));
-    if ui.add(campaign).on_hover_text(tr!("The skin, billboard, leaderboard, rectangle and both mobile sizes in one document, sharing one library")).clicked() {
+    if ui.add(campaign).on_hover_text(tr!("The three skins, billboard, leaderboard, rectangle and both mobile sizes in one document, sharing one library")).clicked() {
         app.request("file.new", ad_params(&TAKEOVER_SIZES, fps));
     }
     ui.add_space(12.0);
@@ -236,7 +236,7 @@ fn open_column(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) {
         if ui.add(egui::Button::new(tr!("Open…")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A trents ads document, or an Animate .fla")).clicked() {
             app.invoke("file.open");
         }
-        if ui.add(egui::Button::new(tr!("Sample animation")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A short animation to look at and take apart")).clicked() {
+        if ui.add(egui::Button::new(tr!("Sample creative")).min_size(vec2(0.0, TARGET))).on_hover_text(tr!("A finished takeover, every piece ready to edit")).clicked() {
             app.request("file.new_sample", json!({}));
         }
     });

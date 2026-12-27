@@ -12,7 +12,7 @@
 //! [`MAX_FACE_BYTES`] each are kept, and each character is looked up once.
 
 use crate::app::App;
-use crate::theme::{Type, UserFont};
+use crate::theme::UserFont;
 use std::collections::BTreeSet;
 
 /// Most fallback faces kept (a CJK face is 10 to 30 MB in memory).
@@ -165,7 +165,7 @@ pub fn tick(app: &mut App, ctx: &egui::Context) {
         }
         fb.asked.extend(&seen);
         // Missing from the prose font or the data font: names are drawn in both.
-        let (body, data) = (crate::theme::font(Type::Body), crate::theme::font(Type::Data));
+        let (body, data) = (crate::theme::font(crate::theme::Type::Body), crate::theme::font(crate::theme::Type::Data));
         let missing: Vec<char> = ctx.fonts_mut(|f| seen.into_iter().filter(|&c| !f.has_glyph(&body, c) || !f.has_glyph(&data, c)).collect());
         if missing.is_empty() {
             return;
@@ -251,11 +251,11 @@ mod tests {
         assert!(found.iter().all(|(_, data, _)| data.len() <= MAX_FACE_BYTES));
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx, None, None, &[]);
-        let body = crate::theme::font(Type::Body);
+        let body = crate::theme::font(crate::theme::Type::Body);
         let run = |ctx: &egui::Context| {
             let mut texts = Vec::new();
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-                ui.label(crate::theme::text(Type::Body, "あい layer"));
+                ui.label(crate::theme::text(crate::theme::Type::Body, "あい layer"));
                 texts = painted(ui.ctx());
             });
             out.textures_delta.clear();
@@ -266,7 +266,7 @@ mod tests {
         assert!(!ctx.fonts_mut(|f| f.has_glyph(&body, 'あ')), "the bundled fonts have no kana");
         crate::theme::install_fonts(&ctx, None, None, &found);
         run(&ctx);
-        assert!(ctx.fonts_mut(|f| f.has_glyph(&body, 'あ') && f.has_glyph(&crate::theme::font(Type::Data), 'あ')), "with the fallback, both families draw it");
+        assert!(ctx.fonts_mut(|f| f.has_glyph(&body, 'あ') && f.has_glyph(&crate::theme::font(crate::theme::Type::Data), 'あ')), "with the fallback, both families draw it");
         assert!(ctx.fonts_mut(|f| f.has_glyph(&body, 'A')));
     }
 }

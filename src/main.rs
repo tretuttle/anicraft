@@ -57,6 +57,8 @@ mod dock;
 mod dock_float;
 mod dock_ui;
 mod drop;
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+mod host;
 mod ease_editor;
 mod gpu_stage;
 #[cfg(not(target_arch = "wasm32"))]
@@ -130,6 +132,8 @@ mod trace_dialog;
 #[cfg(target_arch = "wasm32")]
 mod web;
 #[cfg(target_arch = "wasm32")]
+mod web_host;
+#[cfg(target_arch = "wasm32")]
 mod web_store;
 mod widthtool;
 mod windows;
@@ -161,7 +165,7 @@ enum Opened {
 /// to go nowhere and a double-clicked document seemed to open as the sample).
 #[cfg(not(target_arch = "wasm32"))]
 fn open_session(file: Option<&Path>) -> (Session, Opened) {
-    let Some(p) = file else { return (Session::new(anicraft_engine::doc::sample::demo()), Opened::Quiet) };
+    let Some(p) = file else { return (Session::new(anicraft_engine::sample::takeover()), Opened::Quiet) };
     let mut s = Session::default();
     match s.execute("file.open", &serde_json::json!({"path": p.display().to_string()})) {
         Ok(v) => match v.get("report").and_then(|r| r.as_str()) {
@@ -173,7 +177,7 @@ fn open_session(file: Option<&Path>) -> (Session, Opened) {
         },
         Err(e) => {
             startup::line(&format!("could not open {}: {e}; starting with the sample", p.display()));
-            (Session::new(anicraft_engine::doc::sample::demo()), Opened::Failed(crate::recent::display_name(p), e.to_string()))
+            (Session::new(anicraft_engine::sample::takeover()), Opened::Failed(crate::recent::display_name(p), e.to_string()))
         }
     }
 }

@@ -1136,7 +1136,7 @@ impl App {
         app.apply_prefs(ctx);
         crate::brushtool::restore(&mut app);
         app.decode_sounds();
-        app.status_ok(tr!("Welcome to trents ads. Press Enter to play the sample animation."));
+        app.status_ok(tr!("Welcome to trents ads. Press Enter to play the sample creative."));
         if let Some(e) = recovery_err {
             app.status_err(e);
         }
@@ -5492,6 +5492,9 @@ impl App {
         if self.stagger.is_none() && let Some(p) = platform::picked_file() {
             self.open_picked(p);
         }
+        // What the page around the editor asks for (`host.rs`).
+        #[cfg(target_arch = "wasm32")]
+        crate::web_host::frame(self);
         // Documents the system handed over while running (macOS: Finder, the Dock; ADR 0062).
         for r in platform::take_requests() {
             // Not while a file dialog is up (a sheet on macOS, the plug-in Browse… one too): its

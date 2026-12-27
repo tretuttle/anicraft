@@ -20,12 +20,12 @@ on a Mac, and **Ctrl+Shift+S** is **⇧⌘S**. The menus always show the keys fo
 
 When you open trents ads without a document, the start screen appears.
 
-![The start screen, with new document sizes, templates, Open, and the sample animation](images/start-screen.png)
+![The start screen, with new document sizes, templates, Open, and the sample creative](images/start-screen.png)
 
 From here you can:
 
 * **Create new**: pick a size. Under **Ads** are the banner sizes and the page skin, and **Full
-  takeover** makes all six pieces in one document (see
+  takeover** makes all eight pieces in one document (see
   [Ad campaigns](exporting-and-publish.md#ad-campaigns)). HD video is 1280 × 720, Full HD video is 1920 × 1080, Square
   post is 1080 × 1080 and Vertical story is 1080 × 1920. Under **Custom size**, type a width
   and height, choose a frame rate and press **Create**.
@@ -34,8 +34,9 @@ From here you can:
   panels), Character turnaround and a Lip-sync mouth chart. Templates come with named layers,
   and with guides on a locked guide layer that show while you draw but never export.
 * **Open…**: open a trents ads document, or an Animate `.fla` file.
-* **Sample animation**: open a short animation (a bouncing ball, a spinning star and a sun
-  over hills, 48 frames at 24 fps) to look at and take apart.
+* **Sample creative**: open a finished takeover, the three skins, the billboard, the leaderboard,
+  the medium rectangle and both mobile banners, with editable type and shapes, to look at and take
+  apart.
 
 You can also drop a document anywhere on the window to open it.
 
@@ -49,7 +50,7 @@ The same choices are in the File menu: **File › New**,
 
 ## The window at a glance
 
-![The trents ads window with the sample animation: tools on the left, the stage in the middle, the timeline below and Properties and the Library on the right](images/workspace.png)
+![The trents ads window with the sample creative: tools on the left, the stage in the middle, the timeline below and Properties and the Library on the right](images/workspace.png)
 
 * The **Tools** panel is the column on the left.
 * The **stage** in the middle is your canvas. What's inside the stage rectangle is what your

@@ -73,6 +73,12 @@ autosave) work. On another host, serve over HTTPS for the same reason. Compressi
   screen's pictures. A recent file reopens while the page still holds it; after a reload it
   shows as missing (the browser never gives its path back): open it again with Open.
 * **Leaving the page** with unsaved changes asks first.
+* **A page around the editor** can work with it through `window.trentsStudio` (`src/web_host.rs`):
+  `state()` describes the open document and `studio:change` on the window says when that changed;
+  `select(scene)`, `render(scene)`, `pack(scene, name, url)` and `place(files)` return promises.
+  Keys pressed inside an element with `data-studio-host` stay the page's.
+* **Fonts** for the artwork are the editor's own and those the page hands over: a promise of
+  TrueType files at `window.trentsStudioFonts`. A page can't see the computer's.
 * **Shortcuts** are the desktop ones; on a Mac they use ⌘. The editor's keys are the editor's:
   F5 inserts a frame and Ctrl+R imports, where a page would reload, and Alt+F opens the
   editor's File menu. Keys the editor doesn't use stay the browser's (F12, Ctrl+T, Alt+D), and

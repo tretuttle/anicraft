@@ -171,9 +171,11 @@ count through the whole movie, scene after scene.
 ### Ad campaigns
 
 An ad size on the start screen makes a campaign: a document whose scenes each have a stage size of
-their own and share one Library. **Full takeover** makes all six pieces at once. Add a size from
+their own and share one Library. **Full takeover** makes all eight pieces at once: a skin for each of the 1280, 1440 and 1600 px
+window widths, with that width's guides on, and the five banners. Add a size from
 the scene menu's **Add Size**. Publish makes every format that is on once per size, and puts the
-size in the name (`spring_970x250.zip`).
+size in the name (`spring_970x250.zip`); a takeover's skins go by their window width
+(`spring_1440.jpg`).
 
 On a 1920 × 1442 skin, **View › Takeover Guides** shows the page's header line, its 1064 px
 content column, and the rails that are safe at 1280, 1440 and 1600 px wide windows.

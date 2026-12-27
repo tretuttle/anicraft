@@ -42,6 +42,12 @@ const QUALITIES: [u8; 14] = [95, 92, 89, 86, 83, 80, 76, 72, 67, 62, 56, 50, 42,
 /// From this quality up the colour is kept at full resolution (text edges stay clean).
 const FULL_COLOUR: u8 = 80;
 
+/// Movie frame `frame` at the stage's size: its width, height and RGBA pixels.
+pub fn picture(doc: &Document, frame: u32) -> Result<(u32, u32, Vec<u8>)> {
+    let (picture, _) = render(&LeftOut::default().evaluate(doc, frame), &View::stage(doc, 1.0))?;
+    Ok((picture.width, picture.height, picture.to_rgba8()))
+}
+
 /// Movie frame `frame` as an RGB JPEG at 72 dpi, at the best quality that weighs at most
 /// `max_kb`: its bytes and that quality.
 pub fn still(doc: &Document, frame: u32, max_kb: u32, cut: &LeftOut) -> Result<(Vec<u8>, u8)> {

@@ -41,7 +41,7 @@ like this one:
 ```
 
 Put a document's path in place of `--headless` to open it at the start, or `--sample` for the
-sample animation; `--plugins <folder>` loads plug-ins.
+demo movie; `--plugins <folder>` loads plug-ins.
 
 ### The window you have open
 

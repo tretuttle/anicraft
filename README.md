@@ -55,8 +55,8 @@
 <br>
 
 <p align="center">
-  <img src="docs/images/shot-1-stage.png" alt="AniCraft with the sample animation open: the stage shows a ball, a star and a sun over hills at dusk; the timeline below has five layers with violet classic-tween spans, and the Properties panel shows the selected tween's easing curve" width="100%">
-  <br><sub><b>The sample animation</b>: stage, tools, timeline with classic tweens, and Properties with the easing curve · <code>cargo run</code></sub>
+  <img src="docs/images/shot-1-stage.png" alt="AniCraft with the demo movie open: the stage shows a ball, a star and a sun over hills at dusk; the timeline below has five layers with violet classic-tween spans, and the Properties panel shows the selected tween's easing curve" width="100%">
+  <br><sub><b>The demo movie</b>: stage, tools, timeline with classic tweens, and Properties with the easing curve · <code>cargo run</code></sub>
 </p>
 
 > [!NOTE]
@@ -112,12 +112,12 @@
 
 ## Made in AniCraft
 
-The sample animation, exported as an animated GIF by AniCraft's own renderer from the command line
+The demo movie, exported as an animated GIF by AniCraft's own renderer from the command line
 (`anicraft-cli gif --sample --out sample.gif --scale 0.5`).
 
 <p align="center">
-  <img src="docs/images/sample-animation.gif" alt="The sample animation: a ball bounces and squashes across hills at dusk while a star spins and the sun pulses" width="640">
-  <br><sub><b>Sample animation</b>: classic tweens with easing, symbols with their own timelines, 48 frames at 24 fps</sub>
+  <img src="docs/images/sample-animation.gif" alt="The demo movie: a ball bounces and squashes across hills at dusk while a star spins and the sun pulses" width="640">
+  <br><sub><b>Demo movie</b>: classic tweens with easing, symbols with their own timelines, 48 frames at 24 fps</sub>
 </p>
 
 ## Why AniCraft
@@ -164,7 +164,7 @@ The sample animation, exported as an animated GIF by AniCraft's own renderer fro
 git clone https://github.com/storytold/anicraft
 cd anicraft
 
-cargo run --release                                     # desktop app with the sample animation
+cargo run --release                                     # desktop app with the sample creative
 cargo run --release -- --screenshot shots/now.png       # draw ~120 frames, save the window, exit
 cargo run --release -p anicraft-cli -- info --sample
 cargo run --release -p anicraft-cli -- render --sample --frame 12 --out frame12.png

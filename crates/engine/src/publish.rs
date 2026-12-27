@@ -11,7 +11,7 @@
 
 use crate::params::*;
 use crate::{CommandSpec, EngineError, Result, Session};
-use anicraft_doc::ads::{AdSize, Delivery};
+use anicraft_doc::ads::{AdSize, Delivery, TakeoverPiece};
 use anicraft_doc::{Document, Stage};
 use anicraft_doc::publish::{FrameRange, MAX_OUTPUT_CHARS, MAX_PUBLISH_SCALE, MAX_TITLE_CHARS, PublishFormat, PublishProfile};
 use serde_json::{Map, Value, json};
@@ -202,14 +202,18 @@ pub fn plan(doc: &Document, path: Option<&Path>, only: Option<&[PublishFormat]>)
     for (f, (size, doc)) in formats.iter().flat_map(|f| movies.iter().map(move |m| (*f, m))) {
         let last = doc.frame_count().saturating_sub(1);
         let template = prof.target(f).1;
-        let mut rel = resolve(f, template, &name, &doc.stage).map_err(|e| format!("{}: {e}", f.label()))?;
+        // A takeover's skins are one size: each goes by the window width it is for.
+        let skin = campaign.then(|| doc.scenes.first().and_then(|s| TakeoverPiece::of(&s.name, doc.stage.width, doc.stage.height))).flatten().filter(|p| p.rail.is_some());
+        let sized = template.contains("{size}");
+        let named = skin.map_or_else(|| template.to_string(), |p| template.replace("{size}", p.tag));
+        let mut rel = resolve(f, &named, &name, &doc.stage).map_err(|e| format!("{}: {e}", f.label()))?;
         if campaign {
-            if !template.contains("{size}") {
-                rel = tagged(&rel, &size_word(&doc.stage));
+            if !sized {
+                rel = tagged(&rel, &skin.map_or_else(|| size_word(&doc.stage), |p| p.tag.to_string()));
             }
-            // Two scenes of one size: two versions of the ad.
+            // Two other scenes of one size: two versions of the ad.
             let twins = movies.iter().take_while(|(i, _)| i != size).filter(|(_, m)| (m.stage.width, m.stage.height) == (doc.stage.width, doc.stage.height)).count();
-            if twins > 0 {
+            if twins > 0 && skin.is_none() {
                 rel = tagged(&rel, &(twins + 1).to_string());
             }
         }
