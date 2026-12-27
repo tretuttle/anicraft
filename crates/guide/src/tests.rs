@@ -165,7 +165,7 @@ fn search_ranks_the_section_you_mean_first() {
     for (query, first) in [
         ("onion skin", "timeline.html#onion-skin"),
         ("Onion Skin!", "timeline.html#onion-skin"),
-        ("export gif", "getting-started.html#export-a-gif-or-a-video"),
+        ("export gif", "getting-started.html#export-a-gif"),
         ("motion editor", "tweens.html#the-motion-editor"),
         ("pen", "drawing.html#the-pen"),
         ("how do I add a camera", "masks-guides-camera-bones.html#adding-a-camera"),

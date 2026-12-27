@@ -28,20 +28,18 @@ the panels, tools and shortcuts you know to trents ads', and lists what works di
 
 ## Sharing your work
 
-12. [Exporting and Publish](exporting-and-publish.md): pictures, GIFs, animated PNG and WebP, video, HTML and Publish Settings.
+12. [Exporting and Publish](exporting-and-publish.md): pictures, GIFs, animated PNG and WebP, HTML and Publish Settings.
 13. [Opening Animate files](opening-animate-files.md): what comes across from `.fla`, XFL and Lottie files, and what trents ads tells you about the rest.
 
 ## Making trents ads yours
 
 14. [Preferences, shortcuts, accessibility and languages](preferences-shortcuts-accessibility.md).
-15. [Plug-ins](plugins.md): add commands safely.
-16. [Saved commands](saved-commands.md): keep steps from the History panel and run them again on any selection.
 
 ## Help
 
-17. [Using this guide](using-this-guide.md): searching it, and help for whatever you are working on (**F1**).
-18. [Troubleshooting and FAQ](troubleshooting-and-faq.md).
-19. [Coming from Animate](coming-from-animate.md).
+15. [Using this guide](using-this-guide.md): searching it, and help for whatever you are working on (**F1**).
+16. [Troubleshooting and FAQ](troubleshooting-and-faq.md).
+17. [Coming from Animate](coming-from-animate.md).
 
 ## Reference
 

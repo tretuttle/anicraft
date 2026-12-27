@@ -141,7 +141,7 @@ pub fn clear_picks(app: &mut App) {
 /// Opens Save As Command for the picked steps.
 pub fn open_save(app: &mut App) {
     if folder(app).is_none() {
-        app.status_err(tr!("Saved commands are kept in a folder on your computer: save them in the desktop app."));
+        app.status_err(crate::i18n::t(crate::platform::unavailable("macro.save").unwrap_or(tr_noop!("There is no settings folder to keep saved commands in on this system"))));
         return;
     }
     let picked = picked(app);

@@ -308,7 +308,7 @@ fn settings(app: &mut App, ui: &mut egui::Ui) {
         ui.vertical(|ui| {
             ui.set_width(190.0);
             ui.label(text(Type::Heading, tr!("Formats")));
-            for f in PublishFormat::ALL {
+            for f in PublishFormat::ALL.into_iter().filter(|f| *f != PublishFormat::Video || crate::platform::offered("file.export_video")) {
                 let mut on = app.s.doc.publish.target(f).0;
                 ui.horizontal(|ui| {
                     if crate::theme::checkbox(ui, &mut on, "").named(&tr!("Publish {format}", format = label(f))).changed() {
@@ -374,6 +374,7 @@ fn output_row(app: &mut App, ui: &mut egui::Ui, f: PublishFormat) {
     }
     let note = match (&checked, &base) {
         (Err(e), _) => text(Type::Caption, crate::i18n::t_dyn(e)).color(T.error),
+        (Ok(rel), Ok(_)) if crate::platform::shown_in_browser() => text(Type::Path, rel.display().to_string()).color(T.text_dim),
         (Ok(rel), Ok((dir, _))) => text(Type::Path, dir.join(rel).display().to_string()).color(T.text_dim),
         (Ok(rel), Err(_)) => text(Type::Caption, tr!("{path}, beside the document once it is saved", path = rel.display().to_string())),
     };
@@ -679,7 +680,7 @@ fn footer(app: &mut App, ui: &mut egui::Ui) {
     let on = app.s.doc.publish.enabled().len();
     ui.horizontal(|ui| {
         let where_ = match publish::base(app.s.path.as_deref()) {
-            Ok((dir, _)) if crate::platform::WEB => {
+            Ok((dir, _)) if crate::platform::shown_in_browser() => {
                 let _ = dir;
                 tr!("Files go to your downloads (several as one ZIP).").to_string()
             }

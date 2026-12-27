@@ -1,6 +1,6 @@
 # Opening Animate files
 
-trents ads opens documents made in Adobe Animate, both `.fla` files and XFL folders, and brings
+trents ads opens documents made in Adobe Animate, `.fla` files, and brings
 across as much as it can as artwork you can keep editing. Anything it can't bring across is
 listed for you, never silently dropped.
 
@@ -11,23 +11,18 @@ structure and from observation. On a Mac, read **⌘** wherever this chapter say
 ## Opening a file
 
 1. Choose **File › Open…** (**Ctrl+O**, **⌘O** on macOS).
-2. Pick a `.fla` file, or the `.xfl` file inside an XFL folder.
+2. Pick a `.fla` file.
 3. trents ads opens it as a new document named after the file, and the status bar says what came
    across and what didn't.
 
 Other ways in:
 
-* **Drop** a `.fla`, an `.xfl` file or an XFL folder onto trents ads' window.
+* **Drop** a `.fla` onto the studio.
 * **File › Open Recent** reopens Animate files you opened before.
-* On **macOS**, double-click a `.fla` or `.xfl` in Finder, drop it on trents ads' Dock icon, or
-  use Open With › trents ads.
-* On **Windows** and **Linux**, the installers list trents ads under "Open with" for FLA and XFL
-  files, without changing your default app.
 
 If the document you have open has unsaved changes, trents ads asks first.
 
-In the web version, open the `.fla`: a browser can hand over files but not folders, so an XFL
-folder can't be opened there.
+For an XFL document, open its `.fla`: a browser hands over files, not folders.
 
 ## Saving: your Animate file is never touched
 
@@ -132,7 +127,7 @@ These come across, but look a little different from Animate, and the report coun
 
 ## Fonts
 
-Text is laid out with the fonts on your computer. If a font the document uses isn't there,
+Text is laid out with the studio's own fonts. If the document uses another font,
 trents ads draws that text in a fallback font and names the missing fonts in the report, for
 example "Fonts not on this computer, drawn in Arial: Futura." Install the font and open the file
 again to see the text as designed.

@@ -9,16 +9,24 @@ use anicraft_engine::{CommandSpec, commands};
 // English keys (the registry's menu paths start with them), translated where they are drawn.
 pub(crate) const TOP_MENUS: [&str; 9] = [tr_noop!("File"), tr_noop!("Edit"), tr_noop!("View"), tr_noop!("Insert"), tr_noop!("Modify"), tr_noop!("Commands"), tr_noop!("Control"), tr_noop!("Window"), tr_noop!("Help")];
 
-pub fn bar(app: &mut App, ui: &mut egui::Ui) {
+/// The top menus with something in them on `os`: one whose commands `os` can't run is left out.
+pub(crate) fn top_menus_on(os: Os) -> Vec<&'static str> {
     let cmds = commands();
+    let under = |c: &CommandSpec, top: &str| c.menu.split('/').next() == Some(top);
+    TOP_MENUS.into_iter().filter(|top| !cmds.iter().any(|c| under(c, top)) || cmds.iter().any(|c| under(c, top) && platform::unavailable_on(os, c.id).is_none())).collect()
+}
+
+pub fn bar(app: &mut App, ui: &mut egui::Ui) {
+    let cmds: Vec<CommandSpec> = commands().into_iter().filter(|c| platform::offered(c.id)).collect();
+    let menus = top_menus_on(platform::shown_os());
     let ctx = ui.ctx().clone();
     let labels = top_labels();
     let keys = access_keys(&labels.iter().map(String::as_str).collect::<Vec<_>>());
     app.menu_keys.before(&ctx);
     let underline = app.menu_keys.show_keys;
-    let mut tops = Vec::with_capacity(TOP_MENUS.len());
+    let mut tops = Vec::with_capacity(menus.len());
     // Every title in the bar and where it is, for opening on hover (#455).
-    let mut titles: Vec<(egui::Id, egui::Rect)> = Vec::with_capacity(TOP_MENUS.len() + 1);
+    let mut titles: Vec<(egui::Id, egui::Rect)> = Vec::with_capacity(menus.len() + 1);
     egui::MenuBar::new().ui(ui, |ui| {
         // Keep platform-specific spacing here if the menu row ever shares the title bar again.
         ui.add_space(platform::menu_inset());
@@ -41,7 +49,7 @@ pub fn bar(app: &mut App, ui: &mut egui::Ui) {
             titles.push((r.response.id, r.response.rect));
         }
         // Windows and Linux: no name before the menus; the window title already shows it.
-        for ((top, label), key) in TOP_MENUS.into_iter().zip(&labels).zip(&keys) {
+        for ((top, label), key) in menus.into_iter().zip(&labels).zip(&keys) {
             let title = if underline { egui::WidgetText::from(crate::theme::access_key_label(label, key.map(|(i, _)| i))) } else { egui::WidgetText::from(label.as_str()) };
             let r = ui.menu_button(title, |ui| {
                 ui.set_min_width(230.0);
@@ -68,7 +76,7 @@ pub fn bar(app: &mut App, ui: &mut egui::Ui) {
 
 /// The top menus' titles in the interface language.
 fn top_labels() -> Vec<String> {
-    TOP_MENUS.iter().map(|t| crate::i18n::t(t).to_string()).collect()
+    top_menus_on(platform::shown_os()).into_iter().map(|t| crate::i18n::t(t).to_string()).collect()
 }
 
 /// The keys that open the top menus with Alt, in the interface language.
@@ -562,9 +570,7 @@ fn labeled_item(app: &mut App, ui: &mut egui::Ui, spec: &CommandSpec, label: Str
         None => label,
     };
     let button = egui::Button::new(label).shortcut_text(text(Type::Key, platform::shortcut_label(app.keymap.primary(spec.id).unwrap_or(""))));
-    // What this build can't do stays in its usual place, dimmed, saying why (the web build).
-    let missing = platform::unavailable(spec.id);
-    let r = ui.add_enabled(enabled(app, spec.id) && missing.is_none(), button);
+    let r = ui.add_enabled(enabled(app, spec.id), button);
     // A setting is a check item to a screen reader too: its name without the tick drawn for
     // the eye, and whether it is on (every toggling command, not one of them).
     if let Some(on) = on {
@@ -578,10 +584,6 @@ fn labeled_item(app: &mut App, ui: &mut egui::Ui, spec: &CommandSpec, label: Str
             }
         });
     }
-    let r = match missing {
-        Some(why) => r.on_disabled_hover_text(crate::i18n::t(why)),
-        None => r,
-    };
     if r.clicked() {
         pressed(ui);
         app.invoke(spec.id);
@@ -887,7 +889,6 @@ pub(crate) fn menu_contents(app: &mut App, ui: &mut egui::Ui, top: &str, cmds: &
             if ui_item(ui, tr!("About trents ads"), "", None) {
                 app.show_about = true;
             }
-            ui.label(text(Type::Caption, trn!("{n} command is scriptable with anicraft-cli", "{n} commands are scriptable with anicraft-cli", cmds.len())));
         }
         _ => {}
     }

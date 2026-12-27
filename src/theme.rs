@@ -991,10 +991,10 @@ mod georgian_face_tests {
 /// Which typefaces are active (for About and diagnostics), in the interface language.
 pub fn font_summary() -> String {
     match (craft_fonts::UI_FONT, craft_fonts::MONO_FONT) {
-        (Some(_), Some(_)) => tr!("Inter + JetBrains Mono (craft-fonts, {size} KB)", size = craft_fonts::CRAFT_FONT_BYTES / 1024),
-        (Some(_), None) => tr!("Inter + Hack (fallback)").into(),
-        (None, Some(_)) => tr!("Ubuntu (fallback) + JetBrains Mono").into(),
-        (None, None) => tr!("Ubuntu + Hack (built-in defaults; build with CRAFT_FONTS_DIR for Inter + JetBrains Mono)").into(),
+        (Some(_), Some(_)) => "Inter + JetBrains Mono".into(),
+        (Some(_), None) => "Inter + Hack".into(),
+        (None, Some(_)) => "Ubuntu + JetBrains Mono".into(),
+        (None, None) => "Ubuntu + Hack".into(),
     }
 }
 

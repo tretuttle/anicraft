@@ -35,6 +35,8 @@ SHOTS=(
   "data-table datatable"
 )
 mkdir -p "$OUT"
+# The studio runs in a browser, so its pictures show what a browser offers.
+export ANICRAFT_SHOW_AS_WEB=1
 for row in "${SHOTS[@]}"; do
   read -r name state <<<"$row"
   [[ -z "$ONLY" || "$name" == *"$ONLY"* ]] || continue

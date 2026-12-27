@@ -678,10 +678,8 @@ Pasted merge-drawing shapes stay whole and selected on top of the drawing, as in
 them where you want them. They join the drawing under them when you deselect them or let go
 after a move, and **Undo** takes the paste back in one step.
 
-**Paste** also takes a picture copied in another app, such as a paint program or a screenshot:
-it lands in the middle of the view as a bitmap, and in the Library. trents ads pastes whichever
-was copied last, its own artwork or the picture. (Desktop app only; drawings copied as vectors
-in other apps are not read: export them as SVG and import or drop the file.)
+To bring in a picture from another program, save it as PNG, JPEG or SVG and import or drop the
+file.
 
 ### Stacking order
 

@@ -361,7 +361,7 @@ impl Output for Device {
 
     #[cfg(not(sound_output))]
     fn open(&mut self, _: &Arc<Mutex<Shared>>, _: &Arc<AtomicBool>) -> Result<(Box<dyn Any>, u32), String> {
-        Err(if cfg!(target_arch = "wasm32") { tr!("the web version of trents ads has no sound output").into() } else { tr!("this build of trents ads has no sound output").into() })
+        Err(tr!("there is no sound output here").into())
     }
 
     fn now(&self) -> f64 {

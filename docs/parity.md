@@ -509,7 +509,7 @@ The **Headless** column at the end of each table says whether `anicraft-cli` and
 |---|---|---|---|
 | Scripting the app (the reference app's JavaScript API) | **partial** | Every command runs from the CLI, JSON-lines `serve`, MCP and the live control port ([ADR 0104](adr/0104-live-control-port.md), [ADR 0124](adr/0124-automation-roots.md)); the reference app's own script files don't run (see below). |
 | Running the reference app's script files (`.jsfl`) | **won't do** | Its API is the app's object model. Plug-ins and saved commands are our route. |
-| Commands menu: save steps from History, run them again | **done** | [ADR 0097](adr/0097-command-macros.md); [saved commands](guide/saved-commands.md). |
+| Commands menu: save steps from History, run them again | **done** | [ADR 0097](adr/0097-command-macros.md). |
 | Extensions and custom panels | **partial** | WebAssembly plug-ins add commands, eases and export formats ([ADR 0017](adr/0017-wasm-plugins.md)); they can't draw panels yet (P-051). |
 | Custom tools written by users | **missing** | P-051. |
 | Headless rendering and export | **ours** | `anicraft-cli`; [working headless](working-headless.md). |

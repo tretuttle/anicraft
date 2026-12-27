@@ -12,17 +12,11 @@ Background**, which never makes the window wait. **Auto** is the best balance fo
 
 ## Fonts look different or are missing
 
-* **Fonts on your computer** can't be seen from a web page, so text uses the built-in faces.
+* Text uses the fonts that come with trents ads, not the ones installed on your computer.
 * **Text in your animation** is stored in the document as outlines, so it looks the same
   everywhere.
 * **Animate files** that use another font open with a close substitute, and the import report
   names the missing family. See [Opening Animate files](opening-animate-files.md).
-
-## Video
-
-Video export and video import need a desktop program. Export an animated GIF, animated PNG or
-WebP, a PNG sequence or an HTML page instead. See
-[Exporting and Publish](exporting-and-publish.md).
 
 ## The tab closed unexpectedly
 
@@ -48,8 +42,9 @@ site, on this computer. Clearing the site's data removes them, so save documents
 | Not available | What to do |
 |---|---|
 | Video export | Export a GIF, animated PNG or WebP, a PNG sequence or an HTML page. |
-| Installing plug-ins and saving your own templates | Use the built-in templates, or save a document and open it again. |
-| Fonts on your computer | Text uses the built-in faces. |
+| Video import | Import the frames as PNG images. |
+| Templates of your own | Use the built-in templates, or save a document and open it again. |
+| Fonts installed on your computer | Text uses the fonts that come with trents ads. |
 | XFL folders | Open the `.fla` instead. |
 
 Saving and exporting download the file, usually to your Downloads folder. A PNG or SVG
@@ -74,7 +69,7 @@ you make are yours.
 
 ### Can it open my `.fla` files?
 
-Yes: `.fla`, `.xfl` and XFL folders, with layers, keyframes, classic and shape tweens, symbols,
+Yes, with layers, keyframes, classic and shape tweens, symbols,
 bitmaps, text, sounds, masks, filters and more. Anything that doesn't come across is listed in
 a report after opening. Motion tweens from Animate files are not imported. See
 [Opening Animate files](opening-animate-files.md).
@@ -88,7 +83,7 @@ original.
 ### Can it export SWF?
 
 No. trents ads doesn't export SWF, and browsers no longer play it anyway. For the web, use **File › Export › Export HTML Canvas…**, which plays your movie, buttons and
-scripts in any browser. trents ads also exports video (with ffmpeg), animated GIF, animated PNG and
+scripts in any browser. trents ads also exports animated GIF, animated PNG and
 WebP, Lottie, sprite sheets, SVG and PNG frames and sequences, and audio as WAV.
 
 ### Does ActionScript work?

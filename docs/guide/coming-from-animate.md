@@ -29,7 +29,7 @@ Animator and Designer, plus your own saved workspaces and Reset.
 | Movie Explorer (**Alt+F3**) | Same key; a tab next to the Library (**Window › Movie Explorer**). |
 | Output | The Output panel inside Test Movie, and **Window › Output**, which keeps the last run's lines. |
 | Align | The Align panel on the right, and **Modify › Align**. |
-| History | The History panel on the right. Ctrl+click steps, then Save As Command… ([saved commands](saved-commands.md)). |
+| History | The History panel on the right. Click a step to go back to it. |
 | Color and Swatches | **Window › Colour** (stroke and fill, Swap, Black and White). Click the Fill or Stroke squares in the Tools panel, the Colour panel, or any colour swatch in Properties: web-safe swatches, a mixer, a hex field and an alpha. A solid fill's alpha is its own (0% is a clear fill, which is not the same as no fill). The fill's picker also sets its type (None, Solid, Linear, Radial, Bitmap) and a gradient's stops, each with its own alpha, overflow and Linear RGB, like the Color panel. **Window › Swatches** keeps the document's colours and gradients (click applies to the active stroke or fill, drag to reorder, import and export swatch files and GIMP `.gpl` palettes; not Adobe `.aco`/`.ase`/`.clr`). |
 | Transform and Info | Position, scale and rotation rows in Properties, and the Free Transform tool. |
 | Scene | The scene menu at the top left of the stage, **Insert › New Scene** and **Modify › Scene**. |
@@ -122,7 +122,7 @@ Deco and the Spray Brush. More on the tools in [Drawing](drawing.md); Asset Warp
 | Hide and show panels | **F4** | Window › Hide Panels |
 | Snap to objects | **Ctrl+Shift+/** | View › Snapping › Snap to Objects |
 | Zoom in and out | **Ctrl+=**, **Ctrl+-** | View |
-| Preferences (Windows and Linux) | **Ctrl+U** | Edit › Preferences… |
+| Preferences | **Ctrl+U** | Edit › Preferences… |
 | Help | **F1** | Help › Help for This (the guide at the section for what you are pointing at) |
 | Keyboard Shortcuts | **Ctrl+Alt+Shift+K** | Edit › Keyboard Shortcuts |
 
@@ -195,14 +195,14 @@ ActionScript 1.0 and 2.0, and scripts placed on instances. See [Interactivity](i
 
 ### Files, Test Movie and publishing
 
-* trents ads saves `.anicraft` documents, an open, documented format. It **opens** `.fla`, `.xfl`
-  and XFL folders, as new documents named after the file, but can't save back to them. See
+* trents ads saves `.anicraft` documents, an open, documented format. It **opens** `.fla`
+  files, as new documents named after the file, but can't save back to them. See
   [Opening Animate files](opening-animate-files.md).
 * There is **no SWF** export. For the web, **Export HTML Canvas** writes one page that plays the
-  movie, buttons and scripts in any browser. Video (with your own ffmpeg), GIF, animated PNG and
+  movie, buttons and scripts in any browser. GIF, animated PNG and
   WebP, Lottie, sprite sheets, SVG and PNG are there too, and **File › Publish** writes all the
   formats you choose at once. See [Exporting and publishing](exporting-and-publish.md).
-* **Test Movie** (**Ctrl+Enter**) opens in its own window with an Output panel; **Esc** closes it.
+* **Test Movie** (**Ctrl+Enter**) opens in a floating window with an Output panel; **Esc** closes it.
 
 ## More that works as in Animate
 

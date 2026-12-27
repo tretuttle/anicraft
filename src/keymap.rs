@@ -169,7 +169,7 @@ pub fn set_macros<'a>(names: impl IntoIterator<Item = &'a str>) {
 pub fn actions() -> Vec<Action> {
     let mut v: Vec<Action> = commands()
         .into_iter()
-        .filter(|c| !c.menu.is_empty() || c.shortcut.is_some())
+        .filter(|c| (!c.menu.is_empty() || c.shortcut.is_some()) && crate::platform::offered(c.id))
         .map(|c| Action {
             id: c.id,
             label: c.label,

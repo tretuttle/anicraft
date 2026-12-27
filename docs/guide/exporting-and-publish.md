@@ -1,6 +1,6 @@
 # Exporting and Publish
 
-Get your animation out of trents ads: as pictures, animated images, video, a web page, Lottie, a
+Get your animation out of trents ads: as pictures, animated images, a web page, Lottie, a
 sprite sheet or a soundtrack. Export one format at a time from **File › Export**, or set up
 several once in **Publish Settings** and write them all with one key.
 
@@ -18,7 +18,6 @@ On a Mac, read **⌘** wherever this chapter says **Ctrl** (so **Ctrl+Shift+F12*
 | Animated GIF | **Export Animated GIF…** | Short loops anywhere; 256 colours |
 | Animated PNG | **Export Animated PNG…** | Full colour and real transparency, for the web and chat apps |
 | Animated WebP | **Export Animated WebP…** | Like animated PNG, lossless and usually smaller |
-| Video | **Export Video…** | WebM or MP4, made by ffmpeg installed on your computer |
 | Sprite sheet | **Export Sprite Sheet…** | Frames in a grid on one PNG plus a JSON frame map, for game engines |
 | Lottie | **Export Lottie Animation…** | A JSON animation for websites and apps |
 | HTML canvas | **Export HTML Canvas…** | One web page that plays the movie, buttons and scripts included |
@@ -26,7 +25,7 @@ On a Mac, read **⌘** wherever this chapter says **Ctrl** (so **Ctrl+Shift+F12*
 | Static JPEG | **Export Frame as JPEG…** | A still that fits a weight limit: backups and page skins |
 | Audio | **Export Audio…** | The soundtrack as a WAV file |
 
-The picture exports (PNG, sequences, GIF, animated PNG and WebP, video and sprite sheets) draw
+The picture exports (PNG, sequences, GIF, animated PNG and WebP, and sprite sheets) draw
 exactly what the stage shows: tweens, masks, filters, blend modes, colour effects, text and the
 camera included. SVG, Lottie and HTML canvas come very close, and say what they can't write.
 Guide layers never export, and layers shown as outlines on the stage export as normal artwork.
@@ -34,8 +33,8 @@ Guide layers never export, and layers shown as outlines on the stage export as n
 ## Exporting one format
 
 1. Choose the item from **File › Export**.
-2. Pick where to save it. For **Export PNG Sequence…** you pick a folder.
-3. trents ads exports and the status bar says where the file went, with its size.
+2. Give it a name. For **Export PNG Sequence…** the name is the folder's.
+3. trents ads exports, the file downloads, and the status bar says its name and size.
 
 File › Export uses the usual settings: the whole movie, every scene in order, at 100 %, and the
 current frame for PNG and SVG stills. To choose frames, scale, looping or a background, use
@@ -65,23 +64,6 @@ exported frames of its kind.
   transparent by default; turn on **Stage colour as background** if you want the stage colour
   behind. Choose **Loop forever**, or a number of plays. Frames that repeat are stored once and
   shown longer, so holds and small motions cost little. WebP is lossless.
-
-### Video
-
-trents ads makes video with **ffmpeg**, a free program you install yourself from ffmpeg.org.
-trents ads doesn't bundle a video encoder.
-
-* End the file name in `.webm` for **WebM** (VP9, royalty-free; the default) or `.mp4` for
-  **MP4** (H.264, if your ffmpeg has that encoder).
-* The soundtrack goes in too: Opus in WebM, AAC in MP4. Turn off **Include sound** in Publish
-  Settings for a silent video.
-* trents ads finds ffmpeg on your system path. To use another copy, set the `ANICRAFT_FFMPEG`
-  environment variable to its location. If ffmpeg can't be found, trents ads says how to get it.
-* Odd sizes are padded to even ones, which most video formats need.
-* Button sounds stay out of the soundtrack.
-* Video exports need permission to create a temporary file beside the target. On success they
-  replace the destination entry rather than write through it. A failed or cancelled export leaves
-  an existing file in place; after an interrupted export a leftover `.anicraft-video-…` file can remain.
 
 ### Sprite sheet
 
@@ -133,8 +115,7 @@ a server or send it as one file.
   every blend mode look as they do in trents ads. A filtered symbol that doesn't change is filtered
   once; large filtered symbols that change every frame can slow the page down, as in any
   browser movie, so keep animated filters small.
-* Plug-in frame scripts are left out of the page, and 9-slice symbols are scaled as a whole. The
-  status bar lists what was left out.
+* 9-slice symbols are scaled as a whole. The status bar lists what was left out.
 
 ### Ad ZIP
 
@@ -178,7 +159,6 @@ work. Your choices are saved in the document, and every change can be undone.
 | HTML canvas | Page title, Include sounds, Scale to the browser window |
 | Animated GIF | Frames, Scale, Loop |
 | Animated PNG, Animated WebP | Frames, Scale, Playback (Loop forever or a number of plays), Stage colour as background |
-| Video | Frames, Scale, Include sound |
 | Lottie | Frames, Stage colour as background |
 | Sprite sheet | Frames, Scale, Columns, Padding, Stage colour as background |
 | PNG sequence | Frames, Scale, Stage colour as background |
@@ -207,7 +187,7 @@ content column, and the rails that are safe at 1280, 1440 and 1600 px wide windo
 
 Output names are relative to the folder your document is saved in, and `{name}` stands for the
 document's name. The defaults are `{name}.html`, `{name}.gif`, `{name}_animated.png`,
-`{name}.webp`, `{name}.webm`, `{name}.json`, `{name}_sheet.png`, `{name}_frames` (a folder),
+`{name}.webp`, `{name}.json`, `{name}_sheet.png`, `{name}_frames` (a folder),
 `{name}.png`, `{name}.svg`, `{name}.wav`, `{name}_{size}.zip` and `{name}_{size}.jpg`. **Default** puts a format's usual name back.
 
 * You can put outputs in folders below the document's, for example `web/{name}.html`.
@@ -240,16 +220,15 @@ Settings.
 3. The formats publish in the background, so you can keep working. A window shows each format's
    progress, with **Cancel**.
 4. When it finishes, the **Publish report** lists, for each format, what it wrote, what it
-   skipped and why (video in a browser, audio with no sounds), what it left out, or why it
+   skipped and why (audio with no sounds), what it left out, or why it
    failed.
 
 One failing format doesn't stop the others.
 
-## In the web version
+## Where the files go
 
 Exports and Publish download their files. Publish sends several files as one ZIP named after
-the document. Video export isn't available in a browser, because it needs ffmpeg; export a GIF,
-animated PNG or WebP, a PNG sequence or an HTML page instead. A PNG or SVG sequence, like any
+the document. A PNG or SVG sequence, like any
 export of several files, downloads as one ZIP named after its folder (`frames.zip`); a single
 frame downloads as the picture itself.
 

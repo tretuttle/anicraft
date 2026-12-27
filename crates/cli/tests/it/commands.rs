@@ -236,7 +236,7 @@ fn guide_writes_the_book_and_searches_it() {
     assert!(out.contains("timeline.html#onion-skin"), "{out}");
     let json: Value = serde_json::from_str(&ok(&["guide", "search", "export", "gif", "--json", "yes", "--limit", "3"])).unwrap();
     let list = json.as_array().unwrap();
-    assert!(list.len() <= 3 && list[0]["url"] == "getting-started.html#export-a-gif-or-a-video", "{json}");
+    assert!(list.len() <= 3 && list[0]["url"] == "getting-started.html#export-a-gif", "{json}");
     let bare: Value = serde_json::from_str(&ok(&["guide", "search", "export", "gif", "--json"])).unwrap();
     assert!(bare.is_array());
     assert!(ok(&["guide", "search", "zzzzqqq"]).starts_with("nothing in the user guide matches"));

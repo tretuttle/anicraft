@@ -245,7 +245,7 @@ anicraft-cli exec --sample plugin.run '{"id":"org.anicraft.star-field","params":
     --plugins my-plugins --save stars.anicraft
 ```
 
-See [Plug-ins](guide/plugins.md).
+See [Plug-ins](plugins.md).
 
 ## A live session: serve
 

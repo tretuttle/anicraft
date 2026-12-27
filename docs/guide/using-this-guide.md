@@ -1,7 +1,6 @@
 # Using this guide
 
-This guide comes with trents ads and matches the version you have. It opens in your web browser and
-works without an internet connection. This chapter shows how to find things in it quickly: by
+This chapter shows how to find things in it quickly: by
 searching, and by asking trents ads for help on whatever you are working on.
 
 On macOS, read **⌘** wherever this chapter says **Ctrl**.

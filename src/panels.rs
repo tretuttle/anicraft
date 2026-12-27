@@ -801,8 +801,10 @@ pub(crate) fn history(app: &mut App, ui: &mut egui::Ui) {
     // (step, toggle, range)
     let mut pick: Option<(usize, bool, bool)> = None;
     let mut save = false;
-    let footer = crate::theme::TARGET + 8.0;
-    let tip = tr!("Click to go back to this step · Ctrl+click picks it for Save As Command, Shift+click a range");
+    // Picking steps is for saved commands, which need a folder to live in.
+    let picks = crate::platform::offered("macro.save");
+    let footer = if picks { crate::theme::TARGET + 8.0 } else { 0.0 };
+    let tip = if picks { tr!("Click to go back to this step · Ctrl+click picks it for Save As Command, Shift+click a range") } else { tr!("Click to go back to this step") };
     egui::ScrollArea::vertical().id_salt("history").max_height((ui.available_height() - footer).max(crate::theme::TARGET)).auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
         let base = if evicted > 0 { tr!("… older steps freed (memory budget)") } else { tr!("Opened document") };
         if ui.selectable_label(past.is_empty() && picked.is_empty(), text(Type::Body, base).color(if evicted > 0 { T.text_faint } else { T.text_dim })).clicked() {
@@ -819,11 +821,14 @@ pub(crate) fn history(app: &mut App, ui: &mut egui::Ui) {
             let r = ui.selectable_label(if picked.is_empty() { current } else { on }, t).on_hover_text(tip);
             if r.clicked() {
                 let m = ui.input(|i| i.modifiers);
-                if m.command || m.shift {
+                if picks && (m.command || m.shift) {
                     pick = Some((i, m.command, m.shift));
                 } else {
                     target = Some(i + 1);
                 }
+            }
+            if !picks {
+                continue;
             }
             r.context_menu(|ui| {
                 if ui.button(if on { tr!("Unpick Step") } else { tr!("Pick for Save As Command") }).clicked() {
@@ -840,6 +845,7 @@ pub(crate) fn history(app: &mut App, ui: &mut egui::Ui) {
             });
         }
     });
+    if picks {
     ui.horizontal_wrapped(|ui| {
         ui.set_min_height(crate::theme::TARGET);
         if picked.is_empty() {
@@ -854,6 +860,7 @@ pub(crate) fn history(app: &mut App, ui: &mut egui::Ui) {
             }
         }
     });
+    }
     if let Some((i, toggle, range)) = pick {
         crate::macros_ui::pick(app, i, toggle, range);
     }

@@ -293,7 +293,7 @@ Symbols can hold sounds on their own keyframes, just as the main timeline does:
   pointer goes over the button, and one on the **Down** frame when it's pressed.
 
 Volumes multiply down through nested symbols. Sounds inside symbols play in playback, in Test
-Movie and in exports, but button sounds stay out of the soundtrack in audio and video exports.
+Movie and in exports, but button sounds stay out of the soundtrack in audio exports.
 See [Images and sound](images-and-sound.md) for sync, looping and effects.
 
 ## 9-slice scaling

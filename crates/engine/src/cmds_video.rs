@@ -61,7 +61,7 @@ fn file_stem(path: &Path) -> String {
 pub(crate) fn request(s: &Session, p: &Value) -> Result<Request> {
     let path = PathBuf::from(str_req(p, "path")?);
     if crate::vfs::in_memory() {
-        return Err(EngineError::State("importing video runs ffmpeg, which can't run in a web browser: use the desktop app, or import the frames as PNG images".into()));
+        return Err(EngineError::State("video isn't available here: import the frames as PNG images".into()));
     }
     let reference = match opt_str(p, "mode")? {
         None | Some("frames") => false,

@@ -332,8 +332,7 @@ backwards. Select the frames to reverse; with no frames selected, the whole laye
 **Modify › Timeline › Convert to Frame-by-Frame Animation** turns the tween at the playhead
 (or every tween your selected frames touch) into keyframes, one per frame, each holding what
 that frame showed. It works on classic, shape and motion tweens and on tweened armature poses.
-Use it when you want to redraw a tween by hand. From the command line, `every` makes a
-keyframe every second or third frame instead ("on twos", "on threes").
+Use it when you want to redraw a tween by hand.
 
 ### Distribute to Keyframes
 

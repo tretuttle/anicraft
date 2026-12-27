@@ -7,14 +7,13 @@ On macOS, press ⌘ where this guide says Ctrl, and ⌥ where it says Alt.
 
 ## Preferences
 
-Open Preferences with **Edit › Preferences…** (**Ctrl+U**) on Windows and Linux. On macOS the
-window is called Settings and lives in the application menu: **trents ads › Settings…** (**⌘,**,
-and **⌘U** works too).
+Open Preferences with **Edit › Preferences…** (**Ctrl+U**) on Windows and Linux. On macOS
+press **⌘U** or **⌘,**.
 
 There is no OK button. Every change shows at once, and **Esc** closes the window. The line at the
-bottom says which system you are on and where your settings are kept.
+bottom says where your settings are kept.
 
-![The Preferences window with its Appearance, Stage, Timeline, Test Movie, Files and Safety sections](images/preferences.png)
+![The Preferences window with its Appearance and Stage sections](images/preferences.png)
 
 ### Appearance
 
@@ -24,9 +23,8 @@ bottom says which system you are on and where your settings are kept.
   your computer asks for more contrast), **Dark (Graphite)**, **Follow system**, **Light** or **High contrast**.
   Follow system is light or dark as your computer's apps are, and switches to High
   contrast while your computer asks for more contrast; it changes within a few seconds of your
-  system, without a restart. The note under it says what your system is set to right now. A theme
+  system, without a reload. The note under it says what your system is set to right now. A theme
   you pick by hand stays whatever the system says, and every theme applies as soon as you click it.
-  Themes you made or downloaded are listed under these: see [Themes of your own](#themes-of-your-own).
   * **Dark (trents ads)**: charcoal panels with coral and amber.
   * **Dark (Graphite)**: graphite panels, with colour where it means something.
   * **Light**: light grey panels and near-black text, for bright rooms and for eyes that find dark
@@ -34,80 +32,8 @@ bottom says which system you are on and where your settings are kept.
     tweens, amber shape tweens, sky-blue motion tweens) in deeper tones that stand out on light
     grey.
   * **High contrast**: see [High contrast](#high-contrast) below.
-* **Interface font** and **Data font**: the bundled typefaces, or any font installed on your
-  computer. The data font shows numbers, timecode, rulers and shortcuts, so only monospaced
-  families are listed for it. The **Preview** row shows both.
 * **Interface scale**: from 75 % to 200 %, on top of your system's display scaling. The new size
   applies when you let go of the slider.
-
-### Themes of your own
-
-A theme is a small text file that gives colours to the interface's **roles**: the panels, the
-text, the accent, the timeline's blocks and so on. You don't need to rebuild anything: put the
-file in the themes folder and pick it.
-
-1. Open **Preferences › Appearance › Theme** and click **Export Current Theme**. trents ads writes
-   the look you are using, every colour of it, to `my-theme.json` in the themes folder and lists
-   it under the built-in themes.
-2. Click **Open Themes Folder** and open the file in any text editor. Change some colours, and
-   give it a name.
-3. Click **Reload**. The list is read again, and if your theme is the one in use, the whole
-   interface redraws with the new colours at once.
-
-A theme only needs the colours it changes. This one is complete:
-
-```json
-{
-  "anicraft_theme": 1,
-  "name": "Ember",
-  "author": "Your name",
-  "base": "dark",
-  "colors": {
-    "chrome": "#1a1418",
-    "panel": "#221a20",
-    "panel_alt": "#2a2028",
-    "header": "#352833",
-    "hover": "#453441",
-    "active": "#5a4354",
-    "field": "#150f13",
-    "border": "#44333f",
-    "text": "#f2e9ee",
-    "text_dim": "#c2b1bb",
-    "text_faint": "#a8959f",
-    "icon": "#c9b6c0",
-    "icon_accent": "#d6336c59",
-    "accent": "#d6336c",
-    "accent_end": "#f08c2e",
-    "accent_dim": "#5a1f38",
-    "accent_text": "#ff8fb3"
-  }
-}
-```
-
-* `anicraft_theme` is always `1`.
-* `base` is `dark`, `light` or `high-contrast`: the built-in theme yours starts from. Every
-  colour you leave out keeps that theme's value. Use `light` when your text is darker than your
-  panels.
-* `colors` gives each role a colour as `#rrggbb`. An exported theme lists every role there is;
-  the names say what they colour (`panel`, `text`, `accent`, `span` for a timeline span holding
-  artwork, `tween`, `playhead`, `onion_past`…).
-* **`icon_accent`** fills the closed shapes of the icons with a second colour, under their
-  outlines. Add two more digits for how solid it is (`59` is about a third), so the outline stays
-  clear. Leave it out for plain outline icons.
-* **`accent_end`** turns the thin accent bars (beside panel titles, under the active tab) into a
-  gradient from `accent` to this colour. Leave it out for a flat bar.
-
-**A theme that would be hard to read is not used.** trents ads measures the contrast of each pair
-of colours it draws together. Text needs 4.5:1 against what it sits on, and icons and the focus
-ring need 3:1 (WCAG AA). A theme that falls short stays in the list, greyed out, with a line that
-says which colours to change, for example *"text_dim on panel has a contrast of 2.47:1; it needs
-4.5:1"*. The same happens for a mistyped role name or a colour that isn't written as `#rrggbb`: the
-theme is refused whole, never applied in part. If the theme you are using stops passing after an
-edit, trents ads shows the built-in theme it is based on until you mend the file and click
-**Reload**.
-
-The themes folder is `themes` in the settings folder shown at the bottom of Preferences (in a
-portable copy, `data/themes` beside the app). The browser version has the built-in themes only.
 
 ### Stage
 
@@ -118,11 +44,8 @@ portable copy, `data/themes` beside the app). The browser version has the built-
     scenes can stutter.
   * **Background**: always drawn off to the side. The window never waits, but the picture can
     trail by a frame.
-* **Renderer**: **Graphics card (GPU)**, the default, or **CPU (reference)**. The picture is the
-  same either way. The note below says which graphics card is drawing, or why the CPU took over.
-  Exports always use the CPU renderer.
 
-Both settings are also in **View › Stage Rendering**, so you can switch without opening
+The same setting is in **View › Stage Rendering**, so you can switch without opening
 Preferences.
 
 * **Selection**: **The marquee takes objects it touches** is on to begin with: a box dragged
@@ -130,19 +53,9 @@ Preferences.
   it reaches. Turn it off to select only the objects that are wholly inside the box. Shapes
   drawn without Object Drawing are cut at the box's edges either way.
 
-* **Window graphics**: how the whole window is drawn. **Automatic** (the default) tries the best
-  way for your computer first and the next one if it doesn't work. If the window flickers or
-  goes black, choose another way: **DirectX 12**, **Vulkan** or **OpenGL** on Windows, **Metal**
-  or **OpenGL** on a Mac, **Vulkan** or **OpenGL** on Linux. A change takes effect the next time
-  trents ads starts.
-
-### Timeline, Test Movie, Files and Safety
+### Timeline, Sound, Files and Safety
 
 * **Timeline › Extra start gap** adds room before frame 1, on top of the room the playhead needs.
-* **Test Movie › Play Test Movie in a window of its own**: on by default. Turn it off to have the
-  movie float inside the editor instead.
-* **Files › File dialogs**: use your system's open and save dialogs. Turn this off on a Linux
-  desktop without a desktop portal, and trents ads asks for a path instead.
 * **Files › Autosave** keeps a recovery copy of unsaved work. Choose how often (**Every** 30
   seconds to 10 minutes, 1 minute by default) and **Or after** a number of changes (25 by
   default; 0 means by time only). Copies are written in the background, so drawing never waits.
@@ -201,7 +114,6 @@ lists them as **fixed** and won't assign them to anything else:
 | **F1** | help for what you are pointing at (see [Using this guide](using-this-guide.md#help-for-what-youre-working-on)) |
 | **Ctrl+Alt+Shift+K** | the shortcut editor |
 | **Ctrl+U**, **Ctrl+,** | Preferences |
-| **Ctrl+Q** | quitting |
 | **Enter** | play and stop |
 | **Esc** | cancelling |
 | **Space** | panning with any tool (hold it and drag) |
@@ -215,8 +127,8 @@ The command palette finds anything by name, so you never have to remember where 
 2. Type part of a name: "keyframe", "onion", "export gif", "pen".
 3. Use **Up** and **Down** to choose, **Enter** to run it and **Esc** to close.
 
-The palette lists every menu command, every tool, view settings and your installed plug-ins, each
-with its current shortcut.
+The palette lists every menu command, every tool and view settings, each with its current
+shortcut.
 
 ## Accessibility
 
@@ -271,7 +183,7 @@ On Windows and Linux:
 4. **Enter** runs the item. **Esc** closes the menu; press it again to leave the menu bar.
 
 You can also open a menu directly: **Alt+F** File, **Alt+E** Edit, **Alt+V** View, **Alt+I**
-Insert, **Alt+M** Modify, **Alt+C** Commands, **Alt+O** Control, **Alt+W** Window and **Alt+H**
+Insert, **Alt+M** Modify, **Alt+C** Control, **Alt+W** Window and **Alt+H**
 Help. If you bind one of these to something else in the shortcut editor, your binding wins.
 
 On macOS the menu bar has no keyboard route. Use **⌘K**: the command palette reaches every
@@ -326,7 +238,6 @@ scrolls, and the timeline header scrolls sideways (**Shift** and the mouse wheel
 
 Choose a language in **Preferences › Appearance › Language**. It is the first setting in the
 window, so you can find it even when you can't read the current language, and each language is
-listed in its own name. **System language** (the default) follows your computer, or your browser
-in the web version. A change shows at once.
+listed in its own name. **System language** (the default) follows your browser. A change shows at once.
 
 The interface is in English.

@@ -5153,6 +5153,9 @@ impl App {
             ui.label(theme::text(theme::Type::Caption, tr!("Typefaces: {fonts}", fonts = theme::font_summary())));
         });
         crate::a11y::name_title_bar(&shown, title);
+        if self.show_about && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)) {
+            open = false;
+        }
         self.show_about = open;
     }
 }

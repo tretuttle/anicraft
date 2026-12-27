@@ -611,7 +611,7 @@ pub fn open_user_guide_at(page: &str) -> Result<(), String> {
 
 /// Where settings are kept, for Preferences (in the interface language).
 pub fn settings_place() -> String {
-    if WEB {
+    if shown_in_browser() {
         return tr!("this browser's storage for this site").into();
     }
     config_dir().map_or_else(|| tr!("memory only").to_string(), |d| d.display().to_string())
@@ -695,18 +695,42 @@ pub fn save_thumbnail(key: &str, png: &[u8]) -> Result<(), String> {
     }
 }
 
-/// Why this build can't run `cmd`, if it can't: a web page can't start ffmpeg or keep files in
-/// a folder of the computer (ADR 0036). The desktop app runs everything.
+/// The system the interface is laid out for: this one, or the browser when the guide's pictures
+/// are taken with the desktop build (`ANICRAFT_SHOW_AS_WEB`, scripts/guide-shots.sh).
+pub fn shown_os() -> Os {
+    static AS_WEB: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *AS_WEB.get_or_init(|| std::env::var_os("ANICRAFT_SHOW_AS_WEB").is_some()) { Os::Web } else { OS }
+}
+
+/// Whether the interface shows what a browser offers.
+pub fn shown_in_browser() -> bool {
+    shown_os() == Os::Web
+}
+
+/// Why this build can't run `cmd`, if it can't.
 pub fn unavailable(cmd: &str) -> Option<&'static str> {
-    if !WEB {
+    unavailable_on(shown_os(), cmd)
+}
+
+/// Whether menus, the palette, the shortcut editor and the guide list `cmd` in this build.
+pub fn offered(cmd: &str) -> bool {
+    unavailable(cmd).is_none()
+}
+
+/// Why `os` can't run `cmd`, if it can't: a web page can't start ffmpeg or keep files in a
+/// folder of the computer (ADR 0036). Other systems run everything.
+pub fn unavailable_on(os: Os, cmd: &str) -> Option<&'static str> {
+    if os != Os::Web {
         return None;
     }
     match cmd {
-        "file.export_video" => Some(tr_noop!("Video export runs ffmpeg, which a web browser can't start: use the desktop app, or export an animated GIF or a PNG sequence")),
-        "file.import_video" | "file.video_info" | "layer.set_video" => Some(tr_noop!("Importing video runs ffmpeg, which a web browser can't start: use the desktop app, or import the frames as PNG images")),
-        "plugin.install" | "plugin.remove" | "plugin.reload" => Some(tr_noop!("Plug-ins are installed into a folder on your computer: use the desktop app")),
-        "desktop.integrate" | "desktop.remove" | "desktop.status" => Some(tr_noop!("The applications menu belongs to an AppImage on Linux: use the desktop app")),
-        "file.save_as_template" => Some(tr_noop!("Your templates are kept in a folder on your computer: use the desktop app (the built-in templates work here)")),
+        "file.export_video" => Some(tr_noop!("Video isn't available here: export an animated GIF or a PNG sequence")),
+        "file.import_video" | "file.video_info" | "layer.set_video" => Some(tr_noop!("Video isn't available here: import the frames as PNG images")),
+        "file.save_as_template" | "file.delete_template" => Some(tr_noop!("Templates of your own aren't available here: save the document and open it again")),
+        "file.export_plugin" => Some(tr_noop!("Plug-ins aren't available here")),
+        _ if cmd.starts_with("plugin.") => Some(tr_noop!("Plug-ins aren't available here")),
+        _ if cmd.starts_with("macro.") => Some(tr_noop!("Saved commands aren't available here")),
+        _ if cmd.starts_with("desktop.") => Some(tr_noop!("The applications menu isn't available here")),
         _ => None,
     }
 }
@@ -919,8 +943,7 @@ impl Inside {
     /// when the user chose it.
     pub fn note(self) -> Option<&'static str> {
         match self {
-            Inside::Chosen => None,
-            Inside::WebPage => Some(tr_noop!("Inside the editor: a web page can't open a window of its own")),
+            Inside::Chosen | Inside::WebPage => None,
             Inside::NoWindows => Some(tr_noop!("Inside the editor: this system can't open another window for it")),
         }
     }
@@ -1554,8 +1577,26 @@ mod tests {
     }
 
     #[test]
+    fn a_browser_is_offered_no_command_it_cannot_run() {
+        let missing: Vec<&str> = anicraft_engine::commands().iter().map(|c| c.id).filter(|id| unavailable_on(Os::Web, id).is_some()).collect();
+        for id in ["file.export_video", "file.import_video", "plugin.install", "plugin.list", "macro.run", "file.save_as_template"] {
+            assert!(missing.contains(&id), "{id} needs a desktop program or folder");
+        }
+        for id in ["file.open", "file.save", "file.export_ad_zip", "file.export_gif", "file.new_from_template", "file.publish"] {
+            assert!(unavailable_on(Os::Web, id).is_none(), "{id} runs in a browser");
+        }
+        // Everything under Commands needs a folder, so the menu itself goes.
+        assert!(!crate::menus::top_menus_on(Os::Web).contains(&"Commands"));
+        assert_eq!(crate::menus::top_menus_on(Os::Linux), crate::menus::TOP_MENUS);
+        for id in missing {
+            let why = unavailable_on(Os::Web, id).unwrap_or_default().to_lowercase();
+            assert!(!why.contains("desktop app") && !why.contains("ffmpeg"), "{id}: {why}");
+        }
+    }
+
+    #[test]
     fn the_desktop_runs_every_command() {
-        assert!(anicraft_engine::commands().iter().all(|c| unavailable(c.id).is_none()));
+        assert!(anicraft_engine::commands().iter().all(|c| offered(c.id)));
         assert!(reads_file("file.open") && reads_file("file.import") && !reads_file("file.save"));
     }
 
@@ -1610,7 +1651,7 @@ mod tests {
         // A web page never has a second window, whatever egui or the preference say.
         assert_eq!(movie_host_for(Os::Web, false, true), MovieHost::Inside(Inside::WebPage));
         assert!(Inside::Chosen.note().is_none(), "the user's own choice needs no explaining");
-        assert!(Inside::WebPage.note().is_some_and(|n| n.contains("web page")) && Inside::NoWindows.note().is_some());
+        assert!(Inside::WebPage.note().is_none() && Inside::NoWindows.note().is_some());
         // eframe embeds viewports where it can't open windows (the web, a headless context).
         assert!(egui::Context::default().embed_viewports());
     }

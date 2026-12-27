@@ -10,11 +10,9 @@ Every command in the menus and the command palette (**Ctrl+K**, macOS **⌘K**),
 - **Open…** · **Ctrl+O** (macOS **⌘O**)
 - **Save** · **Ctrl+S** (macOS **⌘S**)
 - **Save As…** · **Ctrl+Shift+S** (macOS **⇧⌘S**)
-- **Save as Template…**
 - **Export Frame as PNG…** · File › Export
 - **Import to Stage…** · File › Import · **Ctrl+R** (macOS **⌘R**) · changes the document
 - **Export Frame as SVG…** · File › Export
-- **Export Video…** · File › Export
 - **Export Sprite Sheet…** · File › Export
 - **Export PNG Sequence…** · File › Export
 - **Export SVG Sequence…** · File › Export
@@ -31,7 +29,6 @@ Every command in the menus and the command palette (**Ctrl+K**, macOS **⌘K**),
 - **Import Data Table…** · File › Import · changes the document
 - **Import to Library…** · File › Import · changes the document
 - **Export Audio…** · File › Export
-- **Import Video…** · File › Import · changes the document
 
 ## Edit
 
@@ -172,14 +169,6 @@ Every command in the menus and the command palette (**Ctrl+K**, macOS **⌘K**),
 - **Convert Layers to Symbol** · changes the document
 - **Convert Audio to Keyframes…** · Modify › Timeline · changes the document
 - **Auto Lip-Sync…** · Modify › Timeline · changes the document
-
-## Commands
-
-- **Install Plug-in…**
-- **Manage Plug-ins…**
-- **Reload Plug-ins**
-- **Run Command…** · changes the document
-- **Manage Saved Commands…**
 
 ## Control
 

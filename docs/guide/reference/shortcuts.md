@@ -11,7 +11,6 @@ The default keyboard shortcuts. On macOS, **Ctrl** is **⌘** (Command) and **Al
 | Keyboard shortcuts (this editor) | Ctrl+Alt+Shift+K | ⌥⇧⌘K |
 | Play / Stop | Enter | ↩ |
 | Preferences | Ctrl+U, Ctrl+, | ⌘U, ⌘, |
-| Exit (Quit on macOS) | Ctrl+Q | ⌘Q |
 
 ## Tools
 

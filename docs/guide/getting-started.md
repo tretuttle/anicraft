@@ -7,8 +7,7 @@ minutes. You'll draw a shape, make it move, save your work and export it.
 
 The studio runs in a modern desktop browser, with nothing to install. Your work stays in the
 browser: documents open from your computer, and saving or exporting downloads a file. Sound
-starts on your first play. Menu items that need a desktop program, such as video export, are
-dimmed and say why.
+starts on your first play.
 
 ## A note on keys
 
@@ -32,7 +31,6 @@ From here you can:
   banner (300 × 250), Social square (1080 × 1080 at 30 fps), Storyboard 16:9 (six labelled
   panels), Character turnaround and a Lip-sync mouth chart. Templates come with named layers,
   and with guides on a locked guide layer that show while you draw but never export.
-  Templates you save yourself appear under **My templates**.
 * **Open…**: open a trents ads document, or an Animate `.fla` or `.xfl` file.
 * **Sample animation**: open a short animation (a bouncing ball, a spinning star and a sun
   over hills, 48 frames at 24 fps) to look at and take apart.
@@ -105,21 +103,18 @@ including the images and sounds you imported. To save a copy under a new name, c
 
 You can have several documents open, each in its own tab (see
 [Document tabs](workspace.md#document-tabs)). Opening or creating another document never
-closes yours. If you close a tab or quit while a document has unsaved changes, trents ads asks
+closes yours. If you close a tab while a document has unsaved changes, trents ads asks
 you first.
-
-To start new documents from this one later, choose **File › Save as Template…**. Give the
-template a name and a category. It then appears under **My templates** on the start screen.
 
 ## Autosave and crash recovery
 
 While you work, trents ads quietly keeps a recovery copy of your unsaved changes. By default it
 does this every minute, or after 25 changes, whichever comes first. The status bar shows when
 it last did ("autosaved just now"). The copy never replaces your own file. It is kept in
-trents ads' settings folder and removed when you save or quit normally. Drawing never waits
+your browser and removed when you save or close normally. Drawing never waits
 for it. Every open document has its own recovery copy.
 
-If trents ads closes unexpectedly, the next start shows a **Recover unsaved work** window. It
+If the browser closes unexpectedly, the next visit shows a **Recover unsaved work** window. It
 lists every document that had unsaved changes:
 
 * **Restore** opens the work as an unsaved document, in a tab of its own. Save then puts it back where it was.
@@ -146,22 +141,12 @@ big disappears, the status bar says how to undo it. trents ads only asks first w
 would be hard to recover, such as deleting a scene full of artwork or discarding autosaved
 work.
 
-## Export a GIF or a video
+## Export a GIF
 
 To export an **animated GIF**:
 
 1. Choose **File › Export › Export Animated GIF…**.
-2. Pick a name and a folder. trents ads writes the GIF straight away, with the whole movie,
-   looping.
-
-To export a **video**:
-
-1. Install ffmpeg, the free video tool, if you haven't already. trents ads uses your own copy
-   of ffmpeg and doesn't include a video encoder. If it can't find ffmpeg, it tells you how
-   to get it.
-2. Choose **File › Export › Export Video…**.
-3. Pick a name ending in `.webm` (the default, royalty-free) or `.mp4`. The video includes
-   your movie's sound.
+2. Pick a name. The GIF downloads straight away, with the whole movie, looping.
 
 For full-colour animation with real transparency, which GIF can't do, use **Export Animated
 PNG…** or **Export Animated WebP…** in the same menu. To set up several formats at once and

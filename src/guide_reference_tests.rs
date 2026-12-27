@@ -7,7 +7,7 @@
 //! the shell's. A test compares them with `docs/guide/reference/` and fails when they are
 //! stale; `ANICRAFT_BLESS_GUIDE=1 cargo test -p anicraft guide_reference` writes them.
 
-use crate::platform::{Os, shortcut_label_for};
+use crate::platform::{Os, shortcut_label_for, unavailable_on};
 
 /// The command reference page.
 pub const COMMANDS_FILE: &str = "reference/commands.md";
@@ -45,10 +45,15 @@ fn ordered(mut groups: Vec<&str>) -> Vec<&str> {
     groups
 }
 
+/// The commands the guide lists: the studio is a web page, so the ones a browser can run.
+fn listed() -> Vec<anicraft_engine::CommandSpec> {
+    anicraft_engine::commands().into_iter().filter(|c| unavailable_on(Os::Web, c.id).is_none()).collect()
+}
+
 /// The command reference: every command, by top menu, with its id, menu path, default key,
 /// whether it changes the document, and its parameters.
 pub fn commands_md() -> String {
-    let cmds = anicraft_engine::commands();
+    let cmds = listed();
     let mut out = String::from("# Command reference\n\n");
     out.push_str(
         "Every command in the menus and the command palette (**Ctrl+K**, macOS **⌘K**), listed by menu. Commands that change the \
@@ -100,10 +105,12 @@ pub fn shortcuts_md() -> String {
         Some((_, sub)) => format!("{} › {}", sub.replace('/', " › "), a.label),
         None => a.label.to_string(),
     };
-    let mut rows: Vec<(&str, String, Vec<&str>)> = crate::keymap::actions().into_iter().filter(|a| !a.defaults.is_empty()).map(|a| (a.group, name(&a), a.defaults)).collect();
+    let mut rows: Vec<(&str, String, Vec<&str>)> = crate::keymap::actions().into_iter().filter(|a| !a.defaults.is_empty() && unavailable_on(Os::Web, a.id).is_none()).map(|a| (a.group, name(&a), a.defaults)).collect();
     for (group, label, keys) in crate::dialogs::fixed_rows() {
-        let label = if matches!(label, "Quit" | "Exit") { "Exit (Quit on macOS)".to_string() } else { label.to_string() };
-        rows.push((group, label, keys));
+        // A page is closed with its tab.
+        if !matches!(label, "Quit" | "Exit") {
+            rows.push((group, label.to_string(), keys));
+        }
     }
     for g in ordered(rows.iter().map(|r| r.0).collect()) {
         out.push_str(&format!("\n## {}\n\n| Action | Windows and Linux | macOS |\n|---|---|---|\n", esc(g)));
@@ -154,7 +161,8 @@ mod tests {
     #[test]
     fn guide_reference_lists_every_command_and_key() {
         let md = commands_md();
-        for c in anicraft_engine::commands().iter().filter(|c| !c.menu.is_empty()) {
+        assert!(!md.contains("Plug-in") && !md.contains("Export Video") && !shortcuts_md().contains("Exit"), "only what the studio offers");
+        for c in listed().iter().filter(|c| !c.menu.is_empty()) {
             assert!(md.contains(&format!("- **{}**", esc(c.label))), "{} missing from the command reference", c.id);
         }
         assert!(!md.contains("Parameters:") && !md.contains("ADR "), "the reference is for people using the menus");

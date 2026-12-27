@@ -26,7 +26,7 @@ Animate.
 
 | Row | What it sets |
 |---|---|
-| **Font** | The typeface: any font on your computer. |
+| **Font** | The typeface. |
 | **Size** | The size in pixels, with the text colour beside it. |
 | **Style** | **B** for bold and **I** for italic, then **Left**, **Centre** or **Right** alignment. |
 | **Spacing** | **Letters** (letter spacing) and **Lines** (line spacing), in pixels. |
@@ -66,28 +66,26 @@ Things to know:
 * **Superscript and subscript** use the size and offset the font itself suggests.
 * Text set by a script in a dynamic or input field uses the field's first style.
 
-## Fonts on your computer
+## Fonts
 
-The **Font** menu lists the fonts installed on your computer, plus Inter, which comes with
-trents ads. There is nothing to set up: install a font in your system as usual and it shows up the
-next time trents ads starts.
+The **Font** menu lists the fonts that come with trents ads. There is nothing to set up.
 
 ### Your text looks the same everywhere
 
 trents ads saves the shapes of the letters with the document. So a file you send to someone looks
-exactly the same on their computer, even if they don't have the font, and so do your exports.
+exactly the same on their computer, and so do your exports.
 
-If you edit text whose font isn't on this computer, trents ads lays it out again with the default
+If you edit text whose font trents ads doesn't have, trents ads lays it out again with the default
 font and tells you, so nothing changes behind your back.
 
 ### Missing characters
 
 If your font doesn't have a character you type (a letter from another script, or a symbol),
-trents ads draws that character with another font on your computer that has it, and tells you
+trents ads draws that character with another of its fonts that has it, and tells you
 which one. The rest of the block stays in your font, and the lines keep their height. For the
 best look, pick a font that covers your language.
 
-A character that no font on your computer has shows as an empty box, and trents ads tells you how
+A character that none of the fonts has shows as an empty box, and trents ads tells you how
 many there are.
 
 ### Hebrew, Arabic and other right-to-left text
@@ -266,7 +264,7 @@ editable as text, so keep a copy if you might want to change the words.
 ## Text in exports
 
 Because the letter shapes are saved with the document, text comes out exactly as you see it on
-the stage in every picture export: PNG, PNG sequences, GIF, animated PNG and WebP, video, sprite
+the stage in every picture export: PNG, PNG sequences, GIF, animated PNG and WebP, sprite
 sheets, SVG and Lottie. Fields show their authored text, box and border there. Each colour in a
 block is drawn in its colour, and in SVG, characters with a link are a link.
 
@@ -306,8 +304,8 @@ When you open an Animate document, its text comes across as text you can edit, w
 size, colour, bold and italic, superscript and subscript, links, alignment, indents, margins,
 spacing, position and wrapping. Each Animate text block stays one block, with every run's style
 kept, and its filters. Dynamic and input fields come across as fields, with their names, boxes,
-borders and line types. Fonts that aren't on
-your computer use the default font, and the status bar names them. See
+borders and line types. Fonts trents ads doesn't
+have use the default font, and the status bar names them. See
 [Opening Animate files](opening-animate-files.md).
 
 Not included: vertical text and text along a path.

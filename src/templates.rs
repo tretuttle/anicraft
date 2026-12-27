@@ -166,31 +166,32 @@ pub fn section(app: &mut App, ui: &mut egui::Ui, ctx: &egui::Context) -> Rect {
             }
         }
     });
-    ui.add_space(12.0);
-    ui.label(text(Type::Label, tr!("My templates")));
-    ui.add_space(4.0);
-    let user = app.templates.user.clone();
-    if user.is_empty() {
-        let hint = if folder(app).is_some() { tr!("File › Save as Template keeps the open document here, with a picture, to start from again.") } else { tr!("Your own templates are kept in a folder on your computer: save them in the desktop app.") };
-        ui.label(text(Type::Caption, hint));
-    } else {
-        let folder = folder(app);
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
-            for t in &user {
-                ui.vertical(|ui| {
-                    let tex = app.templates.user_picture(ctx, t);
-                    if tile(ui, tex, &t.name, &t.category, None, &t.path.display().to_string()).clicked() {
-                        act = Some(("file.new_from_template", json!({"path": t.path.display().to_string()})));
-                    }
-                    if let Some(f) = &folder
-                        && ui.small_button(tr!("Delete")).named(&tr!("Delete template {name}", name = t.name)).on_hover_text(tr!("Delete this template and its picture (asks first)")).clicked()
-                    {
-                        act = Some(("file.delete_template", json!({"folder": f.display().to_string(), "category": t.category, "name": t.name})));
-                    }
-                });
-            }
-        });
+    if crate::platform::offered("file.save_as_template") {
+        ui.add_space(12.0);
+        ui.label(text(Type::Label, tr!("My templates")));
+        ui.add_space(4.0);
+        let user = app.templates.user.clone();
+        if user.is_empty() {
+            ui.label(text(Type::Caption, tr!("File › Save as Template keeps the open document here, with a picture, to start from again.")));
+        } else {
+            let folder = folder(app);
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
+                for t in &user {
+                    ui.vertical(|ui| {
+                        let tex = app.templates.user_picture(ctx, t);
+                        if tile(ui, tex, &t.name, &t.category, None, &t.path.display().to_string()).clicked() {
+                            act = Some(("file.new_from_template", json!({"path": t.path.display().to_string()})));
+                        }
+                        if let Some(f) = &folder
+                            && ui.small_button(tr!("Delete")).named(&tr!("Delete template {name}", name = t.name)).on_hover_text(tr!("Delete this template and its picture (asks first)")).clicked()
+                        {
+                            act = Some(("file.delete_template", json!({"folder": f.display().to_string(), "category": t.category, "name": t.name})));
+                        }
+                    });
+                }
+            });
+        }
     }
     if let Some((id, params)) = act {
         app.request(id, params);

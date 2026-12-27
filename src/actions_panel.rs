@@ -222,6 +222,9 @@ fn frame_tab(app: &mut App, ui: &mut egui::Ui) {
             (Holds::Plugin, tr!("Plug-in"), tr!("An entry point of a frame-script plug-in (WebAssembly)")),
             (Holds::Script, tr!("Script"), tr!("Code in a scripting language (such as an Animate document's ActionScript), kept with the document. ActionScript 3.0 runs when it uses only timeline control, mouse listeners, trace and instance properties")),
         ] {
+            if k == Holds::Plugin && kind != k && !crate::platform::offered("plugin.list") {
+                continue;
+            }
             if ui.selectable_label(kind == k, label).on_hover_text(hint).clicked() && kind != k {
                 to = Some(k);
             }
