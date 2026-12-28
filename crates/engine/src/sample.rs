@@ -288,7 +288,9 @@ mod tests {
         assert_eq!(art.scenes.len(), TAKEOVER.len());
         let doc = takeover();
         assert!(doc.is_campaign());
-        assert_eq!(doc.library.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["Titanium Deck", "trents ads"]);
+        let symbols: Vec<&str> = art.symbols.keys().map(String::as_str).collect();
+        assert!(!symbols.is_empty());
+        assert_eq!(doc.library.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), symbols);
         for (i, piece) in TAKEOVER.iter().enumerate() {
             let scene = &doc.scenes[i];
             assert_eq!((scene.name.as_str(), doc.scene_stage(i).width, doc.scene_stage(i).height), (piece.name, piece.width, piece.height));

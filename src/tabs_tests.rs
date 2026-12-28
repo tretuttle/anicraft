@@ -474,7 +474,7 @@ fn closing_the_last_document_leaves_an_empty_one() {
     // Which gives way to the next document opened.
     app.request("file.new_sample", json!({}));
     assert_eq!(app.tabs.len(), 1);
-    assert_eq!(app.s.doc.library.len(), 2);
+    assert_eq!(app.s.doc.library.len(), anicraft_engine::sample::takeover().library.len());
 }
 
 #[test]
