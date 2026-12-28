@@ -85,9 +85,11 @@ async fn run() -> Result<(), String> {
     // i18n-exempt: for the console and the page's loading text, before the interface starts
     let canvas = element(CANVAS_ID).ok_or("the page has no canvas for trents ads")?.dyn_into::<web_sys::HtmlCanvasElement>().map_err(|_| "the trents ads element is not a canvas")?;
     // Text needs a face to lay out with, and a page can't see the computer's fonts.
-    let mut faces = fonts();
-    faces.extend(page_fonts().await);
-    anicraft_engine::text::Fonts::register(faces);
+    anicraft_engine::text::Fonts::register(fonts());
+    let page = page_fonts().await;
+    if !page.is_empty() {
+        anicraft_engine::text::Fonts::add(page);
+    }
     let session = anicraft_engine::Session::new(anicraft_engine::sample::takeover());
     track_drags(&canvas);
     eframe::WebRunner::new()
@@ -120,11 +122,12 @@ fn fonts() -> Vec<Arc<[u8]>> {
     faces
 }
 
-/// Where the page leaves the faces it offers for the artwork: a promise of an array of TrueType
-/// files' bytes, which is there before the editor starts.
+/// Where the page leaves the faces it offers for the artwork: a promise of an array of font
+/// files' bytes (TrueType, OpenType, WOFF or WOFF2), which is there before the editor starts.
 const PAGE_FONTS: &str = "trentsStudioFonts";
 
-/// How long the editor waits for them. It starts without those that are later.
+/// How long the editor waits for them. It starts without those that are later, and adds them
+/// when they come.
 const PAGE_FONTS_MS: i32 = 10_000;
 
 /// A promise that settles after `ms`.
@@ -137,13 +140,23 @@ fn after(ms: i32) -> js_sys::Promise {
 }
 
 /// Those faces; none when the page offers none or they don't arrive in time.
-async fn page_fonts() -> Vec<Arc<[u8]>> {
+async fn page_fonts() -> Vec<Vec<u8>> {
     let Some(window) = web_sys::window() else { return Vec::new() };
     let promise = js_sys::Reflect::get(&window, &JsValue::from_str(PAGE_FONTS)).ok().and_then(|p| p.dyn_into::<js_sys::Promise>().ok());
     let Some(promise) = promise else { return Vec::new() };
+    let files = |list: &JsValue| -> Vec<Vec<u8>> { js_sys::Array::from(list).iter().map(|f| crate::web_host::bytes(&f)).collect() };
     match wasm_bindgen_futures::JsFuture::from(js_sys::Promise::race(&js_sys::Array::of2(&promise, &after(PAGE_FONTS_MS)))).await {
-        Ok(files) if js_sys::Array::is_array(&files) => js_sys::Array::from(&files).iter().map(|f| Arc::from(js_sys::Uint8Array::new(&f).to_vec())).collect(),
-        _ => Vec::new(),
+        Ok(list) if js_sys::Array::is_array(&list) => files(&list),
+        _ => {
+            wasm_bindgen_futures::spawn_local(async move {
+                if let Ok(list) = wasm_bindgen_futures::JsFuture::from(promise).await
+                    && js_sys::Array::is_array(&list)
+                {
+                    crate::web_host::add_fonts_later(files(&list));
+                }
+            });
+            Vec::new()
+        }
     }
 }
 

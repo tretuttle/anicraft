@@ -74,11 +74,20 @@ autosave) work. On another host, serve over HTTPS for the same reason. Compressi
   shows as missing (the browser never gives its path back): open it again with Open.
 * **Leaving the page** with unsaved changes asks first.
 * **A page around the editor** can work with it through `window.trentsStudio` (`src/web_host.rs`):
-  `state()` describes the open document and `studio:change` on the window says when that changed;
-  `select(scene)`, `render(scene)`, `pack(scene, name, url)` and `place(files)` return promises.
+  `state()` describes the open document (including `fps`) and `studio:change` on the window says
+  when that changed; `select(scene)`, `selectElement(scene, elementId)`, `render(scene)`,
+  `renderFrame(scene, frame)`, `pack(scene, name, url)`, `place(files)`, `inspect(scene)`,
+  `ensurePieces(pieces)` and `addFonts(files)` return promises. `inspect` answers with what the
+  scene draws at its last frame, element by element (the `scene.inspect` command); `ensurePieces`
+  adds the station page's pieces the document lacks (`scene.add_pieces`), and `place` adds those
+  its files are for.
   Keys pressed inside an element with `data-studio-host` stay the page's.
 * **Fonts** for the artwork are the editor's own and those the page hands over: a promise of
-  TrueType files at `window.trentsStudioFonts`. A page can't see the computer's.
+  font files at `window.trentsStudioFonts` before the editor starts, and `addFonts(files)` any
+  time after, which the font lists and open documents use at once (existing text asking for those
+  families re-lays out immediately). TrueType, OpenType, collections, WOFF and WOFF2 are all taken;
+  typographic grouping names are dropped so weight faces keep their own family name. A page can't
+  see the computer's.
 * **Shortcuts** are the desktop ones; on a Mac they use ⌘. The editor's keys are the editor's:
   F5 inserts a frame and Ctrl+R imports, where a page would reload, and Alt+F opens the
   editor's File menu. Keys the editor doesn't use stay the browser's (F12, Ctrl+T, Alt+D), and

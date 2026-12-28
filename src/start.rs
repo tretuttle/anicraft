@@ -66,7 +66,7 @@ pub fn open(app: &mut App) {
     app.playing = false;
     app.start = Some(StartScreen { fps: app.s.doc.stage.fps, ..StartScreen::default() });
     crate::templates::rescan(app);
-    app.status_ok(tr!("Pick a size to start a new animation, or open one you made. Esc goes back to the document."));
+    app.status_ok(tr!("Pick a size to start a new creative, or open one you made. Esc goes back to the document."));
 }
 
 /// The start screen in the space the workspace normally takes.

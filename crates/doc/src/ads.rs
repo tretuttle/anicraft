@@ -32,17 +32,23 @@ const fn ad(name: &'static str, width: u32, height: u32, delivery: Delivery, lim
 }
 
 /// Every size, in the order they are offered.
-pub const AD_SIZES: [AdSize; 7] = [
+pub const AD_SIZES: [AdSize; 12] = [
     ad("Billboard", 970, 250, Delivery::Html5, 200, 95),
     ad("Medium Rectangle", 300, 250, Delivery::Html5, 150, 150),
     ad("Leaderboard", 728, 90, Delivery::Html5, 150, 150),
     ad("Mobile Leaderboard 2x", 640, 100, Delivery::Html5, 150, 150),
     ad("Mobile Leaderboard 1x", 320, 50, Delivery::Html5, 150, 45),
     ad("Wide Skyscraper", 160, 600, Delivery::Html5, 150, 150),
+    ad("Half Page", 300, 600, Delivery::Html5, 150, 150),
+    ad("Mobile Billboard", 860, 310, Delivery::Html5, 150, 150),
+    ad("Sponsor Header", 980, 100, Delivery::Html5, 150, 150),
+    ad("Bracket Header", 630, 100, Delivery::Html5, 150, 150),
+    ad("Sponsor Footer", 300, 200, Delivery::Html5, 150, 150),
     ad("Carbon Takeover Skin", 1920, 1442, Delivery::Still, 1000, 480),
 ];
 
-/// One piece of a takeover: a scene of its document and a file of its delivery.
+/// One piece of a campaign the station page shows: a scene of its document and a file of its
+/// delivery.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TakeoverPiece {
     /// The English name of its scene.
@@ -59,8 +65,10 @@ const fn piece(name: &'static str, width: u32, height: u32, rail: Option<CarbonG
     TakeoverPiece { name, width, height, rail, tag }
 }
 
-/// The pieces one takeover campaign holds, in scene order: every one the station page shows.
-pub const TAKEOVER: [TakeoverPiece; 8] = [
+/// Every piece the station page shows, across the products it sells: a takeover's eight first,
+/// in its scene order, then those of the high impact, content sponsorship and run of site
+/// products. The names and sizes are the trents ads specification's slots.
+pub const PIECES: [TakeoverPiece; 13] = [
     piece("Skin 1280", 1920, 1442, Some(CarbonGuide::Rail1280), "1280"),
     piece("Skin 1440", 1920, 1442, Some(CarbonGuide::Rail1440), "1440"),
     piece("Skin 1600", 1920, 1442, Some(CarbonGuide::Rail1600), "1600"),
@@ -69,7 +77,23 @@ pub const TAKEOVER: [TakeoverPiece; 8] = [
     piece("Medium Rect", 300, 250, None, "300x250"),
     piece("Mobile 2x", 640, 100, None, "640x100"),
     piece("Mobile 1x", 320, 50, None, "320x50"),
+    piece("Half Page", 300, 600, None, "300x600"),
+    piece("Mobile Billboard", 860, 310, None, "860x310"),
+    piece("Sponsor Header", 980, 100, None, "980x100"),
+    piece("Bracket Header", 630, 100, None, "630x100"),
+    piece("Sponsor Footer", 300, 200, None, "300x200"),
 ];
+
+/// The pieces one takeover campaign holds, in scene order.
+pub const TAKEOVER: [TakeoverPiece; 8] = {
+    let mut pieces = [PIECES[0]; 8];
+    let mut i = 0;
+    while i < pieces.len() {
+        pieces[i] = PIECES[i];
+        i += 1;
+    }
+    pieces
+};
 
 /// [`TAKEOVER`]'s sizes, in scene order.
 pub const TAKEOVER_SIZES: [(u32, u32); TAKEOVER.len()] = {
@@ -85,7 +109,16 @@ pub const TAKEOVER_SIZES: [(u32, u32); TAKEOVER.len()] = {
 impl TakeoverPiece {
     /// The piece a scene of this name and size is.
     pub fn of(name: &str, width: u32, height: u32) -> Option<&'static TakeoverPiece> {
-        TAKEOVER.iter().find(|p| p.name == name && (p.width, p.height) == (width, height))
+        PIECES.iter().find(|p| p.name == name && (p.width, p.height) == (width, height))
+    }
+
+    /// An empty scene for the piece: named, at its size, a skin with its guides.
+    pub fn scene(&self, layer: LayerId) -> Scene {
+        let mut scene = Scene::new(self.name.to_string());
+        scene.guides = self.guides();
+        scene.size = Some(StageSize { width: self.width, height: self.height });
+        scene.timeline.layers.push(Arc::new(Layer::new(layer, "Layer 1")));
+        scene
     }
 
     /// The lines its scene starts with: a skin's header, column and own rails.
@@ -125,13 +158,17 @@ pub fn campaign(sizes: &[(u32, u32)], fps: f32) -> Document {
     doc.stage.fps = fps;
     doc.scenes.clear();
     for (i, (width, height)) in sizes.iter().enumerate() {
-        let piece = TAKEOVER.get(i).filter(|_| takeover);
-        let named = piece.map(|p| p.name).or_else(|| AdSize::of(*width, *height).map(|a| a.name));
-        let mut scene = Scene::new(named.map_or_else(|| format!("{width}×{height}"), str::to_string));
-        scene.guides = piece.map(TakeoverPiece::guides).unwrap_or_default();
-        scene.size = Some(StageSize { width: *width, height: *height });
         let id = LayerId(doc.alloc_id());
-        scene.timeline.layers.push(Arc::new(Layer::new(id, "Layer 1")));
+        let scene = match TAKEOVER.get(i).filter(|_| takeover) {
+            Some(piece) => piece.scene(id),
+            None => {
+                let named = AdSize::of(*width, *height).map(|a| a.name);
+                let mut scene = Scene::new(named.map_or_else(|| format!("{width}×{height}"), str::to_string));
+                scene.size = Some(StageSize { width: *width, height: *height });
+                scene.timeline.layers.push(Arc::new(Layer::new(id, "Layer 1")));
+                scene
+            }
+        };
         doc.scenes.push(Arc::new(scene));
     }
     if let Some((width, height)) = sizes.first() {
@@ -284,5 +321,37 @@ mod tests {
         let billboard = doc.scene_movie(3);
         assert!(!billboard.is_campaign());
         assert_eq!((billboard.stage.width, billboard.stage.height, billboard.stage.fps, billboard.scenes.len()), (970, 250, 30.0, 1));
+    }
+
+    /// The trents ads specification's slots, as `spec/takeover-spec.json` gives them.
+    #[test]
+    fn every_piece_is_a_slot_of_the_specification() {
+        let slots = [
+            ("Skin 1280", 1920, 1442),
+            ("Skin 1440", 1920, 1442),
+            ("Skin 1600", 1920, 1442),
+            ("Billboard", 970, 250),
+            ("Leaderboard", 728, 90),
+            ("Medium Rect", 300, 250),
+            ("Mobile 2x", 640, 100),
+            ("Mobile 1x", 320, 50),
+            ("Half Page", 300, 600),
+            ("Mobile Billboard", 860, 310),
+            ("Sponsor Header", 980, 100),
+            ("Bracket Header", 630, 100),
+            ("Sponsor Footer", 300, 200),
+        ];
+        assert_eq!(PIECES.map(|p| (p.name, p.width, p.height)), slots);
+        assert_eq!(TAKEOVER, PIECES[..8]);
+        assert!(PIECES.iter().all(|p| AdSize::of(p.width, p.height).is_some()), "every piece is a size the ads table knows");
+        let mut tags: Vec<&str> = PIECES.iter().map(|p| p.tag).collect();
+        tags.sort_unstable();
+        tags.dedup();
+        assert_eq!(tags.len(), PIECES.len(), "each piece's file has a tag of its own");
+        for p in &PIECES[8..] {
+            let scene = p.scene(LayerId(1));
+            assert_eq!((scene.name.as_str(), scene.size), (p.name, Some(StageSize { width: p.width, height: p.height })));
+            assert!(scene.guides.is_empty() && scene.timeline.layers.len() == 1);
+        }
     }
 }

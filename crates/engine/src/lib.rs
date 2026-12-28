@@ -76,6 +76,7 @@ pub mod explorer;
 pub mod find;
 pub mod format;
 pub mod history;
+pub mod inspect;
 mod merge;
 pub mod multi;
 pub mod onion;
@@ -232,6 +233,7 @@ pub fn commands() -> Vec<CommandSpec> {
     v.extend(cmds_script::specs());
     v.extend(cmds_macro::specs());
     v.extend(cmds_takeover::specs());
+    v.extend(inspect::specs());
     v
 }
 
@@ -699,6 +701,22 @@ impl Session {
         self.saved_state = None;
     }
 
+    /// Re-lays out text blocks in the document whose runs name one of `families` (for fonts added
+    /// while running). Returns how many blocks changed. Preserves clean/saved status so loading a
+    /// font file does not mark an untouched document unsaved.
+    pub fn relayout_fonts(&mut self, families: &[String]) -> usize {
+        let was_clean = !self.is_dirty();
+        let changed = cmds_text::relayout_document(&mut self.doc, families);
+        if changed > 0 {
+            self.dl_cache.replace(None);
+            self.state = history::fresh_state();
+            if was_clean && !self.array_preview {
+                self.saved_state = Some(self.state);
+            }
+        }
+        changed
+    }
+
     /// The confirmation running `id` with `params` needs right now (ADR 0004).
     pub fn confirmation(&self, id: &str, params: &Value) -> Option<confirm::Confirmation> {
         confirm::confirmation(self, id, params)
@@ -1157,7 +1175,7 @@ impl Session {
         if g.doc == self.doc && g.selection == self.selection {
             return;
         }
-        let back = Snapshot { label: String::new(), doc: g.doc.clone(), state: g.state, scene: g.scene, editing: g.editing.clone(), frame: g.frame, layer: g.layer, selection: g.selection.clone(), floating: self.floating.clone(), bytes: 0, commands: None };
+        let back = Snapshot { label: String::new(), doc: g.doc.clone(), state: g.state, scene: g.scene, editing: g.editing.clone(), frame: g.frame, layer: g.layer, selection: g.selection.clone(), floating: self.floating.clone(), font_gen: g.font_gen, bytes: 0, commands: None };
         self.rec.truncate(self.gesture_rec);
         self.restore(back);
         self.revision += 1;
@@ -1165,10 +1183,11 @@ impl Session {
     }
 
     fn snapshot(&self, label: &str) -> Snapshot {
-        Snapshot { label: label.to_string(), doc: self.doc.clone(), state: self.state, scene: self.scene, editing: self.editing.clone(), frame: self.frame, layer: self.layer, selection: self.selection.clone(), floating: self.floating.clone(), bytes: 0, commands: None }
+        Snapshot { label: label.to_string(), doc: self.doc.clone(), state: self.state, scene: self.scene, editing: self.editing.clone(), frame: self.frame, layer: self.layer, selection: self.selection.clone(), floating: self.floating.clone(), font_gen: anicraft_text::Fonts::generation(), bytes: 0, commands: None }
     }
 
     fn restore(&mut self, s: Snapshot) {
+        let snap_font_gen = s.font_gen;
         self.doc = s.doc;
         self.state = s.state;
         self.scene = s.scene;
@@ -1179,6 +1198,12 @@ impl Session {
         self.selection = s.selection;
         self.floating = s.floating;
         self.dl_cache.replace(None);
+        if snap_font_gen < anicraft_text::Fonts::generation() {
+            let added = anicraft_text::Fonts::families_since(snap_font_gen);
+            if !added.is_empty() {
+                self.relayout_fonts(&added);
+            }
+        }
     }
 
     pub fn can_undo(&self) -> bool {

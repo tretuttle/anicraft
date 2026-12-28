@@ -109,6 +109,9 @@ struct Slot {
     /// The document the app started with, untouched: opening a file takes its place instead of
     /// a new tab, as a word processor's blank page does.
     placeholder: bool,
+    /// State id after a host-side setup step (such as adding empty artboards before artwork
+    /// arrives) where the untouched starter still gives way; any user edit moves past this id.
+    placeholder_state: Option<StateId>,
     /// `None` for the document being edited (it is in `App`).
     parked: Option<Box<Parked>>,
 }
@@ -169,7 +172,7 @@ impl Tabs {
     /// One tab: the document the app starts with. `placeholder`: it is the sample or a blank
     /// page rather than a file the user opened.
     pub fn new(placeholder: bool) -> Tabs {
-        Tabs { slots: vec![Slot { id: 1, untitled: 1, placeholder, parked: None }], active: 0, next_id: 2, drag: None, closing: None, scroll: 0.0, reveal: false, rects: Vec::new() }
+        Tabs { slots: vec![Slot { id: 1, untitled: 1, placeholder, placeholder_state: None, parked: None }], active: 0, next_id: 2, drag: None, closing: None, scroll: 0.0, reveal: false, rects: Vec::new() }
     }
 
     pub fn len(&self) -> usize {
@@ -196,6 +199,7 @@ impl Tabs {
     pub fn keep_first(&mut self) {
         for s in &mut self.slots {
             s.placeholder = false;
+            s.placeholder_state = None;
         }
     }
 
@@ -488,7 +492,38 @@ fn already_open(app: &App, id: &str, params: &Value) -> Option<usize> {
 /// The shown document is the one the app started with, untouched: what is opened takes its
 /// place.
 pub fn gives_way(app: &App) -> bool {
-    app.tabs.slots.get(app.tabs.active).is_some_and(|s| s.placeholder) && app.s.path.is_none() && !app.s.is_dirty() && app.s.history_len() == 0
+    let Some(slot) = app.tabs.slots.get(app.tabs.active) else { return false };
+    if !slot.placeholder || app.s.path.is_some() {
+        return false;
+    }
+    (!app.s.is_dirty() && app.s.history_len() == 0) || slot.placeholder_state == Some(app.s.state)
+}
+
+/// Keeps an untouched starter tab giving way at its current document state (after host-side
+/// preparation such as adding empty artboards or loading fonts). Any user edit bumps `app.s.state`
+/// and ends placeholder status automatically.
+pub fn keep_giving_way(app: &mut App) {
+    if let Some(slot) = app.tabs.slots.get_mut(app.tabs.active)
+        && slot.placeholder
+    {
+        slot.placeholder_state = Some(app.s.state);
+    }
+}
+
+/// Clears any recorded host-setup placeholder state on the active tab (after replacing its doc).
+pub fn clear_placeholder_state(app: &mut App) {
+    if let Some(slot) = app.tabs.slots.get_mut(app.tabs.active) {
+        slot.placeholder_state = None;
+    }
+}
+
+/// Runs `f` on every open tab that isn't the active one.
+pub fn for_each_parked_session(app: &mut App, mut f: impl FnMut(&mut Session)) {
+    for slot in &mut app.tabs.slots {
+        if let Some(parked) = &mut slot.parked {
+            f(&mut parked.s);
+        }
+    }
 }
 
 /// Runs a command that brings a document (New, Open, a recent file, a template, a restored
@@ -510,6 +545,7 @@ pub fn open(app: &mut App, id: &str, params: Value) -> Option<Value> {
         let v = app.perform_here(id, params)?;
         if let Some(slot) = app.tabs.slots.get_mut(app.tabs.active) {
             slot.placeholder = false;
+            slot.placeholder_state = None;
         }
         arrived(app);
         return Some(v);
@@ -529,7 +565,7 @@ pub fn open(app: &mut App, id: &str, params: Value) -> Option<Value> {
     let taken: Vec<u32> = (0..app.tabs.len()).filter(|i| session(app, *i).is_some_and(|s| s.path.is_none() && s.imported.is_none())).filter_map(|i| app.tabs.slots.get(i).map(|s| s.untitled)).collect();
     let untitled = (1..=MAX_TABS as u32 + 1).find(|n| !taken.contains(n)).unwrap_or(1);
     let parked = Parked { s: Session::new(Document::default()), view: DocView::fresh(app), saver: app.recovery.for_new_document() };
-    app.tabs.slots.push(Slot { id: id_new, untitled, placeholder: false, parked: Some(Box::new(parked)) });
+    app.tabs.slots.push(Slot { id: id_new, untitled, placeholder: false, placeholder_state: None, parked: Some(Box::new(parked)) });
     if !activate(app, app.tabs.len() - 1) {
         app.tabs.slots.pop();
         return None;
@@ -595,6 +631,7 @@ fn close_now(app: &mut App, id: u64) -> bool {
     if let Some(slot) = app.tabs.slots.get_mut(i) {
         slot.untitled = 1;
         slot.placeholder = true;
+        slot.placeholder_state = None;
     }
     arrived(app);
     if app.prefs.start_screen && app.shot.is_none() {

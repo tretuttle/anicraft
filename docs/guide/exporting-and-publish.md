@@ -1,6 +1,6 @@
 # Exporting and Publish
 
-Get your animation out of trents ads: as pictures, animated images, a web page, Lottie, a
+Get your creative out of trents ads: as pictures, animated images, a web page, Lottie, a
 sprite sheet or a soundtrack. Export one format at a time from **File › Export**, or set up
 several once in **Publish Settings** and write them all with one key.
 

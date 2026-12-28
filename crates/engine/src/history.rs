@@ -35,6 +35,9 @@ pub struct Snapshot {
     pub selection: crate::Selection,
     /// Raw shapes a paste left floating in that state (they merge when deselected).
     pub floating: Option<crate::Floating>,
+    /// Font library generation when this snapshot was captured, so restoring an older snapshot
+    /// after live fonts are added re-lays out affected text blocks.
+    pub font_gen: u64,
     /// Estimated bytes this snapshot keeps alive that the neighbouring state does not share.
     pub bytes: usize,
     /// The commands the step from this state ran, in order, as a saved command would run them

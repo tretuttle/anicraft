@@ -13,7 +13,7 @@ Background**, which never makes the window wait. **Auto** is the best balance fo
 ## Fonts look different or are missing
 
 * Text uses the fonts that come with trents ads, not the ones installed on your computer.
-* **Text in your animation** is stored in the document as outlines, so it looks the same
+* **Text in your creative** is stored in the document as outlines, so it looks the same
   everywhere.
 * **Animate files** that use another font open with a close substitute, and the import report
   names the missing family. See [Opening Animate files](opening-animate-files.md).
