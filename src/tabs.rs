@@ -491,6 +491,15 @@ pub fn gives_way(app: &App) -> bool {
     app.tabs.slots.get(app.tabs.active).is_some_and(|s| s.placeholder) && app.s.path.is_none() && !app.s.is_dirty() && app.s.history_len() == 0
 }
 
+/// Runs `f` on every open tab that isn't the active one.
+pub fn for_each_parked_session(app: &mut App, mut f: impl FnMut(&mut Session)) {
+    for slot in &mut app.tabs.slots {
+        if let Some(parked) = &mut slot.parked {
+            f(&mut parked.s);
+        }
+    }
+}
+
 /// Runs a command that brings a document (New, Open, a recent file, a template, a restored
 /// copy) so that it arrives in a tab of its own; a file that is already open is shown instead.
 /// When the command fails, the tab made for it goes again and the document that was shown is

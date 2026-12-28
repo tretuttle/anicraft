@@ -1,15 +1,17 @@
 //! What a page around the editor may ask of it: which pieces the document holds, a piece's
-//! picture or its ad, another piece to edit, finished artwork to place. `web_host.rs` carries the
-//! requests between the page and the editor; everything they do to a document is a command, so it
-//! undoes like any other edit.
+//! picture, its ad or what it draws element by element, pieces to add or another to edit,
+//! finished artwork to place, fonts to use. `web_host.rs` carries the requests between the page
+//! and the editor; everything they do to a document is a command, so it undoes like any other
+//! edit.
 
 use crate::app::App;
 use crate::tabs;
 use anicraft_engine::ad;
 use anicraft_engine::cmds_takeover::scene_of;
-use anicraft_engine::doc::ads::{AdSize, Delivery, TAKEOVER, TAKEOVER_SIZES, TakeoverPiece};
+use anicraft_engine::doc::ads::{AdSize, Delivery, PIECES, TAKEOVER_SIZES, TakeoverPiece};
 use anicraft_engine::doc::{Bitmap, Scene, Stage, Symbol};
 use anicraft_engine::left_out::LeftOut;
+use anicraft_engine::text::Fonts;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -21,15 +23,30 @@ pub struct Artwork {
     pub data: Vec<u8>,
 }
 
+/// A piece the page wants the document to hold: its name and size.
+pub struct Wanted {
+    pub name: String,
+    pub width: u32,
+    pub height: u32,
+}
+
 pub enum Request {
     /// Edit this scene.
     Select(usize),
-    /// The scene's last frame, at its size.
-    Render(usize),
+    /// Edit this scene and select one element on it (switching to its last frame if needed).
+    SelectElement { scene: usize, element: u64 },
+    /// The scene's picture at its size: at `frame` (held to its frames), else its last frame.
+    Render { scene: usize, frame: Option<u32> },
     /// The scene as it is delivered: an ad ZIP, or a page skin's JPEG.
     Package { scene: usize, name: String, url: String },
     /// Artwork onto its pieces, as one undo step.
     Place(Vec<Artwork>),
+    /// What the scene draws at its last frame, element by element.
+    Inspect(usize),
+    /// The pieces the document doesn't hold yet, added as one undo step.
+    EnsurePieces(Vec<Wanted>),
+    /// Font files (TrueType, OpenType, WOFF, WOFF2) for text from now on.
+    AddFonts(Vec<Vec<u8>>),
 }
 
 pub enum Reply {
@@ -73,18 +90,18 @@ pub fn news(app: &App, told: &mut Told) -> Option<Value> {
         scenes.push((scene.clone(), stamp));
     }
     (told.scenes, told.library, told.bitmaps, told.stage) = (scenes, doc.library.clone(), doc.bitmaps.clone(), Some(doc.stage));
-    let pieces: Vec<Option<usize>> = TAKEOVER.iter().map(|p| scene_of(doc, p)).collect();
+    let pieces: Vec<Option<usize>> = PIECES.iter().map(|p| scene_of(doc, p)).collect();
     let list: Vec<Value> = told
         .scenes
         .iter()
         .enumerate()
         .map(|(i, (scene, stamp))| {
             let z = doc.scene_stage(i);
-            let piece = pieces.iter().position(|at| *at == Some(i)).map(|n| TAKEOVER[n].name);
+            let piece = pieces.iter().position(|at| *at == Some(i)).map(|n| PIECES[n].name);
             json!({"index": i, "name": scene.name, "width": z.width, "height": z.height, "piece": piece, "frames": scene.timeline.frame_count(), "stamp": stamp})
         })
         .collect();
-    let news = json!({"document": key.0, "name": key.4, "unsaved": key.3, "scene": key.2, "scenes": list});
+    let news = json!({"document": key.0, "name": key.4, "unsaved": key.3, "scene": key.2, "fps": doc.stage.fps, "scenes": list});
     told.key = Some(key);
     Some(news)
 }
@@ -110,20 +127,92 @@ pub fn serve(app: &mut App, request: Request) -> Result<Reply, String> {
             app.view.fit = true;
             Ok(Reply::Done(done))
         }
-        Request::Render(scene) => {
+        Request::SelectElement { scene, element } => select_element(app, scene, element),
+        Request::Render { scene, frame } => {
             let movie = movie(app, scene)?;
-            let (width, height, rgba) = ad::picture(&movie, movie.frame_count().saturating_sub(1)).map_err(|e| e.to_string())?;
+            let last = movie.frame_count().saturating_sub(1);
+            let (width, height, rgba) = ad::picture(&movie, frame.map_or(last, |f| f.min(last))).map_err(|e| e.to_string())?;
             Ok(Reply::Picture { width, height, rgba })
         }
         Request::Package { scene, name, url } => package(app, scene, &name, &url),
         Request::Place(art) => place(app, art),
+        Request::Inspect(scene) => {
+            let seen = anicraft_engine::inspect::scene(&app.s.doc, scene, Fonts::get()).ok_or_else(|| tr!("The document has no such scene.").to_string())?;
+            Ok(Reply::Done(serde_json::to_value(seen).unwrap_or(Value::Null)))
+        }
+        Request::EnsurePieces(wanted) => ensure_pieces(app, wanted),
+        Request::AddFonts(files) => add_fonts(app, files),
     }
+}
+
+fn ensure_pieces(app: &mut App, wanted: Vec<Wanted>) -> Result<Reply, String> {
+    if app.modal_open() {
+        return Err(tr!("Finish with the open dialog first.").to_string());
+    }
+    let mut failed = Vec::new();
+    let mut names = Vec::new();
+    for w in wanted {
+        match PIECES.iter().find(|p| p.name == w.name) {
+            Some(p) if (p.width, p.height) == (w.width, w.height) => names.push(p.name),
+            Some(p) => failed.push(json!({"name": w.name, "error": tr!("{name} is {w}×{h}.", name = p.name, w = p.width, h = p.height).to_string()})),
+            None => failed.push(json!({"name": w.name, "error": tr!("No piece of the station page has this name.").to_string()})),
+        }
+    }
+    if names.is_empty() {
+        return Ok(Reply::Done(json!({"added": [], "existing": [], "failed": failed})));
+    }
+    let done = app.perform("scene.add_pieces", json!({"pieces": names})).ok_or_else(|| refusal(app))?;
+    let named = |key: &str| -> Vec<Value> { done[key].as_array().map(|a| a.iter().map(|p| p["piece"].clone()).collect()).unwrap_or_default() };
+    let added = named("added");
+    if !added.is_empty() {
+        app.status_ok(trn!("Added {n} artboard.", "Added {n} artboards.", added.len()));
+    }
+    Ok(Reply::Done(json!({"added": added, "existing": named("existing"), "failed": failed})))
+}
+
+fn select_element(app: &mut App, scene: usize, element: u64) -> Result<Reply, String> {
+    if app.modal_open() {
+        return Err(tr!("Finish with the open dialog first.").to_string());
+    }
+    if scene >= app.s.doc.scenes.len() {
+        return Err(tr!("The document has no such scene.").to_string());
+    }
+    app.start = None;
+    if app.s.scene != scene || !app.s.editing.is_empty() {
+        app.perform("scene.select", json!({"scene": scene})).ok_or_else(|| refusal(app))?;
+        app.view.fit = true;
+    }
+    let target = anicraft_engine::doc::ElementId(element);
+    let at_playhead = app.s.timeline().layers.iter().any(|l| app.s.elements_on(l.id).iter().any(|e| e.id == target));
+    if !at_playhead {
+        let last = app.s.frame_count().saturating_sub(1);
+        if app.s.frame != last {
+            app.s.set_frame(last);
+        }
+    }
+    let done = app.perform("element.select", json!({"ids": [element]})).ok_or_else(|| refusal(app))?;
+    Ok(Reply::Done(done))
+}
+
+fn add_fonts(app: &mut App, files: Vec<Vec<u8>>) -> Result<Reply, String> {
+    let families = Fonts::add(files);
+    if families.is_empty() {
+        return Err(tr!("None of these files is a font.").to_string());
+    }
+    // The font lists show the new families, and open documents re-lay out text that asked for them.
+    app.font_families = None;
+    app.s.relayout_fonts(&families);
+    tabs::for_each_parked_session(app, |s| {
+        s.relayout_fonts(&families);
+    });
+    app.status_ok(trn!("Fonts: {n} family ready.", "Fonts: {n} families ready.", families.len()));
+    Ok(Reply::Done(json!(families)))
 }
 
 fn package(app: &App, scene: usize, name: &str, url: &str) -> Result<Reply, String> {
     let movie = movie(app, scene)?;
     let (w, h) = (movie.stage.width, movie.stage.height);
-    let tag = TAKEOVER.iter().find(|p| scene_of(&app.s.doc, p) == Some(scene)).map_or_else(|| format!("{w}x{h}"), |p| p.tag.to_string());
+    let tag = PIECES.iter().find(|p| scene_of(&app.s.doc, p) == Some(scene)).map_or_else(|| format!("{w}x{h}"), |p| p.tag.to_string());
     if AdSize::of(w, h).is_some_and(|a| a.delivery == Delivery::Still) {
         let limit = anicraft_engine::doc::ads::still_kb(w, h);
         let cut = LeftOut::default();
@@ -144,16 +233,16 @@ fn package(app: &App, scene: usize, name: &str, url: &str) -> Result<Reply, Stri
 }
 
 fn place(app: &mut App, art: Vec<Artwork>) -> Result<Reply, String> {
-    let wanted: Vec<(&'static TakeoverPiece, Artwork)> = art.into_iter().filter_map(|a| TAKEOVER.iter().find(|p| p.name == a.piece).map(|p| (p, a))).collect();
+    let wanted: Vec<(&'static TakeoverPiece, Artwork)> = art.into_iter().filter_map(|a| PIECES.iter().find(|p| p.name == a.piece).map(|p| (p, a))).collect();
     if wanted.is_empty() {
-        return Err(tr!("None of these files is a piece of a takeover.").to_string());
+        return Err(tr!("None of these files is a piece of the station page.").to_string());
     }
     if app.modal_open() {
         return Err(tr!("Finish with the open dialog first.").to_string());
     }
-    // Onto the open takeover; the untouched sample gives way to an empty one.
-    let fits = |app: &App| wanted.iter().all(|(p, _)| scene_of(&app.s.doc, p).is_some());
-    if tabs::gives_way(app) || !fits(app) {
+    // Onto the open campaign, which gets any piece it lacks; the untouched sample, or a document
+    // that isn't a campaign, gives way to an empty takeover.
+    if tabs::gives_way(app) || !app.s.doc.is_campaign() {
         let fps = app.s.doc.stage.fps;
         if app.perform("file.new", crate::start::ad_params(&TAKEOVER_SIZES, fps)).is_none() {
             return Err(refusal(app));
@@ -161,6 +250,11 @@ fn place(app: &mut App, art: Vec<Artwork>) -> Result<Reply, String> {
     }
     app.start = None;
     app.s.begin_gesture("Import Takeover"); // i18n-exempt: history labels are command labels, in English in the document
+    let missing: Vec<&str> = wanted.iter().filter(|(p, _)| scene_of(&app.s.doc, p).is_none()).map(|(p, _)| p.name).collect();
+    if !missing.is_empty() && app.run("scene.add_pieces", json!({"pieces": missing})).is_none() {
+        app.s.end_gesture();
+        return Err(refusal(app));
+    }
     let mut placed = Vec::new();
     let mut failed = Vec::new();
     for (piece, a) in wanted {
