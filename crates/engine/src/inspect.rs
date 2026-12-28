@@ -7,11 +7,12 @@
 use crate::cmds_takeover::{PLACED_LAYER, scene_of};
 use crate::{CommandSpec, Result, Session};
 use anicraft_doc::ads::PIECES;
-use anicraft_doc::{DisplayItem, Document, Element, ElementId, ElementKind, LayerId, LayerKind, MAX_SYMBOL_DEPTH, Stroke, TextBlock, evaluate, evaluate_layer_elements};
+use anicraft_doc::{ColorTransform, DisplayItem, DisplayList, Document, Element, ElementId, ElementKind, LayerId, LayerKind, MAX_SYMBOL_DEPTH, Paint, Stroke, SymbolId, TextBlock, evaluate, evaluate_layer_elements};
 use anicraft_geom::Rect;
 use anicraft_text::Fonts;
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 /// Most text blocks read from one element (its own, or those in its group or symbol).
@@ -102,9 +103,57 @@ pub struct Inspection {
     pub elements: Vec<Seen>,
 }
 
-fn ink(item: &DisplayItem) -> Rect {
-    let reach = item.stroke.as_ref().map_or(0.0, Stroke::reach);
-    item.path.bounds().inflate(reach).transformed(&item.transform)
+fn paint_visible(paint: &Paint, color: &ColorTransform) -> bool {
+    match paint {
+        Paint::Solid(c) => color.apply(*c).a > 0.0,
+        Paint::Linear { stops, .. } | Paint::Radial { stops, .. } => stops.iter().any(|s| color.apply(s.color).a > 0.0),
+        Paint::Bitmap { .. } => color.opacity() > 0.0,
+    }
+}
+
+fn stroke_visible(stroke: &Stroke, color: &ColorTransform) -> bool {
+    stroke.width.is_finite() && stroke.width > 0.0 && color.apply(stroke.color).a > 0.0
+}
+
+fn item_visible(list: &DisplayList, item: &DisplayItem) -> bool {
+    if list.effective_alpha(item) <= 0.0 {
+        return false;
+    }
+    let has_fill = item.fill.as_ref().is_some_and(|p| paint_visible(p, &item.color));
+    let has_stroke = item.stroke.as_ref().is_some_and(|s| stroke_visible(s, &item.color));
+    has_fill || has_stroke
+}
+
+fn ink(item: &DisplayItem, with_stroke: bool) -> Rect {
+    let mut r = Rect::EMPTY;
+    let mut any = false;
+    for poly in item.path.flatten(&item.transform, 0.25) {
+        for &p in &poly.points {
+            r.include(p);
+            any = true;
+        }
+    }
+    if !any {
+        r = item.path.transformed(&item.transform).bounds();
+        if !r.min.x.is_finite() || !r.min.y.is_finite() {
+            return Rect::EMPTY;
+        }
+    }
+    if with_stroke
+        && let Some(s) = item.stroke.as_ref().filter(|s| stroke_visible(s, &item.color))
+    {
+        let reach = s.reach();
+        if reach > 0.0 {
+            let [a, b, c, d, _, _] = item.transform.m;
+            let rx = reach * a.hypot(c);
+            let ry = reach * b.hypot(d);
+            r.min.x -= rx;
+            r.max.x += rx;
+            r.min.y -= ry;
+            r.max.y += ry;
+        }
+    }
+    r
 }
 
 /// Scene `index` of `doc` at its last frame, with `fonts` the ones installed; `None` when the
@@ -120,7 +169,7 @@ pub fn scene(doc: &Document, index: usize, fonts: &Fonts) -> Option<Inspection> 
     let mut clips = vec![Rect::EMPTY; list.clip_parents.len()];
     for item in &list.items {
         if let Some(c) = item.masks.and_then(|c| clips.get_mut(c as usize)) {
-            *c = c.union(&ink(item));
+            *c = c.union(&ink(item, false));
         }
     }
     for c in 0..clips.len() {
@@ -129,8 +178,8 @@ pub fn scene(doc: &Document, index: usize, fonts: &Fonts) -> Option<Inspection> 
         }
     }
     let mut drawn: Vec<((LayerId, ElementId), Rect, bool)> = Vec::new();
-    for item in list.items.iter().filter(|i| !i.guide && i.masks.is_none()) {
-        let mut r = ink(item);
+    for item in list.items.iter().filter(|i| !i.guide && i.masks.is_none() && item_visible(&list, i)) {
+        let mut r = ink(item, true);
         if let Some(c) = item.clip {
             r = r.intersect(clips.get(c as usize).unwrap_or(&Rect::EMPTY));
         }
@@ -149,6 +198,8 @@ pub fn scene(doc: &Document, index: usize, fonts: &Fonts) -> Option<Inspection> 
     let stage = movie.stage;
     let covers = |r: &Rect| r.min.x <= 0.5 && r.min.y <= 0.5 && r.max.x >= stage.width as f32 - 0.5 && r.max.y >= stage.height as f32 - 0.5;
     let timeline = movie.timeline(0);
+    let mut symbol_blocks: HashMap<(SymbolId, usize), Vec<Arc<TextBlock>>> = HashMap::new();
+    let mut visiting: HashSet<SymbolId> = HashSet::new();
     let elements = drawn
         .into_iter()
         .filter_map(|((layer_id, element_id), r, image)| {
@@ -165,7 +216,7 @@ pub fn scene(doc: &Document, index: usize, fonts: &Fonts) -> Option<Inspection> 
             let locked = layer.locked || timeline.locked_by_folder(layer.id);
             let mut blocks = Vec::new();
             if let Some(e) = element {
-                collect_blocks(&movie, e, 0, &mut blocks);
+                collect_blocks(&movie, e, 0, &mut blocks, &mut symbol_blocks, &mut visiting);
             }
             Some(Seen {
                 id: element_id.0.to_string(),
@@ -194,27 +245,95 @@ pub fn scene(doc: &Document, index: usize, fonts: &Fonts) -> Option<Inspection> 
     })
 }
 
-/// The text blocks in `el`: itself, or those in its group or its symbol's first frame.
-fn collect_blocks(doc: &Document, el: &Element, depth: usize, out: &mut Vec<Arc<TextBlock>>) {
+/// The text blocks in `el`: itself, or those across its group or every keyframe of its symbol's
+/// visible layers. Memoizes per `(SymbolId, depth)` so deeply nested symbol DAGs stay linear.
+/// Returns whether a symbol cycle was encountered (cyclic partial results are not cached).
+fn collect_blocks(
+    doc: &Document,
+    el: &Element,
+    depth: usize,
+    out: &mut Vec<Arc<TextBlock>>,
+    cache: &mut HashMap<(SymbolId, usize), Vec<Arc<TextBlock>>>,
+    visiting: &mut HashSet<SymbolId>,
+) -> bool {
     if depth > MAX_SYMBOL_DEPTH || out.len() >= MAX_BLOCKS {
-        return;
+        return false;
     }
     match &el.kind {
-        ElementKind::Text(t) => out.push(t.clone()),
-        ElementKind::Group { .. } => {
-            for member in el.kind.group_members() {
-                collect_blocks(doc, &member, depth + 1, out);
-            }
+        ElementKind::Text(t) => {
+            out.push(t.clone());
+            false
         }
-        ElementKind::Symbol { symbol, .. } => {
-            let Some(sym) = doc.symbol(*symbol) else { return };
-            for layer in sym.timeline.layers.iter().filter(|l| l.visible && !matches!(l.kind, LayerKind::Guide | LayerKind::Mask | LayerKind::Folder | LayerKind::Camera)) {
-                for child in layer.keyframes.first().map(|k| k.elements.as_slice()).unwrap_or_default() {
-                    collect_blocks(doc, child, depth + 1, out);
+        ElementKind::Group { .. } => {
+            let mut cyclic = false;
+            for member in el.kind.group_members() {
+                cyclic |= collect_blocks(doc, &member, depth + 1, out, cache, visiting);
+                if out.len() >= MAX_BLOCKS {
+                    break;
                 }
             }
+            cyclic
         }
-        _ => {}
+        ElementKind::Symbol { symbol, .. } => {
+            if let Some(cached) = cache.get(&(*symbol, depth)) {
+                let room = MAX_BLOCKS.saturating_sub(out.len());
+                out.extend(cached.iter().take(room).cloned());
+                return false;
+            }
+            if !visiting.insert(*symbol) {
+                return true;
+            }
+            let mut sym_out = Vec::new();
+            let mut cyclic = false;
+            if let Some(sym) = doc.symbol(*symbol) {
+                for (layer_idx, layer) in sym.timeline.layers.iter().enumerate() {
+                    if !layer.visible || sym.timeline.hidden_by_folder(layer_idx) || matches!(layer.kind, LayerKind::Guide | LayerKind::Mask | LayerKind::Folder | LayerKind::Camera) {
+                        continue;
+                    }
+                    let mut seen_text: Vec<(ElementId, Arc<TextBlock>)> = Vec::new();
+                    let mut seen_syms: HashSet<(ElementId, SymbolId)> = HashSet::new();
+                    for kf in &layer.keyframes {
+                        for child in &kf.elements {
+                            match &child.kind {
+                                ElementKind::Text(t) => {
+                                    if !seen_text.iter().any(|(id, prev)| *id == child.id && prev.as_ref() == t.as_ref()) {
+                                        seen_text.push((child.id, t.clone()));
+                                        if sym_out.len() < MAX_BLOCKS {
+                                            sym_out.push(t.clone());
+                                        }
+                                    }
+                                }
+                                ElementKind::Symbol { symbol: child_sym, .. } => {
+                                    if seen_syms.insert((child.id, *child_sym)) {
+                                        cyclic |= collect_blocks(doc, child, depth + 1, &mut sym_out, cache, visiting);
+                                    }
+                                }
+                                _ => {
+                                    cyclic |= collect_blocks(doc, child, depth + 1, &mut sym_out, cache, visiting);
+                                }
+                            }
+                            if sym_out.len() >= MAX_BLOCKS {
+                                break;
+                            }
+                        }
+                        if sym_out.len() >= MAX_BLOCKS {
+                            break;
+                        }
+                    }
+                    if sym_out.len() >= MAX_BLOCKS {
+                        break;
+                    }
+                }
+            }
+            visiting.remove(symbol);
+            let room = MAX_BLOCKS.saturating_sub(out.len());
+            out.extend(sym_out.iter().take(room).cloned());
+            if !cyclic {
+                cache.insert((*symbol, depth), sym_out);
+            }
+            cyclic
+        }
+        _ => false,
     }
 }
 

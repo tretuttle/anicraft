@@ -979,23 +979,69 @@ fn timeline_uses_any(tl: &anicraft_doc::Timeline, keys: &[String], depth: usize)
     tl.layers.iter().any(|l| l.keyframes.iter().any(|k| k.elements.iter().any(|e| element_uses_any(e, keys, depth))))
 }
 
+/// Restores requested font names from `old_runs` onto `new_runs` by character span whenever the
+/// requested family is still not installed. Walking by character range handles the case where
+/// layout merges adjacent missing-font runs that fell back to the same default face.
+fn preserve_missing_fonts(old_runs: &[TextRun], new_runs: &[TextRun], fonts: &Fonts) -> (Vec<TextRun>, bool) {
+    let mut out = Vec::with_capacity(old_runs.len().max(new_runs.len()));
+    let mut kept_missing = false;
+    let (mut oi, mut ni) = (0usize, 0usize);
+    let mut o_rem = old_runs.first().map_or(0, |r| r.chars);
+    let mut n_rem = new_runs.first().map_or(0, |r| r.chars);
+    while oi < old_runs.len() && ni < new_runs.len() {
+        if o_rem == 0 {
+            oi += 1;
+            o_rem = old_runs.get(oi).map_or(0, |r| r.chars);
+            continue;
+        }
+        if n_rem == 0 {
+            ni += 1;
+            n_rem = new_runs.get(ni).map_or(0, |r| r.chars);
+            continue;
+        }
+        let take = o_rem.min(n_rem);
+        let mut style = new_runs[ni].style.clone();
+        let old_font = &old_runs[oi].style.font;
+        if !old_font.trim().is_empty() && !fonts.has_family(old_font) {
+            style.font.clone_from(old_font);
+            kept_missing = true;
+        }
+        out.push(TextRun { chars: take, style });
+        o_rem -= take;
+        n_rem -= take;
+    }
+    while ni < new_runs.len() {
+        if n_rem > 0 {
+            out.push(TextRun { chars: n_rem, style: new_runs[ni].style.clone() });
+        }
+        ni += 1;
+        n_rem = new_runs.get(ni).map_or(0, |r| r.chars);
+    }
+    if out.is_empty() && let Some(first_new) = new_runs.first() {
+        let mut r = first_new.clone();
+        if let Some(old) = old_runs.first()
+            && !old.style.font.trim().is_empty()
+            && !fonts.has_family(&old.style.font)
+        {
+            r.style.font.clone_from(&old.style.font);
+            kept_missing = true;
+        }
+        out.push(r);
+    }
+    (out, kept_missing)
+}
+
 /// Re-lays out `t` with the current [`Fonts`], keeping any run family that is still not installed
 /// so a later font upload can still find and redraw it.
 fn relayout_block(t: &TextBlock) -> Option<(TextBlock, Vec2)> {
     let fonts = Fonts::get();
     let old_runs = t.styled_runs();
     let (mut laid, _, shift) = lay_out_block(t).ok()?;
-    let mut runs = laid.styled_runs();
-    let mut kept_missing = false;
-    for (old, new) in old_runs.iter().zip(runs.iter_mut()) {
-        if !old.style.font.trim().is_empty() && !fonts.has_family(&old.style.font) {
-            new.style.font.clone_from(&old.style.font);
-            kept_missing = true;
-        }
-    }
+    let new_runs = laid.styled_runs();
+    let (merged, kept_missing) = preserve_missing_fonts(&old_runs, &new_runs, fonts);
     if kept_missing {
         let paras = laid.paragraph_styles();
-        laid.set_styles(runs, paras);
+        laid.set_styles(merged, paras);
     }
     if laid == *t && shift == Vec2::ZERO {
         return None;

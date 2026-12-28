@@ -160,3 +160,95 @@ fn the_command_answers_in_the_pages_words() {
     }
     assert!(s.execute("scene.inspect", &json!({"scene": 99})).is_err());
 }
+
+#[test]
+fn rotated_circle_keeps_tight_bounds_and_hairlines_still_show() {
+    let mut s = banner();
+    run(&mut s, "draw.ellipse", json!({"x": 50, "y": 50, "w": 100, "h": 100, "fill": "#ff0000", "stroke": null}));
+    run(&mut s, "element.set_transform", json!({"rotation": 45}));
+    let seen = look(&s, 0);
+    let e = &seen.elements[0];
+    let red = pixel_box(&s, 0, |p| p[0] > 200 && p[1] < 60 && p[2] < 60);
+    assert!(near(e, &red), "rotated circle box matches pixels: {e:?} vs {red:?}");
+    assert!((e.w - 100.0).abs() <= 1.5 && (e.h - 100.0).abs() <= 1.5, "not 141px AABB bloat: {e:?}");
+
+    // Axis-aligned horizontal stroked hairline (zero path height before stroke reach) is kept.
+    let mut s2 = banner();
+    run(&mut s2, "draw.line", json!({"x0": 20, "y0": 80, "x1": 180, "y1": 80, "stroke": "#000000", "stroke_width": 4}));
+    let seen2 = look(&s2, 0);
+    assert_eq!(seen2.elements.len(), 1);
+    assert!((seen2.elements[0].w - 164.0).abs() <= 1.5 && (seen2.elements[0].h - 4.0).abs() <= 1.5, "{:?}", seen2.elements[0]);
+}
+
+#[test]
+fn zero_opacity_art_is_left_out() {
+    let mut s = banner();
+    run(&mut s, "draw.rect", json!({"x": 20, "y": 20, "w": 80, "h": 60, "fill": "#ff0000", "stroke": null}));
+    run(&mut s, "modify.convert_to_symbol", json!({"name": "Faded"}));
+    // Instance alpha 0 draws nothing and must not be reported.
+    {
+        let layer = &mut s.doc.timeline_mut(0).layers[0];
+        let key = Arc::make_mut(&mut Arc::make_mut(layer).keyframes[0]);
+        Arc::make_mut(&mut key.elements[0]).color = anicraft_doc::ColorEffect::Alpha(0.0);
+    }
+    assert!(look(&s, 0).elements.is_empty(), "zero-alpha symbol draws nothing");
+
+    // Layer opacity 0 also hides its contents.
+    let mut s2 = banner();
+    run(&mut s2, "draw.rect", json!({"x": 20, "y": 20, "w": 80, "h": 60, "fill": "#00ff00", "stroke": null}));
+    Arc::make_mut(&mut s2.doc.timeline_mut(0).layers[0]).opacity = 0.0;
+    assert!(look(&s2, 0).elements.is_empty(), "zero-opacity layer draws nothing");
+
+    // Transparent solid fill (#00000000) with no stroke draws nothing.
+    let mut s3 = banner();
+    run(&mut s3, "draw.rect", json!({"x": 20, "y": 20, "w": 80, "h": 60, "fill": "#00000000", "stroke": null}));
+    assert!(look(&s3, 0).elements.is_empty(), "transparent fill without stroke draws nothing");
+}
+
+#[test]
+fn symbol_text_on_a_later_keyframe_is_reported() {
+    if !have_fonts() {
+        return;
+    }
+    // Build a text element with a missing font so we can place it on keyframes 1 & 2 of a symbol.
+    let mut tmp = banner();
+    run(&mut tmp, "text.create", json!({"text": "Late Reveal", "x": 16, "y": 18, "size": 12, "color": "#ffffff"}));
+    let mut late_el = (*tmp.doc.timeline(0).layers[0].keyframes[0].elements[0]).clone();
+    if let ElementKind::Text(t) = &mut late_el.kind {
+        let t = Arc::make_mut(t);
+        let mut runs = t.styled_runs();
+        runs[0].style.font = "Zz Missing Late Font".into();
+        let paras = t.paragraph_styles();
+        t.set_styles(runs, paras);
+    }
+    let late_el = Arc::new(late_el);
+
+    let mut s = banner();
+    run(&mut s, "draw.rect", json!({"x": 10, "y": 10, "w": 120, "h": 40, "fill": "#224466", "stroke": null}));
+    run(&mut s, "modify.convert_to_symbol", json!({"name": "Card"}));
+    // Add a Copy layer inside the symbol: blank on frame 0, missing-font text on frames 10 and 20.
+    let copy_id = LayerId(s.doc.alloc_id());
+    let mut copy_layer = anicraft_doc::Layer::new(copy_id, "Copy");
+    let base_kf = (*copy_layer.keyframes[0]).clone();
+    copy_layer.keyframes = vec![
+        Arc::new(anicraft_doc::Keyframe { start: 0, duration: 10, elements: vec![], ..base_kf.clone() }),
+        Arc::new(anicraft_doc::Keyframe { start: 10, duration: 10, elements: vec![late_el.clone()], ..base_kf.clone() }),
+        Arc::new(anicraft_doc::Keyframe { start: 20, duration: 10, elements: vec![late_el], ..base_kf }),
+    ];
+    Arc::make_mut(&mut s.doc.library[0]).timeline.layers.push(Arc::new(copy_layer));
+
+    let seen = look(&s, 0);
+    assert_eq!(seen.elements.len(), 1);
+    let facts = seen.elements[0].text.as_ref().expect("later-keyframe symbol text is found");
+    assert_eq!(facts.text, "Late Reveal", "identical text across tweened keyframes is not duplicated");
+    assert_eq!((facts.font_family.as_str(), facts.font_loaded), ("Zz Missing Late Font", false));
+}
+
+#[test]
+fn deep_doubling_symbols_inspect_quickly() {
+    let doc = anicraft_doc::sample::doubling(28);
+    let start = std::time::Instant::now();
+    let seen = super::scene(&doc, 0, Fonts::get()).expect("inspects");
+    assert!(start.elapsed() < std::time::Duration::from_secs(1), "memoized symbol traversal stays linear: {:?}", start.elapsed());
+    assert!(!seen.elements.is_empty());
+}

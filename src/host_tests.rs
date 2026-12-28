@@ -111,7 +111,11 @@ fn artwork_goes_to_its_piece_as_one_step() {
 fn the_untouched_sample_gives_way_to_the_artwork() {
     let mut app = app();
     let art = vec![artwork(&app, &TAKEOVER[0], 90)];
-    let Ok(Reply::Done(_)) = serve(&mut app, Request::Place(art)) else { panic!("placed") };
+    match serve(&mut app, Request::Place(art)) {
+        Ok(Reply::Done(_)) => {}
+        Ok(_) => panic!("unexpected reply"),
+        Err(e) => panic!("place failed: {e}"),
+    }
     assert_eq!(tabs::infos(&app).len(), 1);
     assert_eq!(app.s.doc.scenes.len(), TAKEOVER.len());
     assert!(app.s.doc.library.is_empty(), "nothing of the sample is left under it");
@@ -401,4 +405,144 @@ fn select_element_switches_scene_and_picks_the_element() {
     assert!(app.s.selection.has_id(anicraft_engine::doc::ElementId(id)));
     assert!(serve(&mut app, Request::SelectElement { scene: 99, element: id }).is_err());
     assert!(serve(&mut app, Request::SelectElement { scene: 3, element: 999_999_999 }).is_err());
+}
+
+#[test]
+fn multi_run_missing_fonts_stay_distinct_and_survive_undo_redo() {
+    let mut app = app();
+    let fam_a = "Zz Multi Run A";
+    let fam_b = "Zz Multi Run B";
+    let fam_c = "Zz Multi Run C";
+    serve(&mut app, Request::Select(4)).unwrap_or_else(|e| panic!("{e}"));
+    app.run("layer.new", json!({}));
+    app.run("text.create", json!({"text": "AAABBBCCC", "x": 20, "y": 10, "size": 36, "color": "#ff0000"}));
+    {
+        let layer = &mut app.s.doc.timeline_mut(4).layers[0];
+        let key = Arc::make_mut(&mut Arc::make_mut(layer).keyframes[0]);
+        let el = Arc::make_mut(key.elements.last_mut().unwrap());
+        let anicraft_engine::doc::ElementKind::Text(t) = &mut el.kind else { panic!("text") };
+        let t = Arc::make_mut(t);
+        let mk = |font: &str| {
+            let mut st = t.char_style();
+            st.font = font.into();
+            anicraft_engine::doc::TextRun { chars: 3, style: st }
+        };
+        let paras = t.paragraph_styles();
+        t.set_styles(vec![mk(fam_a), mk(fam_b), mk(fam_c)], paras);
+    }
+    // Capture a pre-font-load edit in undo history so we can verify undo/redo re-lays out text.
+    app.run("draw.rect", json!({"x": 4, "y": 4, "w": 8, "h": 8}));
+    let Ok(Reply::Done(before_seen)) = serve(&mut app, Request::Inspect(4)) else { panic!("inspects before") };
+    let before_w = before_seen["elements"].as_array().unwrap().iter().find(|e| e["text"] == "AAABBBCCC").unwrap()["w"].as_f64().unwrap();
+
+    // Load only fam_a; adjacent missing runs [fam_b, fam_c] must NOT collapse into [fam_b, fam_b].
+    let Ok(Reply::Done(_)) = serve(&mut app, Request::AddFonts(vec![synth_ttf(fam_a, "Zz Multi", 1300)])) else { panic!("added a") };
+    let runs_after_a: Vec<(u32, String)> = {
+        let layer = &app.s.doc.timeline(4).layers[0];
+        let el = layer.keyframes[0].elements.iter().find(|e| matches!(&e.kind, anicraft_engine::doc::ElementKind::Text(t) if t.text == "AAABBBCCC")).unwrap();
+        let anicraft_engine::doc::ElementKind::Text(t) = &el.kind else { panic!("text") };
+        t.styled_runs().into_iter().map(|r| (r.chars, r.style.font)).collect()
+    };
+    assert_eq!(runs_after_a, vec![(3, fam_a.into()), (3, fam_b.into()), (3, fam_c.into())], "adjacent missing runs stay distinct by character range");
+
+    let Ok(Reply::Done(after_a_seen)) = serve(&mut app, Request::Inspect(4)) else { panic!("inspects after a") };
+    let after_a_w = after_a_seen["elements"].as_array().unwrap().iter().find(|e| e["text"] == "AAABBBCCC").unwrap()["w"].as_f64().unwrap();
+    assert!(after_a_w > before_w, "loaded wide font widens text");
+
+    // Undo back to the snapshot taken BEFORE fam_a was loaded: text must still render in fam_a!
+    app.run("edit.undo", json!({}));
+    let Ok(Reply::Done(after_undo_seen)) = serve(&mut app, Request::Inspect(4)) else { panic!("inspects after undo") };
+    let after_undo_w = after_undo_seen["elements"].as_array().unwrap().iter().find(|e| e["text"] == "AAABBBCCC").unwrap()["w"].as_f64().unwrap();
+    assert!((after_undo_w - after_a_w).abs() < 1.0, "undo keeps loaded font outlines: {after_undo_w} vs {after_a_w}");
+
+    // Load fam_b while undone, then redo: both fam_a and fam_b apply, and fam_c stays preserved.
+    let Ok(Reply::Done(_)) = serve(&mut app, Request::AddFonts(vec![synth_ttf(fam_b, "Zz Multi B", 1300)])) else { panic!("added b") };
+    app.run("edit.redo", json!({}));
+    let runs_after_redo: Vec<(u32, String)> = {
+        let layer = &app.s.doc.timeline(4).layers[0];
+        let el = layer.keyframes[0].elements.iter().find(|e| matches!(&e.kind, anicraft_engine::doc::ElementKind::Text(t) if t.text == "AAABBBCCC")).unwrap();
+        let anicraft_engine::doc::ElementKind::Text(t) = &el.kind else { panic!("text") };
+        t.styled_runs().into_iter().map(|r| (r.chars, r.style.font)).collect()
+    };
+    assert_eq!(runs_after_redo, vec![(3, fam_a.into()), (3, fam_b.into()), (3, fam_c.into())]);
+    let Ok(Reply::Done(after_redo_seen)) = serve(&mut app, Request::Inspect(4)) else { panic!("inspects after redo") };
+    let after_redo_w = after_redo_seen["elements"].as_array().unwrap().iter().find(|e| e["text"] == "AAABBBCCC").unwrap()["w"].as_f64().unwrap();
+    assert!(after_redo_w > after_a_w, "redo re-lays out with fam_b too: {after_redo_w} vs {after_a_w}");
+}
+
+#[test]
+fn ensure_pieces_keeps_placeholder_giving_way_until_edited() {
+    // Untouched sample -> ensurePieces([Half Page]) -> place([Skin 1280]) must wipe all sample art
+    // while keeping the requested Half Page artboard.
+    let mut app = app();
+    let Ok(Reply::Done(_)) = serve(&mut app, Request::EnsurePieces(vec![wanted("Half Page", 300, 600)])) else { panic!("ensured") };
+    assert!(tabs::gives_way(&app), "adding empty artboards to untouched sample still gives way");
+    let art = vec![artwork(&app, &TAKEOVER[0], 90)];
+    match serve(&mut app, Request::Place(art)) {
+        Ok(Reply::Done(_)) => {}
+        Ok(_) => panic!("unexpected reply"),
+        Err(e) => panic!("place failed: {e}"),
+    }
+    assert_eq!(app.s.doc.scenes.len(), TAKEOVER.len() + 1, "Half Page artboard is preserved");
+    assert_eq!(scene_of(&app.s.doc, &PIECES[8]), Some(8));
+    let Ok(Reply::Done(skin0)) = serve(&mut app, Request::Inspect(0)) else { panic!("inspects skin 0") };
+    let els0 = skin0["elements"].as_array().unwrap();
+    assert_eq!(els0.len(), 1, "only placed artwork sits on Skin 1280, zero sample art: {els0:?}");
+    assert_eq!(els0[0]["layer"], anicraft_engine::cmds_takeover::PLACED_LAYER);
+    let Ok(Reply::Done(skin1)) = serve(&mut app, Request::Inspect(1)) else { panic!("inspects skin 1") };
+    assert!(skin1["elements"].as_array().unwrap().is_empty(), "other skins have zero sample art left");
+
+    // Once the user edits after ensurePieces, place keeps their edits instead of wiping.
+    let mut edited = self::app();
+    let Ok(Reply::Done(_)) = serve(&mut edited, Request::EnsurePieces(vec![wanted("Half Page", 300, 600)])) else { panic!("ensured") };
+    edited.run("draw.rect", json!({"x": 10, "y": 10, "w": 40, "h": 40}));
+    assert!(!tabs::gives_way(&edited), "a real edit ends placeholder status");
+    let art = vec![artwork(&edited, &TAKEOVER[0], 90)];
+    let Ok(Reply::Done(_)) = serve(&mut edited, Request::Place(art)) else { panic!("placed") };
+    let Ok(Reply::Done(skin1_kept)) = serve(&mut edited, Request::Inspect(1)) else { panic!("inspects skin 1") };
+    assert!(!skin1_kept["elements"].as_array().unwrap().is_empty(), "edited document kept its artwork");
+}
+
+#[test]
+fn select_element_failure_leaves_editor_state_untouched() {
+    let mut app = app();
+    crate::start::open(&mut app);
+    app.view.fit = false;
+    let orig_scene = app.s.scene;
+    let orig_frame = app.s.frame;
+    let orig_sel = app.s.selection.clone();
+
+    // Missing element id on another scene leaves scene, frame, start screen, fit, and selection intact.
+    assert!(serve(&mut app, Request::SelectElement { scene: 3, element: 999_999_999 }).is_err());
+    assert_eq!((app.s.scene, app.s.frame, app.view.fit, app.start.is_some()), (orig_scene, orig_frame, false, true));
+    assert_eq!(app.s.selection, orig_sel);
+
+    // Locked-layer element on another scene also fails atomically without switching scenes.
+    let Ok(Reply::Done(seen)) = serve(&mut app, Request::Inspect(3)) else { panic!("inspects billboard") };
+    let locked_el = seen["elements"].as_array().unwrap().iter().find(|e| e["locked"] == true).expect("billboard has a locked layer");
+    let locked_id: u64 = locked_el["id"].as_str().unwrap().parse().unwrap();
+    assert!(serve(&mut app, Request::SelectElement { scene: 3, element: locked_id }).is_err());
+    assert_eq!((app.s.scene, app.s.frame, app.view.fit, app.start.is_some()), (orig_scene, orig_frame, false, true));
+    assert_eq!(app.s.selection, orig_sel);
+}
+
+#[test]
+fn place_into_matching_single_scene_keeps_single_scene() {
+    let mut doc = anicraft_engine::doc::Document::default();
+    (doc.stage.width, doc.stage.height) = (728, 90);
+    let mut app = App::with_context(&egui::Context::default(), Session::new(doc), Some(PathBuf::from("unused.png")));
+    app.tabs.keep_first();
+    assert!(!app.s.doc.is_campaign());
+    let art = vec![sized_artwork(&TAKEOVER[4])];
+    let Ok(Reply::Done(v)) = serve(&mut app, Request::Place(art)) else { panic!("placed") };
+    assert_eq!(v["placed"].as_array().unwrap().len(), 1);
+    assert_eq!(app.s.doc.scenes.len(), 1, "plain matching 728x90 doc stays a single scene");
+}
+
+#[test]
+fn add_fonts_refuses_while_modal_is_open() {
+    let mut app = app();
+    app.array_quit_pending = true;
+    assert!(app.modal_open());
+    assert!(serve(&mut app, Request::AddFonts(vec![synth_ttf("Zz Blocked Modal", "Zz Blocked", 800)])).is_err());
 }

@@ -14,6 +14,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 use anicraft_geom::{Path, PathCmd, Vec2};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 mod embed;
@@ -488,9 +489,159 @@ type Remembered<K, V> = std::sync::Mutex<std::collections::HashMap<K, V>>;
 /// which the next one shares.
 static FONTS: RwLock<Option<&'static Fonts>> = RwLock::new(None);
 static EXTRA: OnceLock<Vec<Arc<[u8]>>> = OnceLock::new();
+static FONT_GEN: AtomicU64 = AtomicU64::new(0);
+static ADDED_FAMILIES: RwLock<Vec<(u64, Vec<String>)>> = RwLock::new(Vec::new());
 
 /// Largest font file taken ([`Fonts::add`], [`Fonts::register`]), packed or unpacked.
 pub const MAX_FONT_BYTES: usize = 64 * 1024 * 1024;
+
+/// Maximum plausible expansion ratio for packed WOFF/WOFF2 streams (matches WOFF2's limit).
+const MAX_WOFF_EXPANSION: usize = 100;
+
+/// Unpacked allowance for tiny font files (such as minimal test fonts) before the ratio cap applies.
+const WOFF_SMALL_FLOOR: usize = 1024 * 1024;
+
+fn woff_budget(packed_len: usize) -> usize {
+    packed_len.saturating_mul(MAX_WOFF_EXPANSION).clamp(WOFF_SMALL_FLOOR, MAX_FONT_BYTES)
+}
+
+/// Validates a WOFF 1.0 header and table directory before handing it to `wuff`, rejecting
+/// oversized or implausibly expanding tables before `wuff` allocates output buffers.
+fn valid_woff1(data: &[u8]) -> bool {
+    if data.len() < 44 || data.len() > MAX_FONT_BYTES {
+        return false;
+    }
+    let budget = woff_budget(data.len());
+    let (Some(length), Some(num_tables), Some(reserved), Some(total_sfnt)) = (read_be32(data, 8), read_be16(data, 12), read_be16(data, 14), read_be32(data, 16)) else {
+        return false;
+    };
+    let num_tables = usize::from(num_tables);
+    if length as usize != data.len() || num_tables == 0 || reserved != 0 || total_sfnt == 0 || (total_sfnt as usize) > budget {
+        return false;
+    }
+    let Some(dir_end) = num_tables.checked_mul(20).and_then(|n| 44usize.checked_add(n)) else {
+        return false;
+    };
+    if dir_end > data.len() {
+        return false;
+    }
+    let Some(mut sfnt_total) = num_tables.checked_mul(16).and_then(|n| 12usize.checked_add(n)) else {
+        return false;
+    };
+    if sfnt_total > budget {
+        return false;
+    }
+    for i in 0..num_tables {
+        let base = 44 + i * 20;
+        let (Some(offset), Some(comp_len), Some(orig_len)) = (read_be32(data, base + 4), read_be32(data, base + 8), read_be32(data, base + 12)) else {
+            return false;
+        };
+        let (offset, comp_len, orig_len) = (offset as usize, comp_len as usize, orig_len as usize);
+        if comp_len > orig_len || orig_len > budget || offset.checked_add(comp_len).is_none_or(|end| end > data.len()) {
+            return false;
+        }
+        let Some(padded) = orig_len.checked_add(3).map(|n| n & !3) else {
+            return false;
+        };
+        let Some(next) = sfnt_total.checked_add(padded) else {
+            return false;
+        };
+        if next > budget {
+            return false;
+        }
+        sfnt_total = next;
+    }
+    true
+}
+
+/// Decodes a WOFF2 UIntBase128 integer, advancing `pos` on success.
+fn read_u128_base(data: &[u8], pos: &mut usize) -> Option<u32> {
+    let mut acc = 0u32;
+    for i in 0..5 {
+        let byte = *data.get(*pos)?;
+        *pos += 1;
+        // WOFF2 rejects leading zeros (first byte 0x80) and overflows past u32.
+        if i == 0 && byte == 0x80 {
+            return None;
+        }
+        if acc & 0xFE00_0000 != 0 {
+            return None;
+        }
+        acc = (acc << 7) | u32::from(byte & 0x7f);
+        if byte & 0x80 == 0 {
+            return Some(acc);
+        }
+    }
+    None
+}
+
+/// Validates a WOFF 2.0 header and table directory before handing it to `wuff`, capping both the
+/// Brotli uncompressed stream and the reconstructed SFNT size at [`MAX_FONT_BYTES`].
+fn valid_woff2(data: &[u8]) -> bool {
+    if data.len() < 48 || data.len() > MAX_FONT_BYTES {
+        return false;
+    }
+    let budget = woff_budget(data.len());
+    let (Some(length), Some(num_tables), Some(total_sfnt), Some(total_compressed)) = (read_be32(data, 8), read_be16(data, 12), read_be32(data, 16), read_be32(data, 20)) else {
+        return false;
+    };
+    let num_tables = usize::from(num_tables);
+    let total_compressed = total_compressed as usize;
+    if length as usize != data.len() || num_tables == 0 || total_sfnt == 0 || (total_sfnt as usize) > budget || total_compressed > data.len() - 48 {
+        return false;
+    }
+    let mut pos = 48usize;
+    let mut uncompressed_total = 0usize;
+    let mut sfnt_total = 0usize;
+    for _ in 0..num_tables {
+        let Some(&flags) = data.get(pos) else {
+            return false;
+        };
+        pos += 1;
+        let tag_idx = flags & 0x3f;
+        let format = flags >> 6;
+        let is_glyf_or_loca = if tag_idx == 63 {
+            let Some(tag) = data.get(pos..pos + 4) else {
+                return false;
+            };
+            pos += 4;
+            tag == b"glyf" || tag == b"loca"
+        } else {
+            // Known WOFF2 table tag indices: 10 = glyf, 11 = loca.
+            tag_idx == 10 || tag_idx == 11
+        };
+        let Some(orig_len) = read_u128_base(data, &mut pos).map(|v| v as usize) else {
+            return false;
+        };
+        let transformed = if is_glyf_or_loca { format == 0 } else { format != 0 };
+        let woff_len = if transformed {
+            let Some(len) = read_u128_base(data, &mut pos).map(|v| v as usize) else {
+                return false;
+            };
+            len
+        } else {
+            orig_len
+        };
+        if orig_len > budget || woff_len > budget {
+            return false;
+        }
+        let Some(next_uncomp) = uncompressed_total.checked_add(woff_len) else {
+            return false;
+        };
+        let Some(padded) = orig_len.checked_add(3).map(|n| n & !3) else {
+            return false;
+        };
+        let Some(next_sfnt) = sfnt_total.checked_add(padded) else {
+            return false;
+        };
+        if next_uncomp > budget || next_sfnt > budget {
+            return false;
+        }
+        uncompressed_total = next_uncomp;
+        sfnt_total = next_sfnt;
+    }
+    pos.checked_add(total_compressed).is_some_and(|end| end <= data.len())
+}
 
 /// A font file as the library reads it: TrueType, OpenType and collections as they are, WOFF
 /// and WOFF2 unpacked. `None` when a WOFF doesn't unpack or a file is over [`MAX_FONT_BYTES`].
@@ -499,8 +650,8 @@ fn sfnt(data: Vec<u8>) -> Option<Vec<u8>> {
         return None;
     }
     let unpacked = match data.get(..4) {
-        Some(b"wOFF") => wuff::decompress_woff1(&data).ok()?,
-        Some(b"wOF2") => wuff::decompress_woff2(&data).ok()?,
+        Some(b"wOFF") => valid_woff1(&data).then(|| wuff::decompress_woff1(&data).ok()).flatten()?,
+        Some(b"wOF2") => valid_woff2(&data).then(|| wuff::decompress_woff2(&data).ok()).flatten()?,
         _ => data,
     };
     (unpacked.len() <= MAX_FONT_BYTES).then_some(unpacked)
@@ -704,8 +855,33 @@ impl Fonts {
         let (grown, families) = slot.unwrap_or(first).with_files(files);
         if let Some(fonts) = grown {
             *slot = Some(Box::leak(Box::new(fonts)));
+            let next = FONT_GEN.load(Ordering::Relaxed) + 1;
+            ADDED_FAMILIES.write().unwrap_or_else(PoisonError::into_inner).push((next, families.clone()));
+            FONT_GEN.store(next, Ordering::Release);
         }
         families
+    }
+
+    /// Monotonic counter bumped each time [`Fonts::add`] installs new faces.
+    pub fn generation() -> u64 {
+        FONT_GEN.load(Ordering::Acquire)
+    }
+
+    /// Families installed by [`Fonts::add`] after generation `since`, sorted and deduplicated.
+    pub fn families_since(since: u64) -> Vec<String> {
+        if FONT_GEN.load(Ordering::Acquire) <= since {
+            return Vec::new();
+        }
+        let mut out: Vec<String> = ADDED_FAMILIES
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .filter(|(g, _)| *g > since)
+            .flat_map(|(_, fams)| fams.iter().cloned())
+            .collect();
+        out.sort_by_key(|f| f.to_lowercase());
+        out.dedup();
+        out
     }
 
     /// This library with `files` added, when any of their faces is new to it, and the families

@@ -161,7 +161,12 @@ fn ensure_pieces(app: &mut App, wanted: Vec<Wanted>) -> Result<Reply, String> {
     if names.is_empty() {
         return Ok(Reply::Done(json!({"added": [], "existing": [], "failed": failed})));
     }
+    let was_placeholder = tabs::gives_way(app);
     let done = app.perform("scene.add_pieces", json!({"pieces": names})).ok_or_else(|| refusal(app))?;
+    if was_placeholder {
+        app.s.mark_saved();
+        tabs::keep_giving_way(app);
+    }
     let named = |key: &str| -> Vec<Value> { done[key].as_array().map(|a| a.iter().map(|p| p["piece"].clone()).collect()).unwrap_or_default() };
     let added = named("added");
     if !added.is_empty() {
@@ -170,38 +175,67 @@ fn ensure_pieces(app: &mut App, wanted: Vec<Wanted>) -> Result<Reply, String> {
     Ok(Reply::Done(json!({"added": added, "existing": named("existing"), "failed": failed})))
 }
 
+fn find_element_on_frame(tl: &anicraft_engine::doc::Timeline, frame: u32, target: anicraft_engine::doc::ElementId) -> Option<(usize, &anicraft_engine::doc::Layer)> {
+    tl.layers
+        .iter()
+        .enumerate()
+        .find(|(_, layer)| anicraft_engine::doc::evaluate_layer_elements(layer, frame).is_some_and(|(_, els)| els.iter().any(|e| e.id == target)))
+        .map(|(i, l)| (i, l.as_ref()))
+}
+
 fn select_element(app: &mut App, scene: usize, element: u64) -> Result<Reply, String> {
     if app.modal_open() {
         return Err(tr!("Finish with the open dialog first.").to_string());
     }
-    if scene >= app.s.doc.scenes.len() {
+    let Some(sc) = app.s.doc.scenes.get(scene) else {
         return Err(tr!("The document has no such scene.").to_string());
+    };
+    // Pre-validate that the element exists and is selectable before mutating scene, playhead, or
+    // start-screen state so a bad or locked element id never leaves half-applied UI state.
+    let target = anicraft_engine::doc::ElementId(element);
+    let tl = &sc.timeline;
+    let initial_frame = if app.s.scene == scene && app.s.editing.is_empty() { app.s.frame } else { 0 };
+    let last = tl.frame_count().saturating_sub(1);
+    let (chosen_frame, idx, layer) = if let Some((idx, layer)) = find_element_on_frame(tl, initial_frame, target) {
+        (initial_frame, idx, layer)
+    } else if last != initial_frame
+        && let Some((idx, layer)) = find_element_on_frame(tl, last, target)
+    {
+        (last, idx, layer)
+    } else {
+        return Err(tr!("Element {id} is not on this scene.", id = element).to_string());
+    };
+    let selectable = layer.visible && !layer.locked && layer.kind != anicraft_engine::doc::LayerKind::Folder && !tl.locked_by_folder(layer.id) && !tl.hidden_by_folder(idx);
+    if !selectable {
+        return Err(tr!("Element {id} is on layer “{layer}”, which is locked or hidden.", id = element, layer = layer.name).to_string());
     }
     app.start = None;
     if app.s.scene != scene || !app.s.editing.is_empty() {
         app.perform("scene.select", json!({"scene": scene})).ok_or_else(|| refusal(app))?;
         app.view.fit = true;
     }
-    let target = anicraft_engine::doc::ElementId(element);
-    let at_playhead = app.s.timeline().layers.iter().any(|l| app.s.elements_on(l.id).iter().any(|e| e.id == target));
-    if !at_playhead {
-        let last = app.s.frame_count().saturating_sub(1);
-        if app.s.frame != last {
-            app.s.set_frame(last);
-        }
+    if app.s.frame != chosen_frame {
+        app.s.set_frame(chosen_frame);
     }
     let done = app.perform("element.select", json!({"ids": [element]})).ok_or_else(|| refusal(app))?;
     Ok(Reply::Done(done))
 }
 
 fn add_fonts(app: &mut App, files: Vec<Vec<u8>>) -> Result<Reply, String> {
+    if app.modal_open() {
+        return Err(tr!("Finish with the open dialog first.").to_string());
+    }
     let families = Fonts::add(files);
     if families.is_empty() {
         return Err(tr!("None of these files is a font.").to_string());
     }
     // The font lists show the new families, and open documents re-lay out text that asked for them.
+    let was_placeholder = tabs::gives_way(app);
     app.font_families = None;
     app.s.relayout_fonts(&families);
+    if was_placeholder {
+        tabs::keep_giving_way(app);
+    }
     tabs::for_each_parked_session(app, |s| {
         s.relayout_fonts(&families);
     });
@@ -240,17 +274,36 @@ fn place(app: &mut App, art: Vec<Artwork>) -> Result<Reply, String> {
     if app.modal_open() {
         return Err(tr!("Finish with the open dialog first.").to_string());
     }
-    // Onto the open campaign, which gets any piece it lacks; the untouched sample, or a document
-    // that isn't a campaign, gives way to an empty takeover.
-    if tabs::gives_way(app) || !app.s.doc.is_campaign() {
+    let was_placeholder = tabs::gives_way(app);
+    let had_pieces: Vec<&'static str> = if was_placeholder {
+        PIECES.iter().filter(|p| scene_of(&app.s.doc, p).is_some()).map(|p| p.name).collect()
+    } else {
+        Vec::new()
+    };
+    let fits = wanted.iter().all(|(p, _)| scene_of(&app.s.doc, p).is_some());
+    // Onto the open campaign (or a single-scene document whose size already matches the placed
+    // pieces); the untouched sample, or a document that doesn't match, gives way to an empty
+    // takeover.
+    if was_placeholder || (!app.s.doc.is_campaign() && !fits) {
         let fps = app.s.doc.stage.fps;
         if app.perform("file.new", crate::start::ad_params(&TAKEOVER_SIZES, fps)).is_none() {
             return Err(refusal(app));
         }
+        tabs::clear_placeholder_state(app);
     }
     app.start = None;
     app.s.begin_gesture("Import Takeover"); // i18n-exempt: history labels are command labels, in English in the document
-    let missing: Vec<&str> = wanted.iter().filter(|(p, _)| scene_of(&app.s.doc, p).is_none()).map(|(p, _)| p.name).collect();
+    let mut missing: Vec<&str> = Vec::new();
+    for name in had_pieces {
+        if PIECES.iter().find(|p| p.name == name).is_some_and(|p| scene_of(&app.s.doc, p).is_none()) && !missing.contains(&name) {
+            missing.push(name);
+        }
+    }
+    for (p, _) in &wanted {
+        if scene_of(&app.s.doc, p).is_none() && !missing.contains(&p.name) {
+            missing.push(p.name);
+        }
+    }
     if !missing.is_empty() && app.run("scene.add_pieces", json!({"pieces": missing})).is_none() {
         app.s.end_gesture();
         return Err(refusal(app));

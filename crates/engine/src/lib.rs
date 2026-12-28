@@ -1175,7 +1175,7 @@ impl Session {
         if g.doc == self.doc && g.selection == self.selection {
             return;
         }
-        let back = Snapshot { label: String::new(), doc: g.doc.clone(), state: g.state, scene: g.scene, editing: g.editing.clone(), frame: g.frame, layer: g.layer, selection: g.selection.clone(), floating: self.floating.clone(), bytes: 0, commands: None };
+        let back = Snapshot { label: String::new(), doc: g.doc.clone(), state: g.state, scene: g.scene, editing: g.editing.clone(), frame: g.frame, layer: g.layer, selection: g.selection.clone(), floating: self.floating.clone(), font_gen: g.font_gen, bytes: 0, commands: None };
         self.rec.truncate(self.gesture_rec);
         self.restore(back);
         self.revision += 1;
@@ -1183,10 +1183,11 @@ impl Session {
     }
 
     fn snapshot(&self, label: &str) -> Snapshot {
-        Snapshot { label: label.to_string(), doc: self.doc.clone(), state: self.state, scene: self.scene, editing: self.editing.clone(), frame: self.frame, layer: self.layer, selection: self.selection.clone(), floating: self.floating.clone(), bytes: 0, commands: None }
+        Snapshot { label: label.to_string(), doc: self.doc.clone(), state: self.state, scene: self.scene, editing: self.editing.clone(), frame: self.frame, layer: self.layer, selection: self.selection.clone(), floating: self.floating.clone(), font_gen: anicraft_text::Fonts::generation(), bytes: 0, commands: None }
     }
 
     fn restore(&mut self, s: Snapshot) {
+        let snap_font_gen = s.font_gen;
         self.doc = s.doc;
         self.state = s.state;
         self.scene = s.scene;
@@ -1197,6 +1198,12 @@ impl Session {
         self.selection = s.selection;
         self.floating = s.floating;
         self.dl_cache.replace(None);
+        if snap_font_gen < anicraft_text::Fonts::generation() {
+            let added = anicraft_text::Fonts::families_since(snap_font_gen);
+            if !added.is_empty() {
+                self.relayout_fonts(&added);
+            }
+        }
     }
 
     pub fn can_undo(&self) -> bool {

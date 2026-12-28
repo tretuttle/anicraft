@@ -277,11 +277,93 @@ fn fonts_added_while_running_are_what_get_answers_with() {
     let file = || testfont::font(family, "\u{E000}\u{E001}", 600);
     assert!(!Fonts::get().has_family(family));
     let before = Fonts::get();
+    let gen_before = Fonts::generation();
     assert_eq!(Fonts::add([woff2(&file())]), [family]);
     let after = Fonts::get();
     assert!(after.has_family(family) && !before.has_family(family));
     assert_eq!(after.families().len(), before.families().len() + 1);
+    let gen_after = Fonts::generation();
+    assert!(gen_after > gen_before);
+    assert!(Fonts::families_since(gen_before).iter().any(|f| f == family));
+    assert!(Fonts::families_since(gen_after).is_empty());
     assert_eq!(Fonts::add([file()]), [family], "adding it again answers the same");
     assert!(std::ptr::eq(Fonts::get(), after), "and keeps the library");
+    assert_eq!(Fonts::generation(), gen_after, "duplicate faces do not bump generation");
     assert!(Fonts::add([b"nothing".to_vec()]).is_empty());
+}
+
+#[test]
+fn woff1_and_woff2_size_bombs_are_rejected_before_allocation() {
+    // 88-byte WOFF1 declaring a single table with origLength = 0x8000_0064 (2.1 GB), which would
+    // panic with capacity overflow inside wuff::decompress_woff1 without header pre-validation.
+    let make_woff1_bomb = |total_sfnt: u32, orig_len: u32| -> Vec<u8> {
+        let mut out = Vec::with_capacity(88);
+        out.extend(b"wOFF");
+        be32(&mut out, 0x0001_0000); // flavor
+        be32(&mut out, 88); // length
+        be16(&mut out, 1); // numTables
+        be16(&mut out, 0); // reserved
+        be32(&mut out, total_sfnt); // totalSfntSize
+        be16(&mut out, 1); // majorVersion
+        be16(&mut out, 0); // minorVersion
+        for _ in 0..5 {
+            be32(&mut out, 0); // meta + priv fields
+        }
+        // Single 20-byte table directory entry pointing to 24 bytes of dummy compressed data.
+        out.extend(b"head");
+        be32(&mut out, 64); // offset
+        be32(&mut out, 24); // compLength
+        be32(&mut out, orig_len); // origLength
+        be32(&mut out, 0); // origChecksum
+        out.extend([0u8; 24]);
+        assert_eq!(out.len(), 88);
+        out
+    };
+    assert!(sfnt(make_woff1_bomb(100, 0x8000_0064)).is_none(), "2.1 GB table origLength rejected");
+    assert!(sfnt(make_woff1_bomb(0x8000_0064, 0x8000_0064)).is_none(), "2.1 GB totalSfntSize rejected");
+    assert!(sfnt(make_woff1_bomb(2 * 1024 * 1024, 2 * 1024 * 1024)).is_none(), "implausible 2 MiB expansion on 88-byte input rejected");
+    assert!(Fonts::add([make_woff1_bomb(100, 0x8000_0064)]).is_empty());
+
+    // WOFF2 header declaring totalSfntSize > MAX_FONT_BYTES and a table directory entry whose
+    // UIntBase128 origLength exceeds the budget.
+    let mut w2 = Vec::new();
+    w2.extend(b"wOF2");
+    be32(&mut w2, 0x0001_0000);
+    be32(&mut w2, 0); // patched with final length below
+    be16(&mut w2, 1); // numTables
+    be16(&mut w2, 0); // reserved
+    be32(&mut w2, (MAX_FONT_BYTES as u32) + 4096); // totalSfntSize > MAX_FONT_BYTES
+    be32(&mut w2, 4); // totalCompressedSize
+    be16(&mut w2, 1);
+    be16(&mut w2, 0);
+    for _ in 0..5 {
+        be32(&mut w2, 0);
+    }
+    w2.push(1); // known tag 1 (head), format 0 (untransformed)
+    base128(&mut w2, 100);
+    w2.extend([0u8; 4]);
+    let len = w2.len() as u32;
+    w2[8..12].copy_from_slice(&len.to_be_bytes());
+    assert!(sfnt(w2).is_none(), "oversized WOFF2 totalSfntSize rejected");
+
+    // WOFF2 with plausible totalSfntSize header but huge table origLength (50 MiB on < 64 bytes).
+    let mut w2_table = Vec::new();
+    w2_table.extend(b"wOF2");
+    be32(&mut w2_table, 0x0001_0000);
+    be32(&mut w2_table, 0);
+    be16(&mut w2_table, 1);
+    be16(&mut w2_table, 0);
+    be32(&mut w2_table, 1000); // deceptive small totalSfntSize
+    be32(&mut w2_table, 4);
+    be16(&mut w2_table, 1);
+    be16(&mut w2_table, 0);
+    for _ in 0..5 {
+        be32(&mut w2_table, 0);
+    }
+    w2_table.push(1); // known tag 1 (head), untransformed
+    base128(&mut w2_table, 50 * 1024 * 1024);
+    w2_table.extend([0u8; 4]);
+    let len = w2_table.len() as u32;
+    w2_table[8..12].copy_from_slice(&len.to_be_bytes());
+    assert!(sfnt(w2_table).is_none(), "oversized WOFF2 table origLength rejected");
 }
