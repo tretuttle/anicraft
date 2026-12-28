@@ -952,3 +952,116 @@ pub(crate) fn to_shapes(t: &TextBlock) -> Vec<anicraft_doc::Shape> {
 pub(crate) fn style_of(t: &TextBlock) -> TextStyle {
     TextStyle { font: t.font.clone(), size: t.size, bold: t.bold, italic: t.italic, color: t.color, align: t.align, letter_spacing: t.letter_spacing, line_spacing: t.line_spacing }
 }
+
+fn family_key(s: &str) -> String {
+    s.chars().filter(|c| !c.is_whitespace()).flat_map(char::to_lowercase).collect()
+}
+
+fn block_uses_any(t: &TextBlock, keys: &[String]) -> bool {
+    t.styled_runs().iter().any(|r| {
+        let k = family_key(&r.style.font);
+        !k.is_empty() && keys.contains(&k)
+    })
+}
+
+fn element_uses_any(e: &Element, keys: &[String], depth: usize) -> bool {
+    if depth > anicraft_doc::MAX_SYMBOL_DEPTH {
+        return false;
+    }
+    match &e.kind {
+        ElementKind::Text(t) => block_uses_any(t, keys),
+        ElementKind::Group { members } => timeline_uses_any(members, keys, depth + 1),
+        _ => false,
+    }
+}
+
+fn timeline_uses_any(tl: &anicraft_doc::Timeline, keys: &[String], depth: usize) -> bool {
+    tl.layers.iter().any(|l| l.keyframes.iter().any(|k| k.elements.iter().any(|e| element_uses_any(e, keys, depth))))
+}
+
+/// Re-lays out `t` with the current [`Fonts`], keeping any run family that is still not installed
+/// so a later font upload can still find and redraw it.
+fn relayout_block(t: &TextBlock) -> Option<(TextBlock, Vec2)> {
+    let fonts = Fonts::get();
+    let old_runs = t.styled_runs();
+    let (mut laid, _, shift) = lay_out_block(t).ok()?;
+    let mut runs = laid.styled_runs();
+    let mut kept_missing = false;
+    for (old, new) in old_runs.iter().zip(runs.iter_mut()) {
+        if !old.style.font.trim().is_empty() && !fonts.has_family(&old.style.font) {
+            new.style.font.clone_from(&old.style.font);
+            kept_missing = true;
+        }
+    }
+    if kept_missing {
+        let paras = laid.paragraph_styles();
+        laid.set_styles(runs, paras);
+    }
+    if laid == *t && shift == Vec2::ZERO {
+        return None;
+    }
+    Some((laid, shift))
+}
+
+fn relayout_element(e: &mut Element, keys: &[String], depth: usize) -> usize {
+    if depth > anicraft_doc::MAX_SYMBOL_DEPTH {
+        return 0;
+    }
+    match &mut e.kind {
+        ElementKind::Text(t) if block_uses_any(t, keys) => {
+            if let Some((laid, shift)) = relayout_block(t) {
+                e.transform = e.transform.mul(&Affine::translate(shift.x, shift.y));
+                *t = Arc::new(laid);
+                1
+            } else {
+                0
+            }
+        }
+        ElementKind::Group { members } if timeline_uses_any(members, keys, depth + 1) => relayout_timeline(members, keys, depth + 1),
+        _ => 0,
+    }
+}
+
+fn relayout_timeline(tl: &mut anicraft_doc::Timeline, keys: &[String], depth: usize) -> usize {
+    let mut changed = 0;
+    for layer in &mut tl.layers {
+        if !layer.keyframes.iter().any(|k| k.elements.iter().any(|e| element_uses_any(e, keys, depth))) {
+            continue;
+        }
+        let layer = Arc::make_mut(layer);
+        for key in &mut layer.keyframes {
+            if !key.elements.iter().any(|e| element_uses_any(e, keys, depth)) {
+                continue;
+            }
+            let key = Arc::make_mut(key);
+            for el in &mut key.elements {
+                if !element_uses_any(el, keys, depth) {
+                    continue;
+                }
+                changed += relayout_element(Arc::make_mut(el), keys, depth);
+            }
+        }
+    }
+    changed
+}
+
+/// Re-lays out every text block in `doc` (scenes, groups and library symbols) whose runs name
+/// one of `families`. Only scenes and symbols whose text uses those families get new `Arc`s.
+pub(crate) fn relayout_document(doc: &mut anicraft_doc::Document, families: &[String]) -> usize {
+    let keys: Vec<String> = families.iter().map(|f| family_key(f)).filter(|k| !k.is_empty()).collect();
+    if keys.is_empty() {
+        return 0;
+    }
+    let mut changed = 0;
+    for scene in &mut doc.scenes {
+        if timeline_uses_any(&scene.timeline, &keys, 0) {
+            changed += relayout_timeline(&mut Arc::make_mut(scene).timeline, &keys, 0);
+        }
+    }
+    for sym in &mut doc.library {
+        if timeline_uses_any(&sym.timeline, &keys, 0) {
+            changed += relayout_timeline(&mut Arc::make_mut(sym).timeline, &keys, 0);
+        }
+    }
+    changed
+}

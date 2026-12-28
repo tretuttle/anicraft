@@ -76,6 +76,7 @@ pub mod explorer;
 pub mod find;
 pub mod format;
 pub mod history;
+pub mod inspect;
 mod merge;
 pub mod multi;
 pub mod onion;
@@ -232,6 +233,7 @@ pub fn commands() -> Vec<CommandSpec> {
     v.extend(cmds_script::specs());
     v.extend(cmds_macro::specs());
     v.extend(cmds_takeover::specs());
+    v.extend(inspect::specs());
     v
 }
 
@@ -697,6 +699,22 @@ impl Session {
     /// and the title treat it as unsaved work.
     pub fn mark_unsaved(&mut self) {
         self.saved_state = None;
+    }
+
+    /// Re-lays out text blocks in the document whose runs name one of `families` (for fonts added
+    /// while running). Returns how many blocks changed. Preserves clean/saved status so loading a
+    /// font file does not mark an untouched document unsaved.
+    pub fn relayout_fonts(&mut self, families: &[String]) -> usize {
+        let was_clean = !self.is_dirty();
+        let changed = cmds_text::relayout_document(&mut self.doc, families);
+        if changed > 0 {
+            self.dl_cache.replace(None);
+            self.state = history::fresh_state();
+            if was_clean && !self.array_preview {
+                self.saved_state = Some(self.state);
+            }
+        }
+        changed
     }
 
     /// The confirmation running `id` with `params` needs right now (ADR 0004).
