@@ -567,25 +567,33 @@ impl Fonts {
         &self.families
     }
 
-    /// The installed family named `name`, ignoring case and spaces ("SegoeUI" finds "Segoe UI").
+    /// The installed family named `name`, ignoring case and spaces ("SegoeUI" finds "Segoe UI"),
+    /// but the one spelled `name` first: "CARBON" and "Carbon" can be two installed families.
     fn installed(&self, name: &str) -> Option<String> {
         let key = |s: &str| s.chars().filter(|c| !c.is_whitespace()).flat_map(char::to_lowercase).collect::<String>();
         let want = key(name);
         if want.is_empty() {
             return None;
         }
-        self.families.iter().find(|f| key(f) == want).cloned()
+        self.spelled(name).or_else(|| self.families.iter().find(|f| key(f) == want).cloned())
+    }
+
+    /// The installed family spelled `name`, apart from spaces around it (a font's own name can
+    /// end in one).
+    fn spelled(&self, name: &str) -> Option<String> {
+        self.families.iter().find(|f| f.trim() == name.trim()).cloned()
     }
 
     /// What `name` (a PostScript name, a family or a device font) is on this computer: the
     /// face with that PostScript name, else the family, else the family the name suggests
-    /// ([`guess_family`]).
+    /// ([`guess_family`]). A name spelled exactly wins over one that differs only in case.
     pub fn find_face(&self, name: &str) -> FaceMatch {
         let name = name.trim();
         if name.is_empty() {
             return FaceMatch { family: None, wanted: String::new(), bold: false, italic: false };
         }
-        if let Some(f) = self.db.faces().find(|f| f.post_script_name.eq_ignore_ascii_case(name))
+        let face = self.db.faces().find(|f| f.post_script_name == name).or_else(|| self.db.faces().find(|f| f.post_script_name.eq_ignore_ascii_case(name)));
+        if let Some(f) = face
             && let Some((family, _)) = f.families.first()
         {
             return FaceMatch { family: Some(family.clone()), wanted: family.clone(), bold: f.weight.0 >= 600, italic: f.style != fontdb::Style::Normal };
@@ -629,11 +637,12 @@ impl Fonts {
         None
     }
 
-    /// The family used for `asked`: itself when installed (any case), else the default.
+    /// The family used for `asked`: itself when installed (as spelled, else in any case), else
+    /// the default.
     pub fn resolve(&self, asked: &str) -> Option<String> {
         let find = |name: &str| self.families.iter().find(|f| f.eq_ignore_ascii_case(name)).cloned();
         if !asked.trim().is_empty()
-            && let Some(f) = find(asked.trim())
+            && let Some(f) = self.spelled(asked).or_else(|| find(asked.trim()))
         {
             return Some(f);
         }
@@ -804,6 +813,22 @@ mod tests {
         assert!(boxed(Align::Left).max.x < 20.0);
         assert!((140.0..160.0).contains(&boxed(Align::Center).center().x), "{:?}", boxed(Align::Center));
         assert!(boxed(Align::Right).min.x > 280.0);
+    }
+
+    /// Two installed families whose names differ only in case and a trailing space (a font's
+    /// own name can end in one): each is drawn when asked for, and other spellings still find one.
+    #[test]
+    fn families_that_differ_only_in_case_are_each_used() {
+        let fonts = Fonts::from_faces([testfont::font("Carbon", "Ab", 600), testfont::font("CARBON ", "Ab", 500)]);
+        assert_eq!(fonts.families(), ["Carbon", "CARBON "]);
+        for family in fonts.families() {
+            let laid = fonts.layout("Ab", &Style { family: family.clone(), ..style(20.0) }).unwrap();
+            assert_eq!(laid.family, *family);
+        }
+        assert_eq!(fonts.resolve("CARBON").as_deref(), Some("CARBON "));
+        assert_eq!(fonts.resolve("carbon").as_deref(), Some("Carbon"), "any case still finds one");
+        assert_eq!(fonts.find_face("CARBON").family.as_deref(), Some("CARBON "));
+        assert_eq!(fonts.find_face("carbon").family.as_deref(), Some("Carbon"));
     }
 
     #[test]
