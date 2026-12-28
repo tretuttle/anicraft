@@ -27,7 +27,7 @@ use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError};
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 use web_time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// Version of the `<id>.json` description.
@@ -445,8 +445,7 @@ impl SessionLock {
     /// Creates the folder if needed and takes a fresh session id.
     pub fn acquire(dir: &Path) -> Result<SessionLock> {
         std::fs::create_dir_all(dir)?;
-        let millis = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis());
-        let base = format!("{millis:x}-{}", std::process::id());
+        let base = format!("{:x}-{}", id_millis(), std::process::id());
         for n in 0..64u32 {
             let id = if n == 0 { base.clone() } else { format!("{base}-{n}") };
             let path = file(dir, &id, "lock");
@@ -484,6 +483,17 @@ impl SessionLock {
             let _ = std::fs::remove_file(file(&self.dir, &self.id, "lock"));
         }
     }
+}
+
+/// The time part of a new session id: the current millisecond, or one past the last id this
+/// process took. A session released in the same millisecond leaves no lock file to collide
+/// with, so the clock alone would give the next session its id and its recovery copy's path.
+fn id_millis() -> u64 {
+    static LAST: Mutex<u64> = Mutex::new(0);
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX));
+    let mut last = LAST.lock().unwrap_or_else(PoisonError::into_inner);
+    *last = now.max(last.saturating_add(1));
+    *last
 }
 
 // ----- background writer ------------------------------------------------------------------------
@@ -1070,6 +1080,20 @@ mod tests {
         a.release();
         b.release();
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0, "a clean release leaves nothing");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A document closed and a new one opened in the same millisecond: the new session must not
+    /// take the closed one's id, or its copy lands at the path the closed session cleared.
+    #[test]
+    fn a_session_started_after_one_is_released_gets_a_new_id() {
+        let dir = tmp("released");
+        let mut seen = std::collections::HashSet::new();
+        for _ in 0..20 {
+            let lock = SessionLock::acquire(&dir).unwrap();
+            assert!(seen.insert(lock.id().to_string()), "{} was used by a released session", lock.id());
+            lock.release();
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 
