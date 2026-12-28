@@ -14,7 +14,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 use anicraft_geom::{Path, PathCmd, Vec2};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 mod embed;
 mod fallback;
@@ -22,6 +22,9 @@ mod lines;
 mod rich;
 #[cfg(test)]
 mod testfont;
+#[cfg(test)]
+#[path = "added_fonts_tests.rs"]
+mod added_fonts_tests;
 pub use embed::{EMBED_EM, Embedding, GlyphTable, MAX_EMBED_CHARS, TableGlyph};
 pub use fallback::{FALLBACK_FAMILIES, MAX_FALLBACK_FACES, needs_glyph};
 pub use rich::{MAX_FACES, MAX_RUNS, ParaStyle, RichText, Run, RunStyle, Shift, sanitize_para, sanitize_run};
@@ -463,7 +466,8 @@ impl std::error::Error for TextError {}
 
 /// The fonts AniCraft can use: the system's, those in `CRAFT_FONTS_DIR`, those in the suite's
 /// shared font store (the folder Craft Font Manager installs to, found by `craft-font-catalog`'s
-/// rules; not read on the web), and faces the app registered (its embedded interface font).
+/// rules; not read on the web), faces the app registered (its embedded interface font) and font
+/// files added while it runs ([`Fonts::add`]).
 pub struct Fonts {
     db: fontdb::Database,
     families: Vec<String>,
@@ -478,8 +482,160 @@ pub struct Fonts {
 /// Answers about the fonts that are worked out once and kept (ADR 0130).
 type Remembered<K, V> = std::sync::Mutex<std::collections::HashMap<K, V>>;
 
-static FONTS: OnceLock<Fonts> = OnceLock::new();
+/// The library [`Fonts::get`] hands out: scanned on first use, and replaced by a larger one each
+/// time [`Fonts::add`] brings new faces. Callers keep `&'static` references, so every library
+/// stays for the rest of the run; one that was replaced costs its face list, not the font data,
+/// which the next one shares.
+static FONTS: RwLock<Option<&'static Fonts>> = RwLock::new(None);
 static EXTRA: OnceLock<Vec<Arc<[u8]>>> = OnceLock::new();
+
+/// Largest font file taken ([`Fonts::add`], [`Fonts::register`]), packed or unpacked.
+pub const MAX_FONT_BYTES: usize = 64 * 1024 * 1024;
+
+/// A font file as the library reads it: TrueType, OpenType and collections as they are, WOFF
+/// and WOFF2 unpacked. `None` when a WOFF doesn't unpack or a file is over [`MAX_FONT_BYTES`].
+fn sfnt(data: Vec<u8>) -> Option<Vec<u8>> {
+    if data.len() > MAX_FONT_BYTES {
+        return None;
+    }
+    let unpacked = match data.get(..4) {
+        Some(b"wOFF") => wuff::decompress_woff1(&data).ok()?,
+        Some(b"wOF2") => wuff::decompress_woff2(&data).ok()?,
+        _ => data,
+    };
+    (unpacked.len() <= MAX_FONT_BYTES).then_some(unpacked)
+}
+
+/// OpenType `name` IDs that fold weight faces into one family (Typographic Family/Subfamily and
+/// their WWS twins). Dropping them lets a weight face keep its own family name ("Inter ExtraLight").
+const GROUPING_NAME_IDS: [u16; 4] = [16, 17, 21, 22];
+
+/// Most faces read from one TrueType collection header when dropping grouping names.
+const MAX_COLLECTION_FACES: usize = 1024;
+
+fn read_be16(data: &[u8], at: usize) -> Option<u16> {
+    let b: [u8; 2] = data.get(at..at.checked_add(2)?)?.try_into().ok()?;
+    Some(u16::from_be_bytes(b))
+}
+
+fn read_be32(data: &[u8], at: usize) -> Option<u32> {
+    let b: [u8; 4] = data.get(at..at.checked_add(4)?)?.try_into().ok()?;
+    Some(u32::from_be_bytes(b))
+}
+
+fn table_checksum(table: &[u8]) -> u32 {
+    let (chunks, rem) = table.as_chunks::<4>();
+    let mut sum = chunks.iter().fold(0u32, |acc, b| acc.wrapping_add(u32::from_be_bytes(*b)));
+    if !rem.is_empty() {
+        let mut tail = [0u8; 4];
+        for (dst, src) in tail.iter_mut().zip(rem) {
+            *dst = *src;
+        }
+        sum = sum.wrapping_add(u32::from_be_bytes(tail));
+    }
+    sum
+}
+
+/// Drops OpenType grouping name records (IDs 16, 17, 21, 22) from every SFNT directory in `data`
+/// (single TrueType/OpenType face or `ttcf` collection) so weight faces register under their own
+/// family name (ID 1). Malformed or truncated tables are left untouched.
+fn drop_grouping_names(data: &mut [u8]) {
+    let dirs: Vec<usize> = match data.get(..4) {
+        Some(b"ttcf") => {
+            let Some(n) = read_be32(data, 8) else { return };
+            let count = (n as usize).min(MAX_COLLECTION_FACES);
+            (0..count).filter_map(|i| read_be32(data, 12 + i * 4).map(|o| o as usize)).collect()
+        }
+        Some([0, 1, 0, 0] | b"OTTO" | b"true" | b"typ1") => vec![0],
+        _ => return,
+    };
+    let mut modified: Vec<usize> = Vec::new();
+    for dir in dirs {
+        let Some(tables) = read_be16(data, dir.saturating_add(4)) else { continue };
+        for i in 0..usize::from(tables) {
+            let Some(rec) = dir.checked_add(12).and_then(|base| base.checked_add(i * 16)) else { break };
+            if data.get(rec..rec + 4) != Some(b"name") {
+                continue;
+            }
+            let (Some(offset), Some(len)) = (read_be32(data, rec + 8), read_be32(data, rec + 12)) else { continue };
+            let (offset, len) = (offset as usize, len as usize);
+            let Some(end) = offset.checked_add(len) else { continue };
+            let Some(table) = data.get_mut(offset..end) else { continue };
+            let changed = strip_name_table(table);
+            if changed {
+                modified.push(offset);
+            }
+            if changed || modified.contains(&offset) {
+                let sum = table_checksum(table).to_be_bytes();
+                if let Some(slot) = data.get_mut(rec + 4..rec + 8) {
+                    slot.copy_from_slice(&sum);
+                }
+            }
+        }
+    }
+}
+
+/// Compacts `name` table records in place, removing [`GROUPING_NAME_IDS`] when at least one
+/// family record (ID 1) exists. Returns whether any record was removed.
+fn strip_name_table(table: &mut [u8]) -> bool {
+    let (Some(version), Some(count), Some(storage)) = (read_be16(table, 0), read_be16(table, 2), read_be16(table, 4)) else {
+        return false;
+    };
+    if version > 1 {
+        return false;
+    }
+    let count = usize::from(count);
+    let storage = usize::from(storage);
+    let Some(records_end) = 6usize.checked_add(count * 12) else { return false };
+    if records_end > table.len() || records_end > storage {
+        return false;
+    }
+    let has_family = (0..count).any(|r| read_be16(table, 6 + r * 12 + 6) == Some(1));
+    if !has_family {
+        return false;
+    }
+    let mut kept = 0usize;
+    for r in 0..count {
+        let from = 6 + r * 12;
+        if read_be16(table, from + 6).is_some_and(|id| GROUPING_NAME_IDS.contains(&id)) {
+            continue;
+        }
+        let to = 6 + kept * 12;
+        if to != from {
+            table.copy_within(from..from + 12, to);
+        }
+        kept += 1;
+    }
+    if kept == count {
+        return false;
+    }
+    let new_end = 6 + kept * 12;
+    let mut clear_from = new_end;
+    let mut clear_to = records_end;
+    if version == 1
+        && let Some(lang_count) = read_be16(table, records_end)
+        && let Some(lang_len) = 2usize.checked_add(usize::from(lang_count) * 4)
+        && let Some(lang_end) = records_end.checked_add(lang_len)
+        && lang_end <= storage
+        && lang_end <= table.len()
+    {
+        table.copy_within(records_end..lang_end, new_end);
+        clear_from = new_end + lang_len;
+        clear_to = lang_end;
+    }
+    if let Some(gap) = table.get_mut(clear_from..clear_to) {
+        gap.fill(0);
+    }
+    if let Some(slot) = table.get_mut(2..4) {
+        slot.copy_from_slice(&(kept as u16).to_be_bytes());
+    }
+    true
+}
+
+/// Whether two faces are the same one: same names, weight, slant and width.
+fn same_face(a: &fontdb::FaceInfo, b: &fontdb::FaceInfo) -> bool {
+    a.post_script_name == b.post_script_name && a.families == b.families && a.weight == b.weight && a.style == b.style && a.stretch == b.stretch
+}
 
 /// The suite's shared font store (`craft-font-catalog`): the folder Craft Font Manager and the
 /// Craft apps install fonts into.
@@ -518,32 +674,81 @@ fn load_shared_font_store(db: &mut fontdb::Database, env: &craft_font_catalog::F
 impl Fonts {
     /// Faces to add to the library (call before the first [`Fonts::get`]; later calls are
     /// ignored). The app registers its embedded Inter so text has a known default everywhere.
+    /// TrueType, OpenType, WOFF and WOFF2 files are all taken.
     pub fn register(faces: Vec<Arc<[u8]>>) {
         let _ = EXTRA.set(faces);
     }
 
-    /// The font library, scanned once on first use.
+    /// The font library, scanned on first use; after [`Fonts::add`], the one with its faces.
     pub fn get() -> &'static Fonts {
-        FONTS.get_or_init(|| {
-            let mut db = fontdb::Database::new();
-            for face in EXTRA.get().into_iter().flatten() {
-                db.load_font_data(face.to_vec());
+        if let Some(fonts) = *FONTS.read().unwrap_or_else(PoisonError::into_inner) {
+            return fonts;
+        }
+        let mut slot = FONTS.write().unwrap_or_else(PoisonError::into_inner);
+        if let Some(fonts) = *slot {
+            return fonts;
+        }
+        let fonts: &'static Fonts = Box::leak(Box::new(Fonts::scan()));
+        *slot = Some(fonts);
+        fonts
+    }
+
+    /// Adds font files to the library while the app runs: TrueType, OpenType, collections, WOFF
+    /// or WOFF2. Returns the families the files hold, sorted and each once; empty when none of
+    /// them is a font. A face the library has already isn't added again, so adding a file twice
+    /// changes nothing. [`Fonts::get`] answers with the new faces from then on; a library taken
+    /// before keeps the faces it had.
+    pub fn add(files: impl IntoIterator<Item = Vec<u8>>) -> Vec<String> {
+        let first = Fonts::get();
+        let mut slot = FONTS.write().unwrap_or_else(PoisonError::into_inner);
+        let (grown, families) = slot.unwrap_or(first).with_files(files);
+        if let Some(fonts) = grown {
+            *slot = Some(Box::leak(Box::new(fonts)));
+        }
+        families
+    }
+
+    /// This library with `files` added, when any of their faces is new to it, and the families
+    /// the files hold (as [`Fonts::add`] gives them).
+    fn with_files(&self, files: impl IntoIterator<Item = Vec<u8>>) -> (Option<Fonts>, Vec<String>) {
+        let mut grown: Option<fontdb::Database> = None;
+        let mut families = Vec::new();
+        for mut data in files.into_iter().filter_map(sfnt) {
+            drop_grouping_names(&mut data);
+            let source = fontdb::Source::Binary(Arc::new(data));
+            let mut probe = fontdb::Database::new();
+            probe.load_font_source(source.clone());
+            let held = grown.as_ref().unwrap_or(&self.db);
+            let fresh = probe.faces().any(|face| !held.faces().any(|f| same_face(f, face)));
+            families.extend(probe.faces().filter_map(|f| f.families.first().map(|(n, _)| n.clone())).filter(|n| !n.starts_with('.')));
+            if fresh {
+                grown.get_or_insert_with(|| self.db.clone()).load_font_source(source);
             }
-            // A web page can't see the computer's fonts: there, text uses the faces the app
-            // registered (ADR 0036).
-            #[cfg(not(target_arch = "wasm32"))]
-            {
-                // Load order is precedence: fontdb's query keeps the first of two equally good
-                // faces, so an app folder beats the suite's store, which beats the system's.
-                if let Some(dir) = std::env::var_os("CRAFT_FONTS_DIR") {
-                    db.load_fonts_dir(dir);
-                }
-                let host_data_home = std::env::var_os("HOST_XDG_DATA_HOME");
-                load_shared_font_store(&mut db, &craft_font_catalog::FontEnv::from_process(), host_data_home.as_deref());
-                db.load_system_fonts();
+        }
+        families.sort_by_key(|f| f.to_lowercase());
+        families.dedup();
+        (grown.map(Fonts::from_db), families)
+    }
+
+    fn scan() -> Fonts {
+        let mut db = fontdb::Database::new();
+        for face in EXTRA.get().into_iter().flatten().filter_map(|f| sfnt(f.to_vec())) {
+            db.load_font_data(face);
+        }
+        // A web page can't see the computer's fonts: there, text uses the faces the app
+        // registered and the ones the page adds (ADR 0036).
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            // Load order is precedence: fontdb's query keeps the first of two equally good
+            // faces, so an app folder beats the suite's store, which beats the system's.
+            if let Some(dir) = std::env::var_os("CRAFT_FONTS_DIR") {
+                db.load_fonts_dir(dir);
             }
-            Fonts::from_db(db)
-        })
+            let host_data_home = std::env::var_os("HOST_XDG_DATA_HOME");
+            load_shared_font_store(&mut db, &craft_font_catalog::FontEnv::from_process(), host_data_home.as_deref());
+            db.load_system_fonts();
+        }
+        Fonts::from_db(db)
     }
 
     fn from_db(db: fontdb::Database) -> Fonts {
@@ -560,6 +765,11 @@ impl Fonts {
             db.load_font_data(f);
         }
         Fonts::from_db(db)
+    }
+
+    /// Whether the family named `name` is installed, ignoring case and spaces.
+    pub fn has_family(&self, name: &str) -> bool {
+        self.installed(name).is_some()
     }
 
     /// Installed family names, sorted.

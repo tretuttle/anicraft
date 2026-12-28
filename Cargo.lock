@@ -459,11 +459,14 @@ name = "anicraft-text"
 version = "0.4.0"
 dependencies = [
  "anicraft-geom",
+ "brotli",
  "craft-font-catalog",
  "craft-text",
+ "flate2",
  "fontdb",
  "harfrust 0.12.0",
  "skrifa 0.44.0",
+ "wuff",
 ]
 
 [[package]]
@@ -8401,6 +8404,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 dependencies = [
  "either",
+]
+
+[[package]]
+name = "wuff"
+version = "0.2.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6a992b57b3d1ee972b2e3fd9225e44793104d49818836dd812d5459187712dd"
+dependencies = [
+ "brotli-decompressor",
+ "bytes",
+ "flate2",
 ]
 
 [[package]]
