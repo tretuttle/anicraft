@@ -11,7 +11,7 @@ the panels, tools and shortcuts you know to trents ads', and lists what works di
 
 ## Start here
 
-1. [Getting started](getting-started.md): make your first animation, save it and export it.
+1. [Getting started](getting-started.md): make your first creative, save it and export it.
 2. [The workspace](workspace.md): the panels, the stage, the command palette and finding your way around.
 
 ## Making animation

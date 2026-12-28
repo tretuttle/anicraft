@@ -1,6 +1,6 @@
 # Getting started
 
-This chapter takes you from an empty stage to a finished, exported animation in about ten
+This chapter takes you from an empty stage to a finished, exported creative in about ten
 minutes. You'll draw a shape, make it move, save your work and export it.
 
 ## In your browser
